@@ -137,7 +137,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-28-e';
+const APP_VER='2026-11-28-f';
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -788,7 +788,14 @@ function repForm(id){
     if(id&&f.status==='تم التسليم'&&row.price>0&&num(f.recv)>0)await run(sb.rpc('repair_receive',{p_id:id,p_amount:num(f.recv),p_fund:+f.fund}));
     closeModal();toast('تم الحفظ');pRep()};
 }
-async function delRep(id){if(!confirm('حذف؟'))return;await run(sb.from('repairs').delete().eq('id',id));closeModal();pRep()}
+async function delRep(id){
+  const rows=await run(sb.from('ledger').select('*').or(`remarks.ilike.*استلام صيانة #${id} -*,remarks.eq.استلام صيانة #${id},remarks.ilike.*صيانة آجل #${id} -*,remarks.eq.صيانة آجل #${id}`));
+  const tot=rows.reduce((s,r)=>s+Number(r.debit)-Number(r.credit),0);
+  if(!confirm(rows.length?`الصيانة #${id} عليها ${rows.length} قيد مالي بإجمالي ${money(tot)}. حذفها هيلغي القيود دي ويعكس أثرها على الأرصدة، وهيتسجل في سجل النشاط. متأكد من الحذف؟`:'حذف؟'))return;
+  for(const r of rows){await run(sb.from('ledger').delete().eq('id',r.id));await ledAdj(r.party_id,-(Number(r.debit)-Number(r.credit)))}
+  await run(sb.from('repairs').delete().eq('id',id));
+  if(rows.length)await ledLog('DELETE repairs',`حذف صيانة #${id} مع عكس ${rows.length} قيد مالي (${rows.map(r=>'#'+r.id).join('، ')}) بإجمالي ${money(tot)}`);
+  closeModal();pRep()}
 function printRep(id){
   const r=window._reps.find(x=>x.id===id);const w=docWin();
   w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>صيانة ${id}</title><style>body{font-family:Tahoma;max-width:380px;margin:auto}p{margin:5px 0}h2{text-align:center}</style></head><body><style>@media print{.noprint{display:none!important}}</style><div class="noprint" style="position:sticky;top:0;background:#fff;padding:10px;text-align:center;border-bottom:1px solid #bbb;z-index:9"><button onclick="var u='${location.origin+location.pathname}';window.close();setTimeout(function(){location.href=u},400)" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#1e6bff;color:#fff">✕ إغلاق والرجوع للتطبيق</button> <button onclick="print()" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#eef2f7">طباعة</button></div><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>DEMO - إيصال صيانة</h2><p style="text-align:center">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>01100605106</p><hr><p><b>رقم:</b> ${r.id} | ${fdt(r.created_at)}</p><p><b>العميل:</b> ${esc(r.customer)} ${esc(r.phone)}</p><p><b>الجهاز:</b> ${esc(r.device)} ${esc(r.serial)}</p><p><b>الخدمة:</b> ${esc(r.service)}</p><p><b>المشكلة:</b> ${esc(r.problem)}</p><p><b>السعر:</b> ${money(r.price)} | <b>العربون:</b> ${money(r.deposit)} | <b>المتبقي:</b> ${money(r.price-r.deposit)}</p><p><b>الحالة:</b> ${esc(r.status)}</p><hr><p style="text-align:center">يرجى إحضار هذا الإيصال عند الاستلام</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();
