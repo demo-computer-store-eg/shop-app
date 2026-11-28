@@ -137,7 +137,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-28-k';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-28-l';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -765,6 +765,7 @@ const SERV=['تنظيف','ابجريد','صيانة ماذربورد','تغيي�
 const rcol=s=>({'تم التسليم':'green','جاهز للتسليم':'blue','ملغي':'red','مرفوض':'red'}[s]||'amber');
 async function pRep(){
   await loadFunds();if(isAdmin()&&!PARTIES)await loadParties();
+  if(!isAdmin()&&!window._cl){try{window._sl=await run(sb.rpc('supplier_list'));window._cl=await run(sb.rpc('customer_list'))}catch(e){window._sl=[];window._cl=[]}}
   const reps=await run(sb.from('repairs').select('*').order('id',{ascending:false}).limit(1000));
   window._reps=reps;
   main(`<div class="card"><div class="row"><input id="q" placeholder="بحث (اسم / موبايل / جهاز / رقم)"><select id="qs" class="fit"><option value="open">المفتوحة</option><option value="">الكل</option>${RSTAT.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
@@ -792,25 +793,25 @@ function repForm(id){
 const repClosed=r=>!!(r&&(r.closed||+r.received>0||+r.credited>0));
 function dlvBlock(r){
   const adm=isAdmin(),prof=adm?`<p class="muted">الربح = السعر - تكلفة القطع = <b id="rprof">${money((r.price||0)-(r.parts_cost||0))}</b></p>`:'';
-  const sups=adm&&PARTIES?PARTIES.filter(p=>p.old_id>0&&((p.grp||'').trim()==='الموردون'||(p.name||'').trim()==='نقدا')):[];
-  const custs=adm&&PARTIES?PARTIES.filter(p=>p.old_id>0&&(p.grp||'').trim()!=='الصناديق'):[];
+  const PL=adm?(PARTIES||[]):(window._cl||[]);const sups=adm?PL.filter(p=>p.old_id>0&&((p.grp||'').trim()==='الموردون'||(p.name||'').trim()==='نقدا')):[...(window._sl||[]),...PL.filter(p=>(p.name||'').trim()==='نقدا')];
+  const custs=PL.filter(p=>p.old_id>0&&(p.grp||'').trim()!=='الصناديق');
   const nm=(list,id)=>{const x=(list||[]).find(p=>p.old_id===id);return x?x.name:''};
   if(repClosed(r)){
     const paid=(+r.deposit||0)+(+r.received||0),rest=Math.max(0,(+r.price||0)-paid);
     const fn=id=>{const f=(FUNDS||[]).find(x=>x.old_id===id);return f?f.name:''};
-    const cust=r.party_id&&PARTIES?nm(PARTIES,r.party_id):'';
+    const cust=r.party_id&&PARTIES?nm(PL,r.party_id):'';
     let h=`<div class="card" id="dlv"><b>تم التسليم - المسجل</b><p>السعر ${money(r.price)} | عربون ${money(r.deposit)} | مدفوع ${money(paid)} | <b>المتبقي ${money(rest)}</b></p>`;
     if(+r.credited>0)h+=`<p class="muted">على حساب العميل${cust?' ('+esc(cust)+')':''}: ${money(r.credited)}</p>`;
-    if(adm&&+r.parts_cost>0)h+=`<p class="muted">قطع الغيار ${money(r.parts_cost)}: ${r.parts_supplier?'مورد '+esc(nm(PARTIES,r.parts_supplier))+' - مدفوع '+money(r.parts_paid)+(r.parts_fund?' من '+esc(fn(r.parts_fund)):'')+' والباقي على حسابه':'كاش من السوق'+(r.parts_fund?' من '+esc(fn(r.parts_fund)):'')}</p>`;
+    if(+r.parts_cost>0)h+=`<p class="muted">قطع الغيار ${money(r.parts_cost)}: ${r.parts_supplier?'مورد '+esc(nm(PL,r.parts_supplier))+' - مدفوع '+money(r.parts_paid)+(r.parts_fund?' من '+esc(fn(r.parts_fund)):'')+' والباقي على حسابه':'كاش من السوق'+(r.parts_fund?' من '+esc(fn(r.parts_fund)):'')}</p>`;
     if(rest>0)h+=`<div class="f2"><div><label>تسجيل دفعة (المتبقي ${money(rest)})</label><input name="cola" type="number" step="any" value="${rest}"></div><div><label>الصندوق</label><select name="colf">${fundOpts()}</select></div></div><p><button type="button" class="btn" onclick="repCollect(${r.id})">تسجيل دفعة</button></p>`;
     if(adm)h+=`<p><button type="button" class="btn g" onclick="repReopen(${r.id})">تعديل التسليم</button></p>`;
     return h+'</div>'+prof;
   }
   return `<div class="card" id="dlv" style="display:none"><b>التسليم</b>
-  <div id="ptb" style="display:none">${adm?`<p class="muted">قطع الغيار:</p><div class="f2"><div><label>المورد (لو شراء كاش من السوق اختر حساب "نقدا" أو مورد نقدي)</label><select name="psup" onchange="newSup(this);ptSync()"><option value="">- اختر المورد -</option>${sups.map(p=>`<option value="${p.old_id}" ${p.old_id===r.parts_supplier?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="new">+ مورد جديد</option></select></div>${fld('مدفوع كاش الآن','ppaid',0,'number','step="any" oninput="ptSync()"')}<div><label>من صندوق</label><select name="pfund">${fundOpts(r.parts_fund)}</select></div></div><p class="muted">الباقي على حساب المورد: <b id="ptrest"></b></p>`:'<p class="muted">تكلفة القطع بتتسجل كرقم للربح بس (حساب المورد بيسجله المدير).</p>'}</div>
+  <div id="ptb" style="display:none">${1?`<p class="muted">قطع الغيار:</p><div class="f2"><div><label>المورد (لو شراء كاش من السوق اختر حساب "نقدا" أو مورد نقدي)</label><select name="psup" onchange="newSup(this);ptSync()"><option value="">- اختر المورد -</option>${sups.map(p=>`<option value="${p.old_id}" ${p.old_id===r.parts_supplier?'selected':''}>${esc(p.name)}</option>`).join('')}${adm?'<option value="new">+ مورد جديد</option>':''}</select></div>${fld('مدفوع كاش الآن','ppaid',0,'number','step="any" oninput="ptSync()"')}<div><label>من صندوق</label><select name="pfund">${fundOpts(r.parts_fund)}</select></div></div><p class="muted">الباقي على حساب المورد: <b id="ptrest"></b></p>`:'<p class="muted">تكلفة القطع بتتسجل كرقم للربح بس (حساب المورد بيسجله المدير).</p>'}</div>
   <p>المطلوب من العميل الآن (السعر - العربون): <b id="dlvdue">${money(Math.max(0,(r.price||0)-(r.deposit||0)))}</b></p>
   <div class="f2">${fld('نقدي','dcash',0,'number','step="any" oninput="dlvPay(\'c\')"')}<div><label>الصندوق</label><select name="dfund">${fundOpts(r.fund_id)}</select></div></div>
-  ${adm?`<div class="f2">${fld('على حساب العميل (آجل)','dcredit',0,'number','step="any" oninput="dlvPay(\'f\')"')}<div><label>حساب العميل</label><select name="dparty"><option value="">-</option>${custs.map(p=>`<option value="${p.old_id}" ${p.old_id===r.party_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>`:''}
+  ${1?`<div class="f2">${fld('على حساب العميل (آجل)','dcredit',0,'number','step="any" oninput="dlvPay(\'f\')"')}<div><label>حساب العميل</label><select name="dparty"><option value="">-</option>${custs.map(p=>`<option value="${p.old_id}" ${p.old_id===r.party_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>`:''}
   </div>${prof}`;
 }
 function dlvSync(){const F=$('#rf'),price=num(F.price.value),dep=num(F.deposit.value),pc=num(F.parts_cost.value),due=Math.max(0,price-dep);
@@ -822,17 +823,17 @@ async function newSup(sel){if(sel.value!=='new')return;const n=(prompt('اسم �
 async function repDeliver(id){
   const F=$('#rf'),f=readForm(F),adm=isAdmin();
   let price=num(f.price),dep=num(f.deposit);if(f.service==='خدمة مجانية (بدون أجر)'){price=0;dep=0}
-  const pc=num(f.parts_cost),due=Math.max(0,price-dep),cash=num(f.dcash),cr=adm?num(f.dcredit):0;
+  const pc=num(f.parts_cost),due=Math.max(0,price-dep),cash=num(f.dcash),cr=num(f.dcredit);
   if(Math.abs(cash+cr-due)>0.009)return toast('النقدي + الآجل لازم يساوي '+money(due),1);
   if(cr>0&&!f.dparty)return toast('اختر حساب العميل للآجل',1);
   let sup=null,pp=0;
-  if(adm&&pc>0){sup=f.psup?+f.psup:null;pp=num(f.ppaid);if(pp<0||pp>pc+0.009)return toast('مدفوع القطع غير صحيح',1);if(!sup)return toast('اختر مورد القطع (للشراء الكاش اختر حساب نقدا أو مورد نقدي)',1)}
+  if(pc>0){sup=f.psup?+f.psup:null;pp=num(f.ppaid);if(pp<0||pp>pc+0.009)return toast('مدفوع القطع غير صحيح',1);if(!sup)return toast('اختر مورد القطع (للشراء الكاش اختر حساب نقدا أو مورد نقدي)',1)}
   const L=['السعر '+money(price)+(dep?' - عربون '+money(dep):''),'نقدي '+money(cash)+(cash>0?' ('+F.dfund.selectedOptions[0].text+')':''),cr>0?'آجل على الحساب '+money(cr)+' ('+F.dparty.selectedOptions[0].text+')':''];
-  if(adm&&pc>0)L.push('قطع '+money(pc)+': '+(sup?'مورد '+F.psup.selectedOptions[0].text+' - مدفوع '+money(pp)+(pp>0?' من '+F.pfund.selectedOptions[0].text:''):''));
+  if(pc>0)L.push('قطع '+money(pc)+': '+(sup?'مورد '+F.psup.selectedOptions[0].text+' - مدفوع '+money(pp)+(pp>0?' من '+F.pfund.selectedOptions[0].text:''):''));
   if(!confirm('تسجيل تسليم صيانة #'+id+'؟\n'+L.filter(Boolean).join('\n')))return;
   const row={customer:f.customer,phone:f.phone,device:f.device,serial:f.serial,service:f.service,price,deposit:dep,parts_cost:pc,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
   await run(sb.from('repairs').update(row).eq('id',id));
-  await run(sb.rpc('repair_close',{p_id:id,p_cash:cash,p_fund:cash>0?+f.dfund:null,p_credit:cr,p_party:cr>0?+f.dparty:null,p_supplier:sup,p_parts_paid:pp,p_parts_fund:(adm&&pc>0&&pp>0)?+f.pfund:null}));
+  await run(sb.rpc('repair_close',{p_id:id,p_cash:cash,p_fund:cash>0?+f.dfund:null,p_credit:cr,p_party:cr>0?+f.dparty:null,p_supplier:sup,p_parts_paid:pp,p_parts_fund:(pc>0&&pp>0)?+f.pfund:null}));
   closeModal();toast('تم التسليم');await pRep();printRepInv(id)}
 async function repReopen(id){
   const flt=['استلام صيانة','صيانة آجل','تحصيل صيانة','قطع صيانة'].map(p=>`remarks.ilike.*${p} #${id} -*,remarks.eq.${p} #${id}`).join(',');
