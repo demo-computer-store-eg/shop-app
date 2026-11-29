@@ -137,7 +137,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-29-b';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-29-c';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -862,7 +862,10 @@ async function pkAdd(btn,kind){const box=btn.closest('.pk'),n=box.querySelector(
   if(isAdmin())await loadParties();else{window._cl=await run(sb.rpc('customer_list'));window._sl=await run(sb.rpc('supplier_list'))}box.querySelector('input[type=hidden]').value=id;box.querySelector('.pkr').innerHTML='';toast('تمت إضافة '+kind+': '+n)}
 function partsBlock(r){const cl=repClosed(r),adm=isAdmin(),canAdd=!cl||adm;
   return `<div class="card" id="rparts"><b>قطع الغيار (مشتريات القطع لهذه الصيانة)</b><div id="rplist" class="muted">...</div>
-  ${canAdd?`<p class="muted" style="margin-top:10px">شراء قطعة جديدة (بيتسجل فورًا على حساب المورد / الصندوق):</p><input type="hidden" name="peid" value=""><div class="f2"><div><label>المورد (للشراء الكاش من السوق اختر "نقدا")</label>${pickBox('psup','مورد')}</div>${fld('تكلفة القطعة','pamt','','number','step="any" oninput="ppSync()"')}</div><div class="f2">${fld('مدفوع الآن','pnow','','number','step="any" oninput="ppSync(1)"')}<div><label>من صندوق</label><select name="pfund">${fundOpts()}</select></div></div>${fld('ملاحظة (اسم القطعة)','pnote','','text')}<p class="muted">الباقي على حساب المورد: <b id="pprest">0</b></p><p><button type="button" class="btn" id="ppbtn" onclick="repPartAdd(${r.id})">تسجيل شراء القطعة</button> <button type="button" class="btn g" id="ppcan" style="display:none" onclick="repReload(${r.id})">إلغاء التعديل</button></p>`:''}</div>`}
+  ${canAdd?`<p class="muted" style="margin-top:10px">شراء قطعة جديدة (بيتسجل فورًا على حساب المورد / الصندوق):</p><input type="hidden" name="peid" value=""><div class="f2"><div><label>المورد (للشراء الكاش من السوق اختر "نقدا")</label>${pickBox('psup','مورد')}</div>${fld('تكلفة القطعة','pamt','','number','step="any" oninput="ppSync()"')}</div><div class="f2">${fld('مدفوع الآن','pnow','','number','step="any" oninput="ppSync(1)"')}<div><label>الدفع</label><select name="pfund" onchange="ppFund()">${fundOpts()}<option value="acc">على الحساب (آجل - من غير دفع دلوقتي)</option></select></div></div>${fld('ملاحظة (اسم القطعة)','pnote','','text')}<p class="muted">الباقي على حساب المورد: <b id="pprest">0</b></p><p><button type="button" class="btn" id="ppbtn" onclick="repPartAdd(${r.id})">تسجيل شراء القطعة</button> <button type="button" class="btn g" id="ppcan" style="display:none" onclick="repReload(${r.id})">إلغاء التعديل</button></p>`:''}</div>`}
+function ppFund(){const F=$('#rf');if(!F||!F.pfund)return;const acc=F.pfund.value==='acc';
+if(acc){F.pnow.dataset.keep=F.pnow.value;F.pnow.value=0;F.pnow.disabled=true}else{F.pnow.disabled=false;F.pnow.value=F.pnow.dataset.keep||F.pamt.value;delete F.pnow.dataset.keep}
+ppSync(1)}
 function ppSync(manual){const F=$('#rf');if(!F.pamt)return;if(!manual)F.pnow.value=F.pamt.value;const e=$('#pprest');if(e)e.textContent=money(Math.max(0,num(F.pamt.value)-num(F.pnow.value)))}
 async function loadParts(id){const el=$('#rplist');if(!el)return;const L=await run(sb.from('repair_parts').select('*').eq('repair_id',id).order('id'));window._rparts=L;
   const PL=isAdmin()?(PARTIES||[]):(window._cl||[]),nm=i=>{const x=PL.find(p=>p.old_id===i);return x?x.name:'#'+i},fn=i=>{const f=(FUNDS||[]).find(x=>x.old_id===i);return f?f.name:''};
@@ -870,15 +873,16 @@ async function loadParts(id){const el=$('#rplist');if(!el)return;const L=await r
 async function repReload(id){const F=$('#rf'),keep={};['customer','phone','device','serial','service','status','price','deposit','tech','problem','notes','client_note'].forEach(n=>{if(F&&F[n])keep[n]=F[n].value});
   await pRep();repForm(id);const G=$('#rf');for(const n in keep)if(G[n]&&!G[n].readOnly)G[n].value=keep[n];if(G.status)G.status.dispatchEvent(new Event('change'));
   const e=$('#rprof');if(e)e.textContent=money(num(G.price.value)-num(G.parts_cost.value))}
-async function repPartAdd(id){const F=$('#rf'),sup=+F.psup.value,amt=num(F.pamt.value),paid=F.pnow.value===''?amt:num(F.pnow.value),eid=+F.peid.value||0;
+async function repPartAdd(id){const F=$('#rf'),sup=+F.psup.value,amt=num(F.pamt.value),acc=F.pfund.value==='acc',paid=acc?0:(F.pnow.value===''?amt:num(F.pnow.value)),eid=+F.peid.value||0;
   if(!sup)return toast('اختر المورد (للكاش من السوق اختر "نقدا")',1);if(!(amt>0))return toast('اكتب تكلفة القطعة',1);if(paid<0||paid>amt+0.009)return toast('المدفوع غير صحيح',1);
   const sn=F.psup.parentNode.querySelector('.pkq').value;
-  if(!confirm((eid?'تعديل شراء قطعة':'تسجيل شراء قطعة')+' لصيانة #'+id+'\nمن: '+sn+'\nالتكلفة '+money(amt)+' - مدفوع '+money(paid)+(paid>0?' من '+F.pfund.selectedOptions[0].text:'')+' - الباقي على حسابه '+money(amt-paid)))return;
+  if(acc&&sn.trim()==='نقدا')return toast('الشراء الآجل لازم مورد مسجل باسمه - "نقدا" للكاش بس',1);
+  if(!confirm((eid?'تعديل شراء قطعة':'تسجيل شراء قطعة')+' لصيانة #'+id+'\nمن: '+sn+'\nالتكلفة '+money(amt)+(acc?' - كله على حسابه (آجل)':' - مدفوع '+money(paid)+(paid>0?' من '+F.pfund.selectedOptions[0].text:'')+(amt-paid>0?' - الباقي على حسابه '+money(amt-paid):''))))return;
   const a={p_supplier:sup,p_amount:amt,p_paid:paid,p_fund:paid>0?+F.pfund.value:null,p_note:F.pnote.value};
   if(eid)await run(sb.rpc('repair_part_edit',{p_part:eid,...a}));else await run(sb.rpc('repair_part_add',{p_repair:id,...a}));
   toast('تم التسجيل');await repReload(id)}
 function repPartEdit(pid){const F=$('#rf'),p=(window._rparts||[]).find(x=>x.id===pid);if(!p)return;const PL=isAdmin()?(PARTIES||[]):(window._cl||[]),x=PL.find(q=>q.old_id===p.supplier);
-  F.peid.value=pid;F.psup.value=p.supplier;F.psup.parentNode.querySelector('.pkq').value=x?x.name:'';F.pamt.value=p.amount;F.pnow.value=p.paid;if(p.fund)F.pfund.value=p.fund;F.pnote.value=p.note||'';ppSync(1);
+  F.peid.value=pid;F.psup.value=p.supplier;F.psup.parentNode.querySelector('.pkq').value=x?x.name:'';F.pamt.value=p.amount;F.pnow.value=p.paid;if(p.fund)F.pfund.value=p.fund;else if(!(+p.paid>0))F.pfund.value='acc';F.pnote.value=p.note||'';F.pnow.dataset.keep=F.pnow.value;ppFund();
   $('#ppbtn').textContent='حفظ تعديل القطعة';$('#ppcan').style.display='';F.pamt.scrollIntoView({block:'center'})}
 async function repPartDel(pid,id){if(!confirm('حذف شراء القطعة ده؟ هيتلغي قيده على المورد والصندوق وتتشال تكلفته من الصيانة.'))return;await run(sb.rpc('repair_part_del',{p_part:pid}));toast('تم الحذف');await repReload(id)}
 async function repCollect(id){const F=$('#rf'),a=num(F.cola.value);if(!(a>0))return toast('اكتب المبلغ',1);if(!confirm('تسجيل دفعة '+money(a)+' على صيانة #'+id+' في '+F.colf.selectedOptions[0].text+'؟'))return;await run(sb.rpc('repair_collect',{p_id:id,p_amount:a,p_fund:+F.colf.value}));toast('تم تسجيل الدفعة');await pRep();repForm(id)}
