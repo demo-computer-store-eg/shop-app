@@ -137,7 +137,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-29-a';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-29-b';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -521,11 +521,19 @@ async function stmt(id,off=0,append=false){
   let h='';
   for(const r of rows){const net=Number(r.debit)-Number(r.credit);
     const nm=r.counter_id!=null?(PARTIES.find(x=>x.old_id===r.counter_id)||{}).name||'':'';
-    h+=`<tr><td>${esc(r.day)}</td><td>${esc((r.remarks||'')+(nm?' ← '+nm:''))}</td><td>${r.debit>0?money(r.debit):''}</td><td>${r.credit>0?money(r.credit):''}</td><td>${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="ledEdit(${r.id})">تعديل</button> <button class="btn r s" onclick="ledDel(${r.id})">حذف</button>`:''}</td>`:''}</tr>`;
+    const vw=r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:null;
+    h+=`<tr${vw?` class="click" title="اضغط لعرض الفاتورة" onclick="stmtView('${vw[0]}',${vw[1]})"`:''}><td>${esc(r.day)}</td><td>${vw?'<u>':''}${esc((r.remarks||'')+(nm?' ← '+nm:''))}${vw?'</u>':''}</td><td>${r.debit>0?money(r.debit):''}</td><td>${r.credit>0?money(r.credit):''}</td><td>${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledEdit(${r.id})">تعديل</button> <button class="btn r s" onclick="event.stopPropagation();ledDel(${r.id})">حذف</button>`:''}</td>`:''}</tr>`;
     stmt.run-=net}
   stmt.html+=h;
   modal(`<h2>كشف حساب: ${esc(p.name)}</h2><p>${esc(p.grp||'')} | موبايل: <b class="ltr">${esc(p.phone||'غير مسجل')}</b>${['العملاء','الموردون'].includes((p.grp||'').trim())&&isAdmin()?` <button class="btn g s" onclick="editPhone(${id})">تعديل الموبايل</button>`:''} | الرصيد الحالي: <b>${p.balance>0?'عليه '+money(p.balance):p.balance<0?'له '+money(-p.balance):'صفر'}</b></p><div class="tw" style="max-height:60vh;overflow:auto"><table><tr><th>التاريخ</th><th>البيان</th><th>مدين (عليه)</th><th>دائن (له)</th><th>الرصيد</th>${isAdmin()?'<th></th>':''}</tr>${stmt.html}</table></div>
   ${me&&me.active!==false?`<div class="card" style="margin:8px 0"><b>تسجيل حركة على الحساب (بتتجمع كلها في نفس الكشف وتتصافى مع الرصيد)</b><div class="row"><select id="ek" class="fit"><option value="pay_in">قبضت منه / اقترضت منه (له)</option><option value="pay_out">دفعت له / أقرضته (عليه)</option><option value="buy_from">اشتريت منه بضاعة (له)</option><option value="sell_to">بعت له بضاعة (عليه)</option></select><input id="ea" type="number" step="any" placeholder="المبلغ"><select id="ef2" class="fit" title="الصندوق (للقبض والدفع)">${fundOpts()}</select><input id="en" placeholder="ملاحظة"><button class="btn" onclick="addEntry(${id})">تسجيل</button></div></div>`:''}<p class="row">${rows.length===N?`<button class="btn g" onclick="stmt(${id},${off+N},true)">عرض الأقدم</button>`:'<span class="muted">انتهى الكشف</span>'}<button class="btn g" onclick="printStmt(${id})">طباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+async function stmtView(k,id){
+  const t=k==='s'?'sales':k==='p'?'purchases':'old_bills';
+  const col=k==='o'?'old_id':'id';
+  const r=await sb.from(t).select(col).eq(col,id).maybeSingle();
+  if(r.error||!r.data)return toast('الفاتورة دي اتلغت أو مش موجودة',1);
+  if(k==='s')return saleView(id);if(k==='p')return purView(id);return oldBill(id);
 }
 async function printStmt(id){
   if(!PARTIES)await loadParties();
