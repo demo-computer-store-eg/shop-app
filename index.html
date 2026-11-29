@@ -137,7 +137,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-29-c';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-29-d';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -820,12 +820,15 @@ function dlvBlock(r){
   return `<div class="card" id="dlv" style="display:none"><b>التسليم</b>
   <p class="muted">تكلفة القطع المسجلة: <b>${money(r.parts_cost||0)}</b></p>
   <p>المطلوب من العميل الآن (السعر - العربون): <b id="dlvdue">${money(Math.max(0,(r.price||0)-(r.deposit||0)))}</b></p>
-  <div class="f2">${fld('نقدي','dcash',0,'number','step="any" oninput="dlvPay(\'c\')"')}<div><label>الصندوق</label><select name="dfund">${fundOpts(r.fund_id)}</select></div></div>
+  <div class="f2">${fld('نقدي','dcash',0,'number','step="any" oninput="dlvPay(\'c\')"')}<div><label>الدفع</label><select name="dfund" onchange="dlvFund()">${fundOpts(r.fund_id)}<option value="acc">على الحساب (آجل - من غير دفع دلوقتي)</option></select></div></div>
   <div class="f2">${fld('على حساب العميل (آجل)','dcredit',0,'number','step="any" oninput="dlvPay(\'f\')"')}<div><label>حساب العميل (ابحث بالاسم أو الموبايل)</label>${pickBox('dparty','عميل',r.party_id)}</div></div>
   </div>${prof}`;
 }
 function dlvSync(){const F=$('#rf'),price=num(F.price.value),dep=num(F.deposit.value),due=Math.max(0,price-dep);
-  if(F.dcash){F.dcash.value=due;if(F.dcredit)F.dcredit.value=0;const e=$('#dlvdue');if(e)e.textContent=money(due)}}
+  if(F.dcash){const acc=F.dfund&&F.dfund.value==='acc';F.dcash.value=acc?0:due;if(F.dcredit)F.dcredit.value=acc?due:0;const e=$('#dlvdue');if(e)e.textContent=money(due)}}
+function dlvFund(){const F=$('#rf');if(!F||!F.dcash)return;const acc=F.dfund.value==='acc',due=Math.max(0,num(F.price.value)-num(F.deposit.value));
+  F.dcash.readOnly=acc;if(F.dcredit)F.dcredit.readOnly=acc;
+  if(acc){F.dcash.value=0;if(F.dcredit)F.dcredit.value=due}else dlvSync()}
 function dlvPay(w){const F=$('#rf'),due=Math.max(0,num(F.price.value)-num(F.deposit.value));if(w==='c'){if(F.dcredit)F.dcredit.value=Math.max(0,due-num(F.dcash.value))}else F.dcash.value=Math.max(0,due-num(F.dcredit.value))}
 async function repDeliver(id){
   const F=$('#rf'),f=readForm(F);
