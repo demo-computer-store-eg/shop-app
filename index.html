@@ -239,17 +239,17 @@ async function boot(){
   const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
   me=p;
   if(!p||!p.active){$('#app').innerHTML=`<div class="login"><h1>DEMO</h1><p style="text-align:center">حسابك في انتظار موافقة المدير.</p><p style="text-align:center"><button class="btn g" onclick="logout()">خروج</button></p></div>`;return}
-  shell();go(isAdmin()?'home':'sell');
+  shell();go('home');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-e';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-f';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 async function logout(){await sb.auth.signOut();me=null;showLogin()}
 
 const PAGES={
- home:{t:'لوحة التحكم',a:1,f:()=>pHome()},
+ home:{t:'لوحة التحكم',f:()=>pHome()},
  sell:{t:'بيع',h:1,f:()=>pSell()},
  buy:{t:'+ فاتورة شراء',h:1,f:()=>pBuy()},
  sales:{t:'فواتير البيع',f:()=>pSales('بيع')},
@@ -268,7 +268,7 @@ const PAGES={
  drw:{t:'رصيد DEMO',a:1,f:()=>pDrw()}
 };
 function shell(){
-  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small>${isAdmin()?'<button class="btn g s" id="mshomebtn" onclick="go(\'home\')" title="الصفحة الرئيسية">⌂ الرئيسية</button>':''}<span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><button class="btn g s" onclick="logout()">خروج</button><small style="opacity:.6;font-size:10px">${APP_VER}</small></header>
+  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><button class="btn g s" onclick="logout()">خروج</button><small style="opacity:.6;font-size:10px">${APP_VER}</small></header>
   <nav>${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</nav><div id="stk"><div class="sr">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div><button class="sm" onclick="document.getElementById('stk').classList.toggle('open')" aria-label="كل الأقسام">☰</button><div class="sp2">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div></div><main id="main"></main>`;
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
@@ -308,6 +308,7 @@ function homeTiles(){
   var accs=[['عمليات مخزنية',[['فاتورة بيع جديدة','sell'],['فاتورة شراء جديدة','buy'],['الجرد','count'],['فحص سيريال','ser']]],
             ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['النشاط','act']]],
             ['بيانات وتقارير',[['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
+  if(!isAdmin()){tiles=tiles.filter(function(x){return x[1]!=='cash'});accs=[accs[0],['بيانات',[['حسابي','me']]]]}
   var h='<div class="msgrid">',i,j,k,t,a,r;
   for(i=0;i<tiles.length;i++){t=tiles[i];
     h+='<div class="mtile"><div class="mico">'+ic[t[1]]+'</div><div class="mrow">'+
@@ -323,7 +324,14 @@ function homeTiles(){
   return h;
 }
 
+async function pStaffHome(){
+  const mine=x=>(x.user_email||'')===(me.email||'');
+  const [S,P]=await Promise.all([run(sb.from('sales').select('id,customer,user_email,created_at').order('id',{ascending:false}).limit(60)),run(sb.from('purchases').select('id,supplier,user_email,created_at').order('id',{ascending:false}).limit(60))]);
+  const L=S.filter(mine).map(x=>({t:new Date(x.created_at).getTime(),w:x.created_at,k:'فاتورة بيع',n:'#'+x.id,who:x.customer})).concat(P.filter(mine).map(x=>({t:new Date(x.created_at).getTime(),w:x.created_at,k:'فاتورة شراء',n:'ج'+x.id,who:x.supplier}))).sort((a,b)=>b.t-a.t).slice(0,20);
+  main(`${homeTiles()}<div class="card"><h2>عملياتي</h2>${L.length?`<div class="tw"><table><tr><th>الوقت</th><th>العملية</th><th>الرقم</th><th>العميل / المورد</th></tr>${L.map(x=>`<tr><td>${fdt(x.w)}</td><td>${x.k}</td><td>${esc(x.n)}</td><td>${esc(x.who||'')}</td></tr>`).join('')}</table></div>`:'<span class="muted">لا توجد عمليات مسجلة باسمك</span>'}</div>`);
+}
 async function pHome(){
+  if(!isAdmin())return pStaffHome();
   const draw=async()=>{
     {const a=document.getElementById('tfa');if(a&&(a.value||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#trbox'))))return}
     if(isAdmin()&&!FUNDS.length)await loadFunds();
@@ -553,7 +561,7 @@ async function pSales(kind='بيع'){
     let O=[];if(isAdmin()&&!dbt){let q=sb.from('old_bills').select('*').gte('day',$('#d1').value).lte('day',$('#d2').value).order('day',{ascending:false}).order('old_id',{ascending:false}).limit(1000);if(kd)q=q.eq('kind',kd);
       O=(await run(q)).map(x=>({src:'o',id:x.old_id,no:x.bill_no,t:new Date(x.day+'T'+(x.tm||'00:00:00')).getTime(),when:fd(x.day)+' '+(x.tm||'').slice(0,5),who:nm(x.party_id),total:Number(x.amount),paid:null,method:x.method,by:'البرنامج القديم',kind:x.kind}))}
     let R=[];if(SHOW_REP_IN_SALES&&kd==='بيع'&&!dbt){R=(await run(sb.from('repairs').select('*').eq('status','تم التسليم').gte('delivered_at',a.toISOString()).lte('delivered_at',b.toISOString()).order('id',{ascending:false}).limit(1000))).map(x=>({src:'r',id:x.id,no:'ص'+x.id,t:new Date(x.delivered_at||x.created_at).getTime(),when:fdt(x.delivered_at||x.created_at),who:x.customer,total:Number(x.price)||0,paid:(Number(x.deposit)||0)+(Number(x.received)||0),method:'',by:x.tech||'الصيانة',kind:'صيانة'}))}
-    let L=S.concat(P,O,R);if(dbt)L=L.filter(s=>s.paid<s.total);
+    let L=S.concat(P,O,R);if(!isAdmin())L=L.filter(s=>s.by===(me.email||'').split('@')[0]);if(dbt)L=L.filter(s=>s.paid<s.total);
     if(t)L=L.filter(s=>(s.who||'').toLowerCase().includes(t)||s.no===t);
     L.sort((x,y)=>y.t-x.t);
     const sum=k=>L.filter(x=>x.kind===k).reduce((s,x)=>s+x.total,0);
