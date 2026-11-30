@@ -182,6 +182,11 @@ nav,#stk{display:none!important}
 }
 
 </style>
+<style id="nospin">
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none!important;appearance:none!important;display:none!important;margin:0!important}
+input[type=number]{-moz-appearance:textfield!important;appearance:textfield!important}
+</style>
+<script>document.addEventListener('wheel',function(e){var t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='number'&&document.activeElement===t){e.preventDefault()}},{passive:false});</script>
 </head>
 <body>
 <div id="app"></div>
@@ -203,7 +208,7 @@ const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()
 let me=null,page='',timers=[],cart=[],EDS=null,EDP=null;
 const isAdmin=()=>me&&me.role==='admin';
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',err?5000:2500)}
-function modal(html){const m=$('#modal');m.innerHTML='<div class="box">'+html+'</div>';m.style.display='flex';m.onclick=e=>{if(e.target===m)closeModal()}}
+function modal(html){const m=$('#modal');m.innerHTML='<div class="box">'+html+'</div>';m.style.display='flex';m.onclick=null}
 function closeModal(){$('#modal').style.display='none';$('#modal').innerHTML=''}
 function readForm(f){const o={};new FormData(f).forEach((v,k)=>o[k]=v);return o}
 const fld=(l,n,v='',t='text',x='')=>`<div><label>${l}</label><input name="${n}" type="${t}" value="${esc(v)}" ${x}></div>`;
@@ -237,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-b';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-c';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -298,7 +303,7 @@ function homeTiles(){
     rep:S('<path d="M43 9a11 11 0 0 0-14 14L11 41a5 5 0 0 0 7 7l18-18A11 11 0 0 0 50 16l-8 8-6-6z"/><path d="M16 44l4 4"/>'),
     exp:S('<rect x="8" y="8" width="40" height="24" rx="3"/><circle cx="28" cy="20" r="5"/><path d="M28 36v14"/><path d="M22 44l6 7 6-7"/>')
   };
-  var tiles=[['المبيعات','sales','sales','sell'],['المشتريات','purch','purch','buy'],['المخزون','inv','inv',null],['قبض / صرف','cash','bal',null],['الصيانة','rep','rep',null],['المصروفات','exp','exp',null]];
+  var tiles=[['المبيعات','sales','sales'],['المشتريات','purch','purch'],['المخزون','inv','inv',null],['قبض / صرف','cash','bal',null],['الصيانة','rep','rep',null],['المصروفات','exp','exp',null]];
   var accs=[['عمليات مخزنية',[['فاتورة بيع جديدة','sell'],['فاتورة شراء جديدة','buy'],['الجرد','count'],['فحص سيريال','ser']]],
             ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['النشاط','act']]],
             ['بيانات وتقارير',[['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
