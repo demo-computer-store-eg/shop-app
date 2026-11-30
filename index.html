@@ -242,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-d';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-g';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -329,7 +329,7 @@ async function pHome(){
     const t0=new Date();t0.setHours(0,0,0,0);const iso=t0.toISOString();
     const [fnd,sales,exps,reps,items,oldS,oldR]=await Promise.all([
       run(sb.from('parties').select('old_id,name,balance').eq('grp','الصناديق').order('old_id')),
-      run(sb.from('sales').select('total,sale_lines(qty,sale_costs(cost))').gte('created_at',iso)),
+      run(sb.from('sales').select('total,user_email,sale_lines(qty,sale_costs(cost))').gte('created_at',iso)),
       run(sb.from('expenses').select('amount').eq('day',ymd(new Date()))),
       run(sb.from('repairs').select('id,status').not('status','in','("تم التسليم","ملغي","مرفوض")')),
       run(sb.from('items').select('name,qty,min_qty').order('qty').limit(2000)),
@@ -338,14 +338,15 @@ async function pHome(){
     const tot=sales.reduce((s,x)=>s+x.total,0)+oldS.reduce((s,x)=>s+Number(x.amount)-oldRet(x,'p'),0);
     const cost=sales.reduce((s,x)=>s+x.sale_lines.reduce((a,l)=>a+l.qty*(l.sale_costs?.cost||0),0),0)+oldS.reduce((s,x)=>s+x.old_bill_lines.reduce((a,l)=>a+(l.qty-(Number(l.ret_qty)||0))*l.cost,0),0);
     const ex=exps.reduce((s,x)=>s+x.amount,0);
+    const adm=isAdmin(),myS=sales.filter(x=>x.user_email===me.email),shownTot=adm?tot:myS.reduce((s,x)=>s+x.total,0),shownCnt=adm?sales.length+oldS.length:myS.length;
     const low=items.filter(i=>i.min_qty>0&&i.qty<=i.min_qty).slice(0,12);
-    main(`${homeTiles()}<div class="grid"><div class="stat"><span>مبيعات اليوم (${sales.length+oldS.length} فاتورة)</span><b>${money(tot)}</b></div><div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div><div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
-    <div class="card"><h2>إجمالي الصناديق</h2><div class="grid"><div class="stat"><span>مجموع كل الصناديق</span><b>${money(fnd.reduce((t,f)=>t+Number(f.balance||0),0))}</b></div></div></div>
-    <div class="card"><h2>أرصدة الصناديق</h2><div class="grid">${fnd.map(f=>`<div class="stat"><span>${esc(f.name)}</span><b>${money(f.balance)}</b></div>`).join('')}</div></div>
+    main(`${homeTiles()}<div class="grid"><div class="stat"><span>${adm?'مبيعات اليوم':'مبيعاتي اليوم'} (${shownCnt} فاتورة)</span><b>${money(shownTot)}</b></div>${adm?`<div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div>`:`<div class="stat"><span>رصيد صندوق DEMO</span><b>${money(((fnd.find(f=>f.old_id===82))||{}).balance||0)}</b></div>`}<div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
+    ${!adm?'':`<div class="card"><h2>إجمالي الصناديق</h2><div class="grid"><div class="stat"><span>مجموع كل الصناديق</span><b>${money(fnd.reduce((t,f)=>t+Number(f.balance||0),0))}</b></div></div></div>
+    <div class="card"><h2>أرصدة الصناديق</h2><div class="grid">${fnd.map(f=>`<div class="stat"><span>${esc(f.name)}</span><b>${money(f.balance)}</b></div>`).join('')}</div></div>`}
     ${isAdmin()?'<div id="trbox">'+trCard()+'</div>':''}
-    ${await presenceBox()}
+    ${!adm?'':await presenceBox()}
     <div class="card"><h2>أصناف قاربت على النفاد</h2>${low.length?low.map(i=>`<span class="tag red" style="margin:2px">${esc(i.name)}: ${i.qty}</span>`).join(' '):'<span class="muted">لا يوجد</span>'}</div>
-    ${await actBox(15)}`);
+    ${!adm?'':await actBox(15)}`);
     if(isAdmin())trInit(()=>go('home'));
   };
   await draw();autoRefresh(draw,20000);
