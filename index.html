@@ -242,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-h';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-i';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -260,7 +260,7 @@ const PAGES={
  rep:{t:'الصيانة',f:()=>pRep()},
  exp:{t:'المصروفات',f:()=>pExp()},
  acc:{t:'الحسابات',a:1,f:()=>pAcc()},
- bal:{t:'الأرصدة (له / عليه)',a:1,f:()=>pBal()},
+ bal:{t:'الأرصدة (له / عليه)',a:1,f:()=>isAdmin()?pBal():pStaffBal()},
  act:{t:'النشاط',a:1,f:()=>pAct()},
  staff:{t:'الموظفين',a:1,f:()=>pStaff()},
  bk:{t:'نسخة احتياطية',a:1,f:()=>pBk()},
@@ -273,6 +273,7 @@ function shell(){
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
 function go(p){
+  if(!isAdmin()&&['acc','act','staff','bk'].indexOf(p)>=0)p='home';
   if(!window._keepEd){if(EDS||EDP){cart=[];BUY=[]}EDS=null;EDP=null}window._keepEd=false;
   page=p;document.querySelectorAll('nav button,#stk button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===({sell:'sales',buy:'purch'}[p]||p)));{const k=document.getElementById('stk');if(k)k.classList.remove('open');const o=document.querySelector('#stk .sr .on');if(o){const r=o.parentElement;r.scrollLeft=(getComputedStyle(r).direction==='rtl')?(o.offsetLeft+o.clientWidth/2-r.clientWidth/2-r.scrollWidth+r.clientWidth):(o.offsetLeft-r.clientWidth/2+o.clientWidth/2)}}
   timers=timers.filter(t=>{if(t.pg){clearInterval(t.id);return false}return true});
@@ -307,6 +308,7 @@ function homeTiles(){
   var accs=[['عمليات مخزنية',[['فاتورة بيع جديدة','sell'],['فاتورة شراء جديدة','buy'],['الجرد','count'],['فحص سيريال','ser']]],
             ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['النشاط','act']]],
             ['بيانات وتقارير',[['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
+  if(!isAdmin()){accs=[accs[0],['بيانات',[['حسابي','me'],['رصيد DEMO','drw']]]]}
   var h='<div class="msgrid">',i,j,k,t,a,r;
   for(i=0;i<tiles.length;i++){t=tiles[i];
     h+='<div class="mtile"><div class="mico">'+ic[t[1]]+'</div><div class="mrow">'+
@@ -743,6 +745,45 @@ async function ledDel(id,from){
   if(m)await ledAdj(m.party_id,-(Number(m.debit)-Number(m.credit)));
   await ledLog('DELETE ledger',`حذف حركة #${r.id} (${p.name||r.party_id}): ${r.debit>0?'مدين '+money(r.debit):'دائن '+money(r.credit)} | ${r.remarks||''} | يوم ${r.day}${m?` | وحركة الصندوق المقابلة #${m.id}`:''}`);
   await loadParties();toast('تم الحذف');ledBack();
+}
+/* ---- staff receive/pay: DEMO drawer only, no balances ---- */
+async function pStaffBal(){
+  const [cl,sl]=await Promise.all([run(sb.rpc('customer_list')),run(sb.rpc('supplier_list'))]);
+  window._sp=(cl||[]).map(x=>({old_id:x.old_id,name:x.name,phone:x.phone,grp:x.grp||'العملاء'})).concat((sl||[]).map(x=>({old_id:x.old_id,name:x.name,phone:x.phone,grp:'الموردون'})));
+  main(`<div class="card"><h2>قبض وصرف</h2><p class="muted">اضغط قبض أو صرف، وبعدين اختار الحساب. بيتسجل على خزنة DEMO.</p>
+  <div class="row" style="gap:8px"><button class="btn" style="flex:1;background:var(--green);font-size:18px;padding:14px" onclick="sqKind('pay_in')">قبض<small style="display:block;font-size:12px;font-weight:normal">استلام مبلغ من حساب</small></button><button class="btn r" style="flex:1;font-size:18px;padding:14px" onclick="sqKind('pay_out')">صرف<small style="display:block;font-size:12px;font-weight:normal">دفع مبلغ لحساب</small></button></div><div id="qbf"></div></div>`);
+}
+function sqKind(k){
+  window._qk=k;window._qp=null;
+  const t=k==='pay_in'?'قبض من حساب':'صرف لحساب';
+  $('#qbf').innerHTML=`<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><b>${t}</b>
+  <div style="margin-top:8px"><label>الحساب (ابحث بالاسم أو الموبايل واضغط عليه)</label><input id="qq" autocomplete="off" placeholder="اكتب اسم الحساب أو رقم الموبايل"></div>
+  <div id="ql"></div><div id="qc"></div>
+  <div class="row" style="margin-top:8px"><div><label>المبلغ</label><input id="qa" type="number" step="any" inputmode="decimal"></div><div><label>ملاحظة</label><input id="qn"></div></div>
+  <p class="muted" style="margin-top:8px">الصندوق: <b>DEMO (الدرج)</b></p>
+  <button class="btn ${k==='pay_in'?'':'r'}" style="margin-top:10px;${k==='pay_in'?'background:var(--green)':''}" onclick="sqSave()">تسجيل ${k==='pay_in'?'القبض':'الصرف'}</button>`;
+  $('#qq').oninput=()=>sqList($('#qq').value);
+  sqList('');
+}
+function sqList(q){
+  q=(q||'').trim().toLowerCase();const qd=q.replace(/\D/g,'');
+  const L=(window._sp||[]).filter(p=>!q||p.name.toLowerCase().includes(q)||(qd&&(p.phone||'').replace(/\D/g,'').includes(qd)));
+  $('#ql').innerHTML=`<div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px">${L.slice(0,30).map(p=>`<div class="click" style="padding:8px;border-bottom:1px solid var(--line)" onclick="sqPick(${p.old_id})">${esc(p.name)} <span class="muted">${esc(p.grp||'')}</span> ${p.phone?'<span class="ltr muted">'+esc(p.phone)+'</span>':''}</div>`).join('')||'<p class="muted" style="padding:8px">مفيش حساب بالاسم ده</p>'}</div>`;
+}
+function sqPick(id){
+  window._qp=id;const p=(window._sp||[]).find(x=>x.old_id===id);
+  $('#qq').value=p.name;$('#ql').innerHTML='';
+  $('#qc').innerHTML=`<p style="margin-top:6px">الحساب المختار: <b>${esc(p.name)}</b> (${esc(p.grp||'')}) <button class="btn g s" onclick="sqKind(window._qk)">تغيير</button></p>`;
+  $('#qa').focus();
+}
+async function sqSave(){
+  const k=window._qk,id=window._qp,a=num($('#qa').value),n=$('#qn').value;
+  if(!id)return toast('اختار الحساب الأول',1);if(!(a>0))return toast('اكتب المبلغ',1);
+  const p=(window._sp||[]).find(x=>x.old_id===id);
+  if(!confirm((k==='pay_in'?'قبض ':'صرف ')+money(a)+' '+(k==='pay_in'?'من':'ل')+' حساب '+p.name+' - الصندوق: DEMO؟'))return;
+  const {error}=await sb.rpc('staff_add_entry',{p_party:id,p_kind:k,p_amount:a,p_note:n});
+  if(error){return toast(/Could not find|schema cache/i.test(error.message||'')?'القبض والصرف لسه مش مفعّل لحسابك':ERR(error),1)}
+  toast('تم التسجيل على خزنة DEMO');sqKind(k);
 }
 async function qabzLast(pid){
   const el=$('#qlast');if(!el||!isAdmin())return;
