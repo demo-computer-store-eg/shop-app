@@ -242,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-d';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-e';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -265,14 +265,15 @@ const PAGES={
  staff:{t:'الموظفين',a:1,f:()=>pStaff()},
  bk:{t:'نسخة احتياطية',a:1,f:()=>pBk()},
  me:{t:'حسابي',f:()=>pMe()},
- drw:{t:'رصيد DEMO',f:()=>pDrw()}
+ drw:{t:'رصيد DEMO',a:1,f:()=>pDrw()}
 };
 function shell(){
-  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><button class="btn g s" onclick="logout()">خروج</button><small style="opacity:.6;font-size:10px">${APP_VER}</small></header>
+  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small>${isAdmin()?'<button class="btn g s" id="mshomebtn" onclick="go(\'home\')" title="الصفحة الرئيسية">⌂ الرئيسية</button>':''}<span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><button class="btn g s" onclick="logout()">خروج</button><small style="opacity:.6;font-size:10px">${APP_VER}</small></header>
   <nav>${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</nav><div id="stk"><div class="sr">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div><button class="sm" onclick="document.getElementById('stk').classList.toggle('open')" aria-label="كل الأقسام">☰</button><div class="sp2">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div></div><main id="main"></main>`;
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
 function go(p){
+  if(PAGES[p]&&PAGES[p].a&&!isAdmin())p='sell';
   if(!window._keepEd){if(EDS||EDP){cart=[];BUY=[]}EDS=null;EDP=null}window._keepEd=false;
   page=p;document.querySelectorAll('nav button,#stk button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===({sell:'sales',buy:'purch'}[p]||p)));{const k=document.getElementById('stk');if(k)k.classList.remove('open');const o=document.querySelector('#stk .sr .on');if(o){const r=o.parentElement;r.scrollLeft=(getComputedStyle(r).direction==='rtl')?(o.offsetLeft+o.clientWidth/2-r.clientWidth/2-r.scrollWidth+r.clientWidth):(o.offsetLeft-r.clientWidth/2+o.clientWidth/2)}}
   timers=timers.filter(t=>{if(t.pg){clearInterval(t.id);return false}return true});
@@ -364,12 +365,12 @@ async function pInv(){
   window._items=items;
   main(`<div class="card"><div class="row"><input id="q" placeholder="بحث بالاسم / الموديل / السيريال"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   <button class="btn" onclick="itemForm()">+ صنف جديد</button><button class="btn g" onclick="exportItems()">تصدير CSV</button>${isAdmin()?'<button class="btn g" onclick="importForm()">استيراد CSV</button>':''}${hzBox()}</div>
-  <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th><th>التكلفة</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
+  <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th>${isAdmin()?'<th>التكلفة</th>':''}</tr></thead><tbody id="tb"></tbody></table></div></div>`);
   const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value,hz=hzGet();
     const base=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial,i.brand,i.category,i.no].join(' ').toLowerCase().includes(q)));
     const L=hz?base.filter(i=>(i.qty||0)>0):base;
     $('#cnt').textContent=L.length+' صنف'+(hz?' — مخفي '+base.filter(i=>(i.qty||0)<=0).length+' صنف مخزونهم صفر':'');
-    $('#tb').innerHTML=L.slice(0,300).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td></tr>`).join('')+(L.length>300?'<tr><td colspan="8" class="muted">اعرض أول 300 نتيجة، استخدم البحث</td></tr>':'')};
+    $('#tb').innerHTML=L.slice(0,300).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td>${isAdmin()?`<td>${money(i.item_costs?.cost)}</td>`:''}</tr>`).join('')+(L.length>300?'<tr><td colspan="8" class="muted">اعرض أول 300 نتيجة، استخدم البحث</td></tr>':'')};
   $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
 }
 async function itemForm(id){
@@ -556,7 +557,7 @@ async function pSales(kind='بيع'){
     if(t)L=L.filter(s=>(s.who||'').toLowerCase().includes(t)||s.no===t);
     L.sort((x,y)=>y.t-x.t);
     const sum=k=>L.filter(x=>x.kind===k).reduce((s,x)=>s+x.total,0);
-    $('#sl').innerHTML=`<p>عدد الفواتير: <b>${L.length}</b> | ${kind==='بيع'?'إجمالي المبيعات':'إجمالي المشتريات'}: <b>${money(sum(kind))}</b>${kind==='بيع'?` | المتبقي عند العملاء (الجديدة): <b>${money(S.reduce((s,x)=>s+x.total-x.paid,0))}</b>`:''}${kind==='بيع'&&R.length?` | صيانة مسلّمة (${R.length}): <b>${money(sum('صيانة'))}</b>`:''}</p><table><tr><th>#</th><th>الوقت</th><th>${kind==='بيع'?'العميل':'المورد'}</th><th>الإجمالي</th><th>${kind==='بيع'?'المدفوع':'الحالة'}</th><th>الدفع</th><th>${kind==='بيع'?'البائع':'المصدر'}</th></tr>${L.map(s=>`<tr class="click" onclick="${s.src==='n'?`saleView(${s.id})`:s.src==='p'?`purView(${s.id})`:s.src==='r'?`repView(${s.id})`:`oldBill(${s.id})`}"><td>${esc(s.no)}${s.src==='o'?' <span class="tag amber">قديمة</span>':''}${s.src==='r'?' <span class="tag green">صيانة</span>':''}</td><td>${s.when}</td><td>${esc(s.who)}</td><td>${money(s.total)}</td><td>${s.src==='o'?(s.method==='آجل'?'<span class="muted">على الحساب</span>':money(s.total)):(s.paid<s.total?`<span class="tag amber">${money(s.paid)}</span>`:money(s.paid))}</td><td>${esc(s.method)}</td><td>${esc(s.by)}</td></tr>`).join('')}</table>`};
+    $('#sl').innerHTML=`<p>عدد الفواتير: <b>${L.length}</b>${isAdmin()?` | ${kind==='بيع'?'إجمالي المبيعات':'إجمالي المشتريات'}: <b>${money(sum(kind))}</b>${kind==='بيع'?` | المتبقي عند العملاء (الجديدة): <b>${money(S.reduce((s,x)=>s+x.total-x.paid,0))}</b>`:''}${kind==='بيع'&&R.length?` | صيانة مسلّمة (${R.length}): <b>${money(sum('صيانة'))}</b>`:''}`:''}</p><table><tr><th>#</th><th>الوقت</th><th>${kind==='بيع'?'العميل':'المورد'}</th><th>الإجمالي</th><th>${kind==='بيع'?'المدفوع':'الحالة'}</th><th>الدفع</th><th>${kind==='بيع'?'البائع':'المصدر'}</th></tr>${L.map(s=>`<tr class="click" onclick="${s.src==='n'?`saleView(${s.id})`:s.src==='p'?`purView(${s.id})`:s.src==='r'?`repView(${s.id})`:`oldBill(${s.id})`}"><td>${esc(s.no)}${s.src==='o'?' <span class="tag amber">قديمة</span>':''}${s.src==='r'?' <span class="tag green">صيانة</span>':''}</td><td>${s.when}</td><td>${esc(s.who)}</td><td>${money(s.total)}</td><td>${s.src==='o'?(s.method==='آجل'?'<span class="muted">على الحساب</span>':money(s.total)):(s.paid<s.total?`<span class="tag amber">${money(s.paid)}</span>`:money(s.paid))}</td><td>${esc(s.method)}</td><td>${esc(s.by)}</td></tr>`).join('')}</table>`};
   ['d1','d2','dbt'].forEach(i=>$('#'+i)&&($('#'+i).onchange=draw));$('#qq').oninput=draw;draw();
 }
 async function purView(id){
@@ -1077,7 +1078,7 @@ async function pExp(){
   <div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div></div><div class="tw" id="el"></div></div>`);
   $('#ef').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);await run(sb.rpc('add_expense',{p_day:f.day,p_cat:f.category,p_amount:num(f.amount),p_note:f.note,p_fund:f.fund?parseInt(f.fund):null}));toast('تم');e.target.amount.value='';e.target.note.value='';draw()};
   const draw=async()=>{const L=await run(sb.from('expenses').select('*').gte('day',$('#d1').value).lte('day',$('#d2').value).order('day',{ascending:false}).order('id',{ascending:false}));
-    $('#el').innerHTML=`<p>الإجمالي: <b>${money(L.reduce((s,x)=>s+x.amount,0))}</b></p><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.day)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td>${isAdmin()?`<button class="btn g s" onclick="delExp(${x.id})">حذف</button>`:''}</td></tr>`).join('')}</table>`};
+    $('#el').innerHTML=`${isAdmin()?`<p>الإجمالي: <b>${money(L.reduce((s,x)=>s+x.amount,0))}</b></p>`:''}<table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.day)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td>${isAdmin()?`<button class="btn g s" onclick="delExp(${x.id})">حذف</button>`:''}</td></tr>`).join('')}</table>`};
   window.delExp=async id=>{if(!confirm('حذف؟'))return;await run(sb.rpc('delete_expense',{p_id:id}));draw()};
   $('#d1').onchange=draw;$('#d2').onchange=draw;draw();
 }
