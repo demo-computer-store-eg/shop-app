@@ -237,7 +237,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-a';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-b';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -349,18 +349,23 @@ async function pHome(){
 /* ---------- inventory ---------- */
 const CATS=['لابتوب','كمبيوتر / PC','شاشة','هارد / SSD','رامات','كارت شاشة','ماوس / كيبورد','كابلات / محولات','شواحن','حقائب','طابعات','قطع غيار','إكسسوارات','أخرى'];
 const CONDS=['جديد','استيراد','مستعمل'];
+function hzGet(){try{return sessionStorage.getItem('hz')==='1'}catch(e){return false}}
+function hzSet(v){try{sessionStorage.setItem('hz',v?'1':'0')}catch(e){}}
+function hzBox(){return `<label class="noprint" style="display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#123a5c;cursor:pointer;padding:7px 6px;border:1px solid #c8d3ea;border-radius:8px;background:#f6f9ff"><input type="checkbox" id="hz"${hzGet()?' checked':''} style="width:18px;height:18px;accent-color:#0b3fb3;margin:0"> إخفاء الأصناف اللي مخزونها صفر</label>`}
+
 async function pInv(){
   const sel2='*,item_costs(cost)';
   const items=await run(sb.from('items').select(sel2).order('no',{ascending:false}).limit(3000));
   window._items=items;
   main(`<div class="card"><div class="row"><input id="q" placeholder="بحث بالاسم / الموديل / السيريال"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select>
-  <button class="btn" onclick="itemForm()">+ صنف جديد</button><button class="btn g" onclick="exportItems()">تصدير CSV</button>${isAdmin()?'<button class="btn g" onclick="importForm()">استيراد CSV</button>':''}</div>
+  <button class="btn" onclick="itemForm()">+ صنف جديد</button><button class="btn g" onclick="exportItems()">تصدير CSV</button>${isAdmin()?'<button class="btn g" onclick="importForm()">استيراد CSV</button>':''}${hzBox()}</div>
   <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th><th>التكلفة</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
-  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value;
-    const L=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial,i.brand,i.category,i.no].join(' ').toLowerCase().includes(q)));
-    $('#cnt').textContent=L.length+' صنف';
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value,hz=hzGet();
+    const base=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial,i.brand,i.category,i.no].join(' ').toLowerCase().includes(q)));
+    const L=hz?base.filter(i=>(i.qty||0)>0):base;
+    $('#cnt').textContent=L.length+' صنف'+(hz?' — مخفي '+base.filter(i=>(i.qty||0)<=0).length+' صنف مخزونهم صفر':'');
     $('#tb').innerHTML=L.slice(0,300).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td></tr>`).join('')+(L.length>300?'<tr><td colspan="8" class="muted">اعرض أول 300 نتيجة، استخدم البحث</td></tr>':'')};
-  $('#q').oninput=draw;$('#qc').onchange=draw;draw();
+  $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
 }
 async function itemForm(id){
   const it=id?window._items.find(x=>x.id===id):{qty:1,min_qty:0,price:0,condition:'استيراد'};
@@ -887,14 +892,17 @@ async function pBk(){
 async function pCount(){
   const items=await run(sb.from('items').select('id,no,name,model,serial,category,qty').order('category').order('name').limit(3000));
   main(`<div class="card"><h2>الجرد</h2><p class="muted">اكتب الكمية الفعلية الموجودة. الأصناف اللي ما اتغيرتش سيبها فاضية. بعدها اضغط اعتماد.</p>
-  <div class="row"><input id="q" placeholder="بحث"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="ap">اعتماد الفروق</button></div>
-  <div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>السيريال</th><th>بالنظام</th><th>الفعلي</th><th>الفرق</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
+  <div class="row"><input id="q" placeholder="بحث"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="ap">اعتماد الفروق</button>${hzBox()}</div>
+  <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>السيريال</th><th>بالنظام</th><th>الفعلي</th><th>الفرق</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
   window._cnt=window._cnt||{};
-  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value;
-    const L=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial].join(' ').toLowerCase().includes(q))).slice(0,300);
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value,hz=hzGet();
+    const base=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial].join(' ').toLowerCase().includes(q)));
+    const vis=hz?base.filter(i=>(i.qty||0)>0):base;
+    $('#cnt').textContent=vis.length+' صنف'+(hz?' — مخفي '+base.filter(i=>(i.qty||0)<=0).length+' صنف مخزونهم صفر':'');
+    const L=vis.slice(0,300);
     $('#tb').innerHTML=L.map(i=>{const v=window._cnt[i.id];const d=v===undefined?'':v-i.qty;return `<tr><td>${i.no}</td><td>${esc(i.name)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty}</td><td style="width:110px"><input type="number" min="0" value="${v??''}" data-id="${i.id}"></td><td class="ltr" id="d${i.id}">${d===''?'':(d>0?'+':'')+d}</td></tr>`}).join('');
     $('#tb').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const id=inp.dataset.id,it=items.find(x=>x.id===id);if(inp.value==='')delete window._cnt[id];else window._cnt[id]=parseInt(inp.value)||0;const d=window._cnt[id]===undefined?'':window._cnt[id]-it.qty;$('#d'+id).textContent=d===''?'':(d>0?'+':'')+d})};
-  $('#q').oninput=draw;$('#qc').onchange=draw;draw();
+  $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
   $('#ap').onclick=async()=>{const ch=items.filter(i=>window._cnt[i.id]!==undefined&&window._cnt[i.id]!==i.qty);if(!ch.length)return toast('لا فروق');if(!confirm('اعتماد '+ch.length+' فرق؟'))return;
     for(const i of ch)await run(sb.rpc('adjust_stock',{p_item:i.id,p_new:window._cnt[i.id],p_reason:'جرد'}));window._cnt={};toast('تم اعتماد الجرد');pCount()};
 }
@@ -1056,7 +1064,7 @@ async function printRepInv(id){
 }
 
 /* ---------- expenses ---------- */
-const ECATS=['مصاريف تشغيل','إيجار','كهرباء','مياه / إنترنت','مرتبات','مواصلات','أدوات ومستلزمات','تسويق وإعلانات','أخرى'];
+const ECATS=['مصاريف تشغيل','إيجار','كهرباء','إنترنت','مرتبات','مواصلات','أدوات ومستلزمات','تسويق وإعلانات','أخرى'];
 async function pExp(){
   await loadFunds();
   const d1=new Date();d1.setDate(1);
