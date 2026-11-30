@@ -82,6 +82,106 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 #docov .dbc{background:#1e6bff;color:#fff}#docov .dbp{background:#eef2f7;color:#000}
 @media print{body.hasdoc>*:not(#docov){display:none!important}#docov{position:static!important;overflow:visible!important}#docov .noprint{display:none!important}}
 </style>
+<style id="ms-theme">
+/* ===== restyle: أزرق التطبيق - UI only ===== */
+/* ===== DEMO app - "محاسب سوفت" look (UI only) ===== */
+:root{
+  --blue:#1e6bff; --blue2:#0b3fb3; --bg:#ffffff; --card:#ffffff;
+  --tx:#111111; --mut:#5b6b7c; --line:#dfe6ee;
+  --red:#c62828; --green:#1b7a3d; --amber:#a9691a;
+  --ms-bar:#0b3fb3; --ms-bar2:#0b1b3a; --ms-edge:#c8d3ea; --ms-pink:#e91e63;
+}
+body{font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:#fff;color:#111;font-size:15px}
+
+/* top bar */
+header{background:linear-gradient(135deg,#0b1b3a,#0b3fb3);padding:8px 12px;gap:8px;box-shadow:none;border-bottom:0}
+header h1{font-size:20px;font-weight:bold;letter-spacing:0}
+header small{color:rgba(255,255,255,.9)}
+header img{border:2px solid rgba(255,255,255,.35)!important;background:#0b1b3a!important}
+header .btn.g.s{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:4px;padding:5px 10px;font-weight:bold}
+
+/* nav = solid blue tab bar */
+nav{background:var(--ms-bar);border-bottom:0;padding:0 4px;gap:0;box-shadow:none}
+nav button{background:transparent;color:#fff;border-radius:0;padding:11px 12px;font-weight:bold;border-bottom:3px solid transparent}
+nav button.on{background:#fff;color:var(--ms-bar2);border-radius:0;border-bottom:3px solid #fff}
+#stk{background:var(--ms-bar);border-bottom:0}
+#stk button{background:transparent;color:#fff;border-radius:0;font-weight:bold}
+#stk button.on{background:#fff;color:var(--ms-bar2)}
+#stk .sm{color:#fff}
+
+/* page + boxes */
+main{padding:12px;max-width:1200px}
+.card{background:#fff;border:2px solid var(--ms-edge);border-radius:8px;box-shadow:none;padding:12px;margin-bottom:12px}
+.card h2{font-size:16px;color:var(--ms-bar2);font-weight:bold;border-bottom:2px solid var(--ms-edge);padding-bottom:8px;margin:0 0 10px}
+.grid{gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:2px solid var(--ms-edge);border-radius:8px;box-shadow:none;padding:12px}
+.stat b{font-size:24px;font-weight:bold;color:#111}
+.stat span{color:var(--mut);font-size:13px}
+
+/* tables */
+table{background:#fff}
+th{background:var(--ms-bar);color:#fff;font-weight:bold;padding:9px 8px;border-bottom:0;font-size:13px}
+td{border-bottom:1px solid #e3e9f0;padding:9px 8px;font-weight:600;color:#111}
+tr.click:hover{background:#f2f7fc}
+
+/* fields: underline style like محاسب سوفت */
+input,select,textarea{border:0;border-bottom:2px solid #c8d3ea;border-radius:0;background:transparent;padding:8px 2px;color:#111}
+input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--ms-pink)}
+label{color:#33475b;font-weight:bold;font-size:12.5px;margin:10px 0 2px}
+
+/* buttons */
+.btn{background:var(--blue);border-radius:4px;font-weight:bold;box-shadow:none}
+.btn.g{background:#eef3f8;color:#0b1b3a;border:1px solid #d3dceb}
+.btn.r{background:var(--red)}
+.tag{border-radius:3px;font-weight:bold;background:#eaf1f8;color:var(--ms-bar2)}
+.tag.red{background:#fdecec;color:var(--red)}.tag.green{background:#e8f5ec;color:var(--green)}
+.tag.amber{background:#fdf3e2;color:var(--amber)}.tag.blue{background:#e7f0fa;color:var(--ms-bar2)}
+
+/* dialogs / login / toast */
+#modal .box{border:2px solid var(--ms-edge);border-radius:8px}
+#toast{background:var(--ms-bar2);border-radius:4px}
+.login{border:2px solid var(--ms-edge);border-radius:8px;box-shadow:none}
+.login h1{color:var(--ms-bar2)}
+
+/* nav as one scrollable blue tab bar (app-like) */
+nav{flex-wrap:nowrap!important;overflow-x:auto!important;position:sticky!important;top:0!important;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;white-space:nowrap;padding:12px 14px}
+td input,td select,.tw input,.tw select{border:1px solid #d3dceb;border-radius:4px;padding:5px 6px;background:#fff;width:auto;min-width:46px;text-align:center}
+th{white-space:normal}
+@media(max-width:700px){th,td{padding:8px 5px}table{font-size:14px}th{font-size:12.5px}}
+
+/* ===== home screen tiles - محاسب سوفت look (UI only) ===== */
+.msgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;background:#fff;border:2px solid #c8d3ea;border-radius:10px;padding:16px 10px 14px;margin:0 0 12px}
+.mtile{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:2px 0 4px}
+.mico{height:58px;display:flex;align-items:center;justify-content:center}
+.mico svg{height:56px;width:auto;stroke:#5f6f7d;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mpill{background:#0b3fb3;color:#fff;border:0;border-radius:24px;padding:10px 14px;font-weight:700;font-size:16px;min-width:112px;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer}
+.mrow{display:flex;align-items:center;justify-content:center;gap:9px}
+.mplus{width:36px;height:36px;flex:none;border-radius:50%;background:#55627a;color:#fff;border:0;font-size:23px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.maccrow{display:grid;grid-template-columns:1fr;gap:0}
+.macc{margin:0 0 10px;border-radius:8px;overflow:hidden;border:2px solid #c8d3ea}
+.macc .mh{background:linear-gradient(135deg,#0b1b3a,#0b3fb3);color:#fff;font-weight:700;font-size:17px;padding:16px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;border-bottom:1px solid rgba(255,255,255,.55)}
+.macc .mh .ch{font-size:15px;opacity:.95;transition:transform .15s}
+.macc.open .mh .ch{transform:rotate(180deg)}
+.macc .mb{display:none;background:#fff}
+.macc.open .mb{display:block}
+.macc .mb button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:14px 16px;border:0;border-bottom:1px solid #e7eef5;background:#fff;color:#123a5c;font-weight:700;font-size:16px;cursor:pointer}
+.macc .mb button:last-child{border-bottom:0}
+.macc .mb button span.ar{color:#9aa8bb;font-size:15px}
+
+/* no top tab strip: sections live on the home page only */
+nav,#stk{display:none!important}
+#mshomebtn{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+
+/* wide screens: 4 tiles in one row, the three sections side by side */
+@media(min-width:900px){
+  .msgrid{grid-template-columns:repeat(6,1fr);gap:6px}
+  .mtile{padding:8px 0 6px}
+  .mico{height:64px}.mico svg{height:62px}
+}
+
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -137,7 +237,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-29-d';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-a';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -163,7 +263,7 @@ const PAGES={
  drw:{t:'رصيد DEMO',f:()=>pDrw()}
 };
 function shell(){
-  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><button class="btn g s" onclick="logout()">خروج</button><small style="opacity:.6;font-size:10px">${APP_VER}</small></header>
+  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><button class="btn g s" onclick="logout()">خروج</button><small style="opacity:.6;font-size:10px">${APP_VER}</small></header>
   <nav>${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</nav><div id="stk"><div class="sr">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div><button class="sm" onclick="document.getElementById('stk').classList.toggle('open')" aria-label="كل الأقسام">☰</button><div class="sp2">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div></div><main id="main"></main>`;
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
@@ -188,6 +288,35 @@ async function actBox(n){
   const a=await run(sb.from('activity').select('*').order('id',{ascending:false}).limit(n));
   return `<div class="card"><h2>آخر النشاط</h2><div class="tw"><table><tr><th>الوقت</th><th>الموظف</th><th>العملية</th><th>التفاصيل</th></tr>${a.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc((x.user_email||'').split('@')[0])}</td><td>${esc(actName[x.action]||x.action)}</td><td>${esc(x.details)}</td></tr>`).join('')}</table></div></div>`;
 }
+function homeTiles(){
+  var S=function(d){return '<svg viewBox="0 0 64 60" aria-hidden="true">'+d+'</svg>'};
+  var ic={
+    sales:S('<rect x="8" y="8" width="38" height="42" rx="3"/><path d="M15 18h24M15 26h24M15 34h13"/><path d="M38 32l10-3"/><path d="M45 25l4 4-4 4"/>'),
+    purch:S('<path d="M5 9h7l6 26h28l6-17H16"/><circle cx="23" cy="46" r="4"/><circle cx="43" cy="46" r="4"/><path d="M50 12l9-7"/><path d="M59 15l-6-9"/>'),
+    inv:S('<path d="M5 25l12-8 12 8v18l-12 8-12-8z"/><path d="M5 25l12 8 12-8M17 33v18"/><path d="M37 19l9-6 9 6v13l-9 6-9-6z" stroke-opacity=".55"/>'),
+    cash:S('<rect x="6" y="12" width="44" height="30" rx="4"/><path d="M6 22h44"/><circle cx="39" cy="33" r="4.5"/><path d="M12 33h12"/>'),
+    rep:S('<path d="M43 9a11 11 0 0 0-14 14L11 41a5 5 0 0 0 7 7l18-18A11 11 0 0 0 50 16l-8 8-6-6z"/><path d="M16 44l4 4"/>'),
+    exp:S('<rect x="8" y="8" width="40" height="24" rx="3"/><circle cx="28" cy="20" r="5"/><path d="M28 36v14"/><path d="M22 44l6 7 6-7"/>')
+  };
+  var tiles=[['المبيعات','sales','sales','sell'],['المشتريات','purch','purch','buy'],['المخزون','inv','inv',null],['قبض / صرف','cash','bal',null],['الصيانة','rep','rep',null],['المصروفات','exp','exp',null]];
+  var accs=[['عمليات مخزنية',[['فاتورة بيع جديدة','sell'],['فاتورة شراء جديدة','buy'],['الجرد','count'],['فحص سيريال','ser']]],
+            ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['النشاط','act']]],
+            ['بيانات وتقارير',[['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
+  var h='<div class="msgrid">',i,j,k,t,a,r;
+  for(i=0;i<tiles.length;i++){t=tiles[i];
+    h+='<div class="mtile"><div class="mico">'+ic[t[1]]+'</div><div class="mrow">'+
+       '<button class="mpill" onclick="go(\''+t[2]+'\')">'+t[0]+'</button>'+
+       (t[3]?'<button class="mplus" onclick="go(\''+t[3]+'\')" title="جديد">+</button>':'')+'</div></div>';}
+  h+='</div><div class="maccrow">';
+  for(j=0;j<accs.length;j++){a=accs[j];
+    h+='<div class="macc'+(j===0?' open':'')+'" id="macc'+j+'"><div class="mh" onclick="document.getElementById(\'macc'+j+'\').classList.toggle(\'open\')">'+a[0]+'<span class="ch">▾</span></div><div class="mb">';
+    for(k=0;k<a[1].length;k++){r=a[1][k];
+      h+='<button onclick="go(\''+r[1]+'\')">'+r[0]+'<span class="ar">‹</span></button>';}
+    h+='</div></div>';}
+  h+='</div>';
+  return h;
+}
+
 async function pHome(){
   const draw=async()=>{
     {const a=document.getElementById('tfa');if(a&&(a.value||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#trbox'))))return}
@@ -205,7 +334,7 @@ async function pHome(){
     const cost=sales.reduce((s,x)=>s+x.sale_lines.reduce((a,l)=>a+l.qty*(l.sale_costs?.cost||0),0),0)+oldS.reduce((s,x)=>s+x.old_bill_lines.reduce((a,l)=>a+(l.qty-(Number(l.ret_qty)||0))*l.cost,0),0);
     const ex=exps.reduce((s,x)=>s+x.amount,0);
     const low=items.filter(i=>i.min_qty>0&&i.qty<=i.min_qty).slice(0,12);
-    main(`<div class="grid"><div class="stat"><span>مبيعات اليوم (${sales.length+oldS.length} فاتورة)</span><b>${money(tot)}</b></div><div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div><div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
+    main(`${homeTiles()}<div class="grid"><div class="stat"><span>مبيعات اليوم (${sales.length+oldS.length} فاتورة)</span><b>${money(tot)}</b></div><div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div><div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
     <div class="card"><h2>إجمالي الصناديق</h2><div class="grid"><div class="stat"><span>مجموع كل الصناديق</span><b>${money(fnd.reduce((t,f)=>t+Number(f.balance||0),0))}</b></div></div></div>
     <div class="card"><h2>أرصدة الصناديق</h2><div class="grid">${fnd.map(f=>`<div class="stat"><span>${esc(f.name)}</span><b>${money(f.balance)}</b></div>`).join('')}</div></div>
     ${isAdmin()?'<div id="trbox">'+trCard()+'</div>':''}
