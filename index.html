@@ -242,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-11-30-c';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-11-30-d';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -314,7 +314,7 @@ function homeTiles(){
        (t[3]?'<button class="mplus" onclick="go(\''+t[3]+'\')" title="جديد">+</button>':'')+'</div></div>';}
   h+='</div><div class="maccrow">';
   for(j=0;j<accs.length;j++){a=accs[j];
-    h+='<div class="macc'+(j===0?' open':'')+'" id="macc'+j+'"><div class="mh" onclick="document.getElementById(\'macc'+j+'\').classList.toggle(\'open\')">'+a[0]+'<span class="ch">▾</span></div><div class="mb">';
+    h+='<div class="macc" id="macc'+j+'"><div class="mh" onclick="document.getElementById(\'macc'+j+'\').classList.toggle(\'open\')">'+a[0]+'<span class="ch">▾</span></div><div class="mb">';
     for(k=0;k<a[1].length;k++){r=a[1][k];
       h+='<button onclick="go(\''+r[1]+'\')">'+r[0]+'<span class="ar">‹</span></button>';}
     h+='</div></div>';}
