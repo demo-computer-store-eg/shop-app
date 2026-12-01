@@ -242,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-o';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-p';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -957,7 +957,7 @@ async function pCount(){
 
 /* ---------- repairs ---------- */
 const RSTAT=['استلام','جاري الفحص','في انتظار موافقة العميل','في انتظار قطعة غيار','جاري الإصلاح','جاهز للتسليم','تم التسليم','مرفوض','ملغي'];
-const SERV=['تنظيف','ابجريد','صيانة ماذربورد','تغيير كيبورد','تغيير سوكت شحن','تغيير هاوسنج','قاطع باور','لحام هاوسنج','تغيير شاشة','صيانة عامة','تسطيب ويندوز / برامج','خدمة مجانية (بدون أجر)','أخرى'];
+const SERV=['Cleaning','Upgrade','Motherboard Repair','Keyboard','Housing','Screen','Windows / Software','Free Service','Other'];
 const rcol=s=>({'تم التسليم':'green','جاهز للتسليم':'blue','ملغي':'red','مرفوض':'red'}[s]||'amber');
 async function pRep(){
   await loadFunds();if(isAdmin()&&!PARTIES)await loadParties();
@@ -967,7 +967,7 @@ async function pRep(){
   main(`<div class="card"><div class="row"><input id="q" placeholder="بحث (اسم / موبايل / جهاز / رقم)"><select id="qs" class="fit"><option value="open">المفتوحة</option><option value="">الكل</option>${RSTAT.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
   const draw=()=>{const q=$('#q').value.trim().toLowerCase(),s=$('#qs').value;
     const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&(!q||[r.id,r.customer,r.phone,r.device,r.serial].join(' ').toLowerCase().includes(q))).slice(0,300);
-    $('#tb').innerHTML=L.map(r=>`<tr class="click" onclick="repForm(${r.id})"><td>${r.id}</td><td>${fd(r.created_at)}</td><td>${esc(r.customer)}<br><span class="muted ltr">${esc(r.phone)}</span></td><td>${esc(r.device)}</td><td>${esc(r.service)}</td><td>${r.price>0||!(r.service==='خدمة مجانية (بدون أجر)'||r.status==='تم التسليم')?money(r.price):'<span class="tag green">مجاني</span>'}${r.deposit?`<br><small class="muted">عربون ${money(r.deposit)}</small>`:''}</td><td><span class="tag ${rcol(r.status)}">${esc(r.status)}</span>${r.status==='مرفوض'&&r.reject_reason?'<br><small class="muted">'+esc(r.reject_reason)+'</small>':''}</td></tr>`).join('')};
+    $('#tb').innerHTML=L.map(r=>`<tr class="click" onclick="repForm(${r.id})"><td>${r.id}</td><td>${fd(r.created_at)}</td><td>${esc(r.customer)}<br><span class="muted ltr">${esc(r.phone)}</span></td><td>${esc(r.device)}</td><td>${esc(r.service)}</td><td>${r.price>0||!(r.service==='Free Service'||r.status==='تم التسليم')?money(r.price):'<span class="tag green">مجاني</span>'}${r.deposit?`<br><small class="muted">عربون ${money(r.deposit)}</small>`:''}</td><td><span class="tag ${rcol(r.status)}">${esc(r.status)}</span>${r.status==='مرفوض'&&r.reject_reason?'<br><small class="muted">'+esc(r.reject_reason)+'</small>':''}</td></tr>`).join('')};
   $('#q').oninput=draw;$('#qs').onchange=draw;draw();
 }
 function repForm(id){
@@ -981,7 +981,7 @@ function repForm(id){
   if(id)loadParts(id);
   $('#rf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);
     const row={customer:f.customer,phone:f.phone,device:f.device,serial:f.serial,service:f.service,status:f.status,price:cl?r.price:num(f.price),deposit:cl?r.deposit:num(f.deposit),parts_cost:r.parts_cost||0,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,reject_reason:f.status==='مرفوض'?(f.reject_reason||null):null,updated_at:new Date().toISOString()};
-    if(f.service==='خدمة مجانية (بدون أجر)'&&!cl){row.price=0;row.deposit=0}
+    if(f.service==='Free Service'&&!cl){row.price=0;row.deposit=0}
     if(f.status==='تم التسليم'&&!cl)return toast('لتسجيل التسليم اضغط زر "تسليم وطباعة"',1);
     if(cl&&f.status!=='تم التسليم')return toast('الصيانة اتسلمت وسُجلت فلوسها: احذفها لو عايز تلغيها',1);
     if(id)await run(sb.from('repairs').update(row).eq('id',id));else{row.user_email=me.email;await run(sb.from('repairs').insert(row))}
@@ -1017,7 +1017,7 @@ function dlvFund(){const F=$('#rf');if(!F||!F.dcash)return;const acc=F.dfund.val
 function dlvPay(w){const F=$('#rf'),due=Math.max(0,num(F.price.value)-num(F.deposit.value));if(w==='c'){if(F.dcredit)F.dcredit.value=Math.max(0,due-num(F.dcash.value))}else F.dcash.value=Math.max(0,due-num(F.dcredit.value))}
 async function repDeliver(id){
   const F=$('#rf'),f=readForm(F);
-  let price=num(f.price),dep=num(f.deposit);if(f.service==='خدمة مجانية (بدون أجر)'){price=0;dep=0}
+  let price=num(f.price),dep=num(f.deposit);if(f.service==='Free Service'){price=0;dep=0}
   const due=Math.max(0,price-dep),cash=num(f.dcash),cr=num(f.dcredit);
   if(Math.abs(cash+cr-due)>0.009)return toast('النقدي + الآجل لازم يساوي '+money(due),1);
   if(cr>0&&!f.dparty)return toast('اختر حساب العميل للآجل (ابحث بالاسم أو أضف عميل جديد)',1);
