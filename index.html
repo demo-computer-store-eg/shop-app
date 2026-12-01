@@ -242,7 +242,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-01-n';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-o';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -957,7 +957,7 @@ async function pCount(){
 
 /* ---------- repairs ---------- */
 const RSTAT=['استلام','جاري الفحص','في انتظار موافقة العميل','في انتظار قطعة غيار','جاري الإصلاح','جاهز للتسليم','تم التسليم','مرفوض','ملغي'];
-const SERV=['تنظيف','ابجريد','صيانة ماذربورد','تغيير كيبورد','تغيير سوكت شحن','تغيير هاوسنج','لحام هاوسنج','تغيير شاشة','صيانة عامة','تسطيب ويندوز / برامج','خدمة مجانية (بدون أجر)','أخرى'];
+const SERV=['تنظيف','ابجريد','صيانة ماذربورد','تغيير كيبورد','تغيير سوكت شحن','تغيير هاوسنج','قاطع باور','لحام هاوسنج','تغيير شاشة','صيانة عامة','تسطيب ويندوز / برامج','خدمة مجانية (بدون أجر)','أخرى'];
 const rcol=s=>({'تم التسليم':'green','جاهز للتسليم':'blue','ملغي':'red','مرفوض':'red'}[s]||'amber');
 async function pRep(){
   await loadFunds();if(isAdmin()&&!PARTIES)await loadParties();
