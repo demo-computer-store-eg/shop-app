@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-s';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-t';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -561,7 +561,7 @@ tbody tr:nth-child(even) td{background:#eef3fb}
 .foot .th{font-family:"Noto Kufi Arabic";font-weight:700;font-size:13px;color:#0b1b3a}
 .sig{text-align:center;color:#444}
 .sig .line{display:block;border-top:1px solid #4a5b73;width:45mm;margin-bottom:1.5mm}
-.page.en{direction:ltr}.page.en .band,.page.en .ident,.page.en .info,.page.en .foot{flex-direction:row-reverse}.page.en th{text-align:left}.page.en th.c{text-align:center}.page.en td{text-align:left}.page.en td.c{text-align:center}.page.en .row{justify-content:flex-start}.page.en .addr{text-align:left}.page.en .info .row span:first-child{min-width:19mm}`;
+.page.en{direction:ltr}.page.en .band,.page.en .ident,.page.en .info,.page.en .foot{flex-direction:row-reverse}.page.en th{text-align:left}.page.en th.c{text-align:center}.page.en td{text-align:left}.page.en td.c{text-align:center}.page.en .row{justify-content:flex-start}.page.en .addr{text-align:left}.page.en .info .row span:first-child{min-width:19mm}.page.en .meta,.page.en .meta .d{text-align:center}.page.en .sig .line{margin:1.5mm 0 0}.page.en .info{margin-bottom:4mm}.page.en .wrap{padding-bottom:3mm}.page.en .addr{font-size:10px}.page.en .names h1{margin-top:3mm;line-height:1.05}.page.en .names .sl{font-size:17px;margin:0.2mm 0 0}`;
 const money2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 const FUND_EN={'فودافون كاش':'Vodafone Cash','فودافون':'Vodafone','انستاباي':'InstaPay','إنستاباي':'InstaPay','انستا باي':'InstaPay','إنستا باي':'InstaPay','تحويل / انستاباي':'InstaPay','اتصالات كاش':'Etisalat Cash','اورنج كاش':'Orange Cash','أورنج كاش':'Orange Cash','وي كاش':'WE Cash','فوري':'Fawry','كاش':'Cash','نقدي':'Cash','نقدية':'Cash','البنك':'Bank','بنك':'Bank','فيزا':'Visa','ماستر كارد':'Mastercard','ماستركارد':'Mastercard','فاليو':'ValU','آجل':'Credit','دفع مجزأ':'Split payment','صندوق':'Fund'};
@@ -582,7 +582,7 @@ function saleDocHTML(s){
    +'<div class="wrap">'
    +'<div class="info">'
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(s.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(s.phone?esc(s.phone):'—')+'</span></div></div>'
-   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Mohandessin - Computer Mall - 1st Floor F3</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
@@ -594,7 +594,7 @@ function saleDocHTML(s){
    +'<div class="tr"><span>Balance</span><span class="num">'+money2(rem)+'</span></div>'
    +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(total)+'</b></div>'
    +'</div></div></div>'
-   +'<div class="foot"><div><div class="th">Thank you for your business</div></div><div class="sig"><span class="line"></span>Seller Signature</div></div>'
+   +'<div class="foot"><div><div class="th">Thank you for your business</div></div><div class="sig">Seller Signature<span class="line"></span></div></div>'
    +'</div>';
 }
 async function printSale(id){
