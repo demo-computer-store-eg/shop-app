@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-w';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-ae';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -566,6 +566,9 @@ const money2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,max
 
 const FUND_EN={'فودافون كاش':'Vodafone Cash','فودافون':'Vodafone','انستاباي':'InstaPay','إنستاباي':'InstaPay','انستا باي':'InstaPay','إنستا باي':'InstaPay','تحويل / انستاباي':'InstaPay','اتصالات كاش':'Etisalat Cash','اورنج كاش':'Orange Cash','أورنج كاش':'Orange Cash','وي كاش':'WE Cash','فوري':'Fawry','كاش':'Cash','نقدي':'Cash','نقدية':'Cash','البنك':'Bank','بنك':'Bank','فيزا':'Visa','ماستر كارد':'Mastercard','ماستركارد':'Mastercard','فاليو':'ValU','آجل':'Credit','دفع مجزأ':'Split payment','صندوق':'Fund'};
 function fundEn(n){const k=String(n==null?'':n).trim();return FUND_EN[k]||k}
+const SALE_ADDR_CSS=`.page.en.sale .info .box:last-child .row{gap:0}
+.page.en.sale .info .box:last-child .row span:first-child{flex:0 0 15mm;min-width:15mm}
+.page.en.sale .addr{white-space:nowrap}`;
 function saleDocHTML(s){
   const lines=s.sale_lines||[];
   const sub=lines.reduce((a,l)=>a+Number(l.qty||0)*Number(l.price||0),0);
@@ -574,7 +577,7 @@ function saleDocHTML(s){
   const dt=String(fdt(s.created_at)||'').replace(', ',' — ');
   const split=(s.sale_pays&&s.sale_pays.length>1)?s.sale_pays.map(p=>esc(fundEn(p.fund_name))+': '+money2(p.amount)).join(' + '):'';
   const rows=lines.map((l,i)=>'<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+(l.serial?'<br><small>S/N: '+esc(l.serial)+'</small>':'')+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td><td class="c num">'+money2(Number(l.qty||0)*Number(l.price||0))+'</td></tr>').join('');
-  return '<style>'+SALE_CSS+'</style><div class="page en">'
+  return '<style>'+SALE_CSS+SALE_ADDR_CSS+'</style><div class="page en sale">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Sale Order</div><div class="n">#'+esc(s.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
    +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
