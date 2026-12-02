@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-q';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-r';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -464,7 +464,7 @@ async function pSell(){
       if(party&&f.ph.trim()){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDS){const was=EDS.id;EDS=null;cart=[];toast('تم تعديل الفاتورة #'+was+' - الفاتورة الجديدة #'+id);printSale(id);go('sales')}else{cart=[];toast('تم البيع - فاتورة #'+id);printSale(id);pSell()}}catch(e){$('#go').disabled=false}};
 }
 function docWin(){let buf='';return{document:{write:t=>{buf+=t},close:()=>showDoc(buf)}}}
-function closeDoc(){const o=document.getElementById('docov');if(o)o.remove();document.body.classList.remove('hasdoc')}
+function closeDoc(){const o=document.getElementById('docov');if(o)o.remove();document.body.classList.remove('hasdoc');window._saleShare=null}
 const isStandalone=()=>!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 function printDoc(){if(isStandalone()){const dc=document.querySelector('#docov .dc');if(dc&&dc.querySelector('[data-long]')){if(!document.getElementById('lnote'))dc.insertAdjacentHTML('afterbegin','<p id="lnote" style="background:#fff3cd;padding:10px;text-align:center;font-size:14px">الكشف طويل (أكتر من 150 حركة) ومش هيتصور كويس كصورة. افتح الرابط من Safari مش من الأيقونة، ادخل كشف الحساب واضغط "طباعة" عشان يطلع على صفحات كاملة.</p>');toast('كشف طويل: اطبعه من Safari',1);return}return shareDoc()}window.print()}
 async function docToPng(){
@@ -476,7 +476,7 @@ async function docToPng(){
   const txt=(t,size,bold,align)=>{const font=(bold?'bold ':'')+size+'px '+F;const lines=wrap(t,font,W-2*pad);const lh=Math.round(size*1.5);ops.push({k:'t',lines,font,align,lh,y});y+=lines.length*lh+6};
   for(const el of root.children){
     const tg=el.tagName;
-    const im=tg==='IMG'?el:el.querySelector&&el.querySelector('img');
+    const im=tg==='IMG'?el:(el.querySelector&&el.querySelector('img')&&!el.innerText.trim()?el.querySelector('img'):null);
     if(im){ops.push({k:'i',el:im,y});y+=100;continue}
     if(tg==='H2')txt(el.innerText,24,1,'center');
     else if(tg==='H3')txt(el.innerText,20,1,'right');
@@ -501,9 +501,9 @@ async function docToPng(){
   return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
 async function shareDoc(){
-  let blob;try{blob=await docToPng()}catch(e){return toast('تعذر تجهيز الصورة',1)}
-  const f=new File([blob],'invoice-'+Date.now()+'.png',{type:'image/png'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'فاتورة DEMO'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  let blob;try{blob=window._saleShare?await window._saleShare():await docToPng()}catch(e){return toast('تعذر تجهيز الصورة',1)}
+  const f=new File([blob],(window._saleShare?'ezn-sarf-':'invoice-')+Date.now()+'.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'إذن صرف DEMO'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(blob);const dc=document.querySelector('#docov .dc');
   if(dc)dc.innerHTML='<p style="text-align:center;font-size:14px">اضغط مطولا على الصورة ثم اختر "حفظ" أو "مشاركة" أو "طباعة"</p><img src="'+u+'" style="width:100%;max-width:760px;display:block;margin:auto;border:1px solid #ccc">';
 }
@@ -599,6 +599,85 @@ async function printSale(id){
   const w=docWin();
   w.document.write(saleDocHTML(s));
   w.document.close();
+  window._saleShare=()=>salePngBlob();
+}
+/* ---------- share: render the A4 sale doc to a PNG ---------- */
+function renderDocToCanvas(root,targetW){
+  const pr=root.getBoundingClientRect();
+  const S=targetW/pr.width;
+  const cv=document.createElement('canvas');
+  cv.width=Math.round(targetW);cv.height=Math.round(pr.height*S);
+  const ctx=cv.getContext('2d');
+  const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+  const R=el=>{const r=el.getBoundingClientRect();return{x:(r.left-pr.left)*S,y:(r.top-pr.top)*S,w:r.width*S,h:r.height*S}};
+  const rr=(r,rad)=>{ctx.beginPath();
+    if(rad>0){const k=Math.min(rad,r.w/2,r.h/2);ctx.moveTo(r.x+k,r.y);ctx.arcTo(r.x+r.w,r.y,r.x+r.w,r.y+r.h,k);ctx.arcTo(r.x+r.w,r.y+r.h,r.x,r.y+r.h,k);ctx.arcTo(r.x,r.y+r.h,r.x,r.y,k);ctx.arcTo(r.x,r.y,r.x+r.w,r.y,k);ctx.closePath()}
+    else ctx.rect(r.x,r.y,r.w,r.h)};
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  const all=[...root.querySelectorAll('*')];
+  for(const el of all){
+    const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')continue;
+    const r=R(el);if(r.w<=0)continue;
+    const bg=cs.backgroundColor;
+    if(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent'){ctx.fillStyle=bg;rr(r,num(cs.borderTopLeftRadius)*S);ctx.fill()}
+    const sides=[['Top',r.x,r.y,r.x+r.w,r.y],['Bottom',r.x,r.y+r.h,r.x+r.w,r.y+r.h],['Left',r.x,r.y,r.x,r.y+r.h],['Right',r.x+r.w,r.y,r.x+r.w,r.y+r.h]];
+    for(const sd of sides){
+      const bw=num(cs['border'+sd[0]+'Width']);if(!bw)continue;
+      const bs=cs['border'+sd[0]+'Style'];if(bs==='none'||bs==='hidden')continue;
+      ctx.save();ctx.strokeStyle=cs['border'+sd[0]+'Color'];ctx.lineWidth=Math.max(1,bw*S);
+      if(bs==='dashed')ctx.setLineDash([4*S,3*S]);else if(bs==='dotted')ctx.setLineDash([2*S,2*S]);
+      ctx.beginPath();ctx.moveTo(sd[1],sd[2]);ctx.lineTo(sd[3],sd[4]);ctx.stroke();ctx.restore();
+    }
+  }
+  for(const img of root.querySelectorAll('img')){
+    const cs=getComputedStyle(img),r=R(img);if(r.w<=0)continue;
+    ctx.save();
+    if(/50%/.test(cs.borderRadius)||num(cs.borderTopLeftRadius)>0){ctx.beginPath();ctx.arc(r.x+r.w/2,r.y+r.h/2,Math.min(r.w,r.h)/2,0,Math.PI*2);ctx.clip()}
+    try{ctx.drawImage(img,r.x,r.y,r.w,r.h)}catch(e){}
+    ctx.restore();
+  }
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];let nd;
+  while((nd=walker.nextNode())){if(nd.nodeValue&&nd.nodeValue.trim())nodes.push(nd)}
+  for(const node of nodes){
+    const par=node.parentElement;if(!par)continue;
+    const cs=getComputedStyle(par);if(cs.display==='none'||cs.visibility==='hidden')continue;
+    const size=num(cs.fontSize)*S;
+    const lh=cs.lineHeight==='normal'?size*1.45:num(cs.lineHeight)*S;
+    const w=Number(cs.fontWeight)||400;
+    ctx.font=(w>=600?'bold ':'')+size+'px '+cs.fontFamily;
+    ctx.fillStyle=cs.color;ctx.textBaseline='alphabetic';
+    const text=node.nodeValue.replace(/\s+/g,' ').trim();
+    let rects=[];
+    try{const rg=document.createRange();rg.selectNodeContents(node);rects=[...rg.getClientRects()].filter(r=>r.width>0.5&&r.height>0.5)}catch(e){}
+    if(rects.length===1){
+      const r=rects[0];
+      const x=(r.left-pr.left)*S,y=(r.top-pr.top)*S,rw=r.width*S,rh=r.height*S;
+      ctx.direction=(cs.direction==='ltr')?'ltr':'rtl';
+      ctx.textAlign='left';
+      ctx.fillText(text,x,y+(rh-size)/2+size*0.82,Math.max(rw+2,ctx.measureText(text).width));
+      continue;
+    }
+    const r=R(par);
+    const padL=num(cs.paddingLeft)*S,padR=num(cs.paddingRight)*S;
+    const cw=Math.max(20,r.w-padL-padR);
+    const align=(cs.textAlign==='center')?'center':((cs.textAlign==='left')?'left':(cs.direction==='ltr'?'left':'right'));
+    ctx.direction=(cs.direction==='ltr')?'ltr':'rtl';
+    ctx.textAlign=align;
+    const words=text.split(' ');const lines=[];let cur='';
+    for(const wd of words){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>cw&&cur){lines.push(cur);cur=wd}else cur=t}
+    if(cur)lines.push(cur);
+    const x=align==='right'?r.x+r.w-padR:align==='center'?r.x+r.w/2:r.x+padL;
+    let y=r.y+num(cs.paddingTop)*S+(lh-size)/2+size*0.82;
+    for(const ln of lines){ctx.fillText(ln,x,y);y+=lh}
+  }
+  return cv;
+}
+async function salePngBlob(){
+  const root=document.querySelector('#docov .dc .page');
+  if(!root)throw new Error('no sale doc');
+  const cv=renderDocToCanvas(root,1240);
+  return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
 
 /* ---------- drawer ---------- */
