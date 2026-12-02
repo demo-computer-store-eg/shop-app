@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-ae';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-ax';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -429,9 +429,11 @@ async function pSell(){
   const items=await run(sb.from('items').select('id,name,model,serial,qty,price,category').gt('qty',0).order('name').limit(3000));
   main(`<div class="card"><h2>${EDS?'تعديل فاتورة بيع #'+EDS.id:'فاتورة بيع جديدة'}</h2>${EDS?'<p class="muted">عند الحفظ تتلغي الفاتورة القديمة (المخزون والصناديق وحساب العميل يرجعوا) وتتسجل فاتورة بالتعديلات بنفس التاريخ.</p>':''}
   <div class="f2"><div><label>اسم العميل</label><input name="cust" list="cl" autocomplete="off" placeholder="اكتب الاسم أو الموبايل - لو جديد هيتضاف"><datalist id="cl"></datalist><div id="clr"></div></div>${fld('الموبايل','ph')}</div>
+  <div><label>العنوان (اختياري)</label><input name="addr" autocomplete="off" placeholder="عنوان العميل — يظهر في الفاتورة"></div>
   <h3 style="margin:14px 0 6px">الأصناف</h3><input id="sq" placeholder="ابحث عن صنف (اسم / موديل / سيريال) ثم اضغط عليه" autocomplete="off"><div id="sr" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:110px">السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="cb"></tbody></table></div>
   <p><button class="btn g s" onclick="addFree()">+ بند حر (خدمة / صنف غير مسجل)</button></p>
+  <div class="f2"><div><label>الشحن (اختياري)</label><input name="ship" type="number" step="any" placeholder="0" oninput="window._dc&&window._dc()"></div><div></div></div>
   <h3 style="margin:14px 0 6px;border-top:1px solid #ddd;padding-top:12px">الدفع</h3>
   <div class="f2"><div><label>الدفع إلى</label><select name="meth">${fundOpts()}<option value="credit">آجل (على الحساب)</option></select></div>${fld('المدفوع','paid','','number','step="any" placeholder="الكل"')}</div>
   <div id="xpb"></div><p><button class="btn g s" id="xpa">+ دفعة أخرى (صندوق آخر)</button></p>
@@ -439,20 +441,20 @@ async function pSell(){
   const xp=[];const drawX=()=>{$('#xpb').innerHTML=xp.map((x,k)=>`<div class="row" style="margin:4px 0"><select onchange="window._xp[${k}].fund=this.value">${FUNDS.map(fd=>`<option value="${fd.old_id}" ${String(fd.old_id)===String(x.fund)?'selected':''}>${esc(fd.name)}</option>`).join('')}</select><input type="number" step="any" placeholder="المبلغ" value="${x.amt||''}" onchange="window._xp[${k}].amt=this.value"><button class="btn g s" onclick="window._xp.splice(${k},1);window._dx()">✕</button></div>`).join('')};
   window._xp=xp;window._dx=drawX;$('#xpa').onclick=()=>{const used=new Set([$('[name=meth]').value,...xp.map(x=>String(x.fund))]);const fd=FUNDS.find(z=>!used.has(String(z.old_id)))||FUNDS[0];xp.push({fund:fd.old_id,amt:''});drawX()};
   const drawC=()=>{$('#cb').innerHTML=cart.map((l,i)=>`<tr><td>${esc(l.name)}</td><td><input type="number" min="1" ${l.max?`max="${l.max}"`:''} value="${l.qty}" onchange="cart[${i}].qty=Math.max(1,parseInt(this.value)||1);${l.max?`cart[${i}].qty=Math.min(cart[${i}].qty,${l.max});`:''}window._dc()"></td><td><input type="number" step="any" value="${l.price}" onchange="cart[${i}].price=num(this.value);window._dc()"></td><td class="ltr">${money(l.qty*l.price)}</td><td><button class="btn g s" onclick="cart.splice(${i},1);window._dc()">✕</button></td></tr><tr><td colspan="5" style="border:0;padding-top:0"><span class="muted">سيريال (اختياري):</span> ${Array.from({length:l.qty},(_,k)=>`<input class="ltr" style="width:170px;margin:2px" placeholder="سيريال ${k+1}" value="${esc((l.serials||[])[k]||'')}" onchange="(cart[${i}].serials=cart[${i}].serials||[])[${k}]=this.value.trim()">`).join('')}</td></tr>`).join('');
-    $('#tt').textContent=money(cart.reduce((s,l)=>s+l.qty*l.price,0))};
+    $('#tt').textContent=money(cart.reduce((s,l)=>s+l.qty*l.price,0)+(num((($('[name=ship]')||{}).value))||0))};
   let CL=[];try{const r=await sb.rpc('customer_list');CL=r.data||[]}catch(e){}
   $('#cl').innerHTML=CL.map(c=>`<option value="${esc(c.name)}" label="${c.grp&&c.grp.trim()!=='العملاء'?esc(c.name+' ('+c.grp.trim()+')'):esc(c.name)}">`).join('');
   window.clPick=i=>{const c=(window._clres||[])[i];if(!c)return;$('[name=cust]').value=c.name;$('[name=ph]').value=c.phone||'';$('#clr').innerHTML=''};
   $('[name=cust]').addEventListener('input',()=>{const v=$('[name=cust]').value.trim().toLowerCase(),r=$('#clr');if(!v){r.innerHTML='';return}const res=CL.filter(c=>((c.name||'')+' '+(c.phone||'')).toLowerCase().includes(v)).slice(0,8),ex=CL.some(c=>(c.name||'').trim().toLowerCase()===v);window._clres=res;r.innerHTML=res.map((c,i)=>`<button type="button" class="btn g s" style="margin:2px" onclick="clPick(${i})">${esc(c.name)}${c.phone?' - '+esc(c.phone):''}</button>`).join('')+(ex?'':'<span class="muted">عميل جديد: هيتضاف لما تأكد الفاتورة</span>')});
   $('[name=cust]').onchange=()=>{const m=CL.find(c=>c.name.trim()===$('[name=cust]').value.trim());if(m)$('[name=ph]').value=m.phone||''};
   window._dc=drawC;drawC();
-  if(EDS){const s=EDS;$('[name=cust]').value=s.customer||'';$('[name=ph]').value=s.phone||'';$('[name=note]').value=(s.note||'').replace(/\s*\(معدلة من فاتورة #\d+\)\s*$/,'');const ps=s.sale_pays||[];if(ps.length){$('[name=meth]').value=String(ps[0].fund_id);$('[name=paid]').value=ps[0].amount;ps.slice(1).forEach(q=>xp.push({fund:q.fund_id,amt:q.amount}));drawX()}else{$('[name=meth]').value='credit'}}
+  if(EDS){const s=EDS;$('[name=cust]').value=s.customer||'';$('[name=ph]').value=s.phone||'';if($('[name=addr]'))$('[name=addr]').value=s.address||'';$('[name=note]').value=(s.note||'').replace(/\s*\(معدلة من فاتورة #\d+\)\s*$/,'');const ps=s.sale_pays||[];if(ps.length){$('[name=meth]').value=String(ps[0].fund_id);$('[name=paid]').value=ps[0].amount;ps.slice(1).forEach(q=>xp.push({fund:q.fund_id,amt:q.amount}));drawX()}else{$('[name=meth]').value='credit'}if($('[name=ship]')){$('[name=ship]').value=Number(s._ship||0)||'';drawC()}}
   window.addFree=()=>{const n=prompt('اسم البند');if(!n)return;const p=num(prompt('السعر'));cart.push({name:n,qty:1,price:p});drawC()};
   $('#sq').oninput=()=>{const q=$('#sq').value.trim().toLowerCase();if(!q){$('#sr').innerHTML='';return}
     const L=items.filter(i=>[i.name,i.model,i.serial,i.category].join(' ').toLowerCase().includes(q)).slice(0,10);
     $('#sr').innerHTML=L.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | ${money(i.price)} | متاح ${i.qty}${i.serial?' | '+esc(i.serial):''}</button>`).join('')||'<span class="muted">لا نتائج</span>';
     $('#sr').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);const ex=cart.find(l=>l.item_id===i.id);if(ex)ex.qty=Math.min(ex.qty+1,i.qty);else cart.push({item_id:i.id,name:i.name,serials:i.serial?[i.serial]:[],qty:1,max:i.qty,price:i.price});$('#sq').value='';$('#sr').innerHTML='';drawC()})};
-  $('#go').onclick=async()=>{if(!cart.length)return toast('الفاتورة فارغة',1);const tot=cart.reduce((s,l)=>s+l.qty*l.price,0);const f={cust:$('[name=cust]').value,ph:$('[name=ph]').value,meth:$('[name=meth]').value,paid:($('[name=paid]')||{value:''}).value,note:$('[name=note]').value};
+  $('#go').onclick=async()=>{if(!cart.length)return toast('الفاتورة فارغة',1);const shp=Math.max(0,num((($('[name=ship]')||{}).value)));const tot=cart.reduce((s,l)=>s+l.qty*l.price,0)+shp;const f={cust:$('[name=cust]').value,ph:$('[name=ph]').value,meth:$('[name=meth]').value,paid:($('[name=paid]')||{value:''}).value,note:$('[name=note]').value};
     const cred=f.meth==='credit';let paid=f.paid===''?tot:num(f.paid);if(cred&&f.paid==='')paid=0;
     let pays=null;const ex=xp.filter(x=>num(x.amt)>0);
     if(ex.length){const exs=ex.reduce((s,x)=>s+num(x.amt),0);pays=[];const a0=cred?0:(f.paid===''?Math.max(0,tot-exs):num(f.paid));if(a0>0)pays.push({fund:parseInt(f.meth),amount:a0});ex.forEach(x=>pays.push({fund:parseInt(x.fund),amount:num(x.amt)}));paid=pays.reduce((s,x)=>s+x.amount,0);if(paid>tot+0.001)return toast('مجموع الدفعات أكبر من إجمالي الفاتورة',1)}
@@ -460,8 +462,8 @@ async function pSell(){
     if(mm)party=mm.old_id;
     else if(cred||paid!==tot){if(!nm0)return toast('اكتب اسم العميل للبيع الآجل',1);if(!confirm('العميل "'+nm0+'" غير موجود في الحسابات. إضافته كعميل جديد؟'))return;party=await run(sb.rpc('new_customer',{p_name:nm0,p_phone:f.ph}))}
     $('#go').disabled=true;
-    try{const id=await run(sb.rpc(EDS?'edit_sale':'make_sale',{...(EDS?{p_old:EDS.id}:{}),p_party:party,p_customer:f.cust,p_phone:f.ph,p_method:pays?'دفع مجزأ':cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_fund:cred?null:parseInt(f.meth),p_paid:paid,p_note:f.note,p_pays:pays,p_lines:cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')}))}));
-      if(party&&f.ph.trim()){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDS){const was=EDS.id;EDS=null;cart=[];toast('تم تعديل الفاتورة #'+was+' - الفاتورة الجديدة #'+id);printSale(id);go('sales')}else{cart=[];toast('تم البيع - فاتورة #'+id);printSale(id);pSell()}}catch(e){$('#go').disabled=false}};
+    try{const id=await run(sb.rpc(EDS?'edit_sale':'make_sale',{...(EDS?{p_old:EDS.id}:{}),p_party:party,p_customer:f.cust,p_phone:f.ph,p_method:pays?'دفع مجزأ':cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_fund:cred?null:parseInt(f.meth),p_paid:paid,p_note:f.note,p_pays:pays,p_lines:cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')})).concat(shp>0?[{item_id:null,name:'Shipping',qty:1,price:shp,serial:''}]:[])}));
+      try{await sb.rpc('set_sale_address',{p_id:id,p_address:(f.addr||'').trim()})}catch(e){toast('الفاتورة اتحفظت بس العنوان مترحفظش',1)}if(party&&f.ph.trim()){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDS){const was=EDS.id;EDS=null;cart=[];toast('تم تعديل الفاتورة #'+was+' - الفاتورة الجديدة #'+id);printSale(id);go('sales')}else{cart=[];toast('تم البيع - فاتورة #'+id);printSale(id);pSell()}}catch(e){$('#go').disabled=false}};
 }
 function docWin(){let buf='';return{document:{write:t=>{buf+=t},close:()=>showDoc(buf)}}}
 function closeDoc(){const o=document.getElementById('docov');if(o)o.remove();document.body.classList.remove('hasdoc');window._saleShare=null}
@@ -568,12 +570,69 @@ const FUND_EN={'فودافون كاش':'Vodafone Cash','فودافون':'Vodafon
 function fundEn(n){const k=String(n==null?'':n).trim();return FUND_EN[k]||k}
 const SALE_ADDR_CSS=`.page.en.sale .info .box:last-child .row{gap:0}
 .page.en.sale .info .box:last-child .row span:first-child{flex:0 0 15mm;min-width:15mm}
-.page.en.sale .addr{white-space:nowrap}`;
+.page.en.sale .addr{white-space:nowrap}
+.page.en.sale .totals.ship .tr{padding:1.6mm 0}
+.page.en.sale .totals.ship .grand{margin-top:2mm}`;
+const REC_CSS=`@page{size:210mm 297mm;margin:0}
+.page.en.rec{font-size:12.5px}
+.page.en.rec .wrap{flex:1;display:flex;flex-direction:column}
+.page.en.rec .info{margin-bottom:7mm}
+.page.en.rec .box{padding:4mm 5mm;margin-bottom:0}
+.page.en.rec .wrap>.box{flex:0 0 auto}
+.page.en.rec .box h3{font-size:12.5px;margin:0 0 3mm;padding-bottom:2mm}
+.page.en.rec .row{padding:3.4mm 0;font-size:12.5px}
+.page.en.rec .grand{background:#0b1b3a;color:#fff;border-radius:2.5mm;padding:6mm 5.5mm;display:flex;justify-content:space-between;align-items:center;margin-top:7mm}
+.page.en.rec .grand span{font-family:"Noto Kufi Arabic";font-size:12px;opacity:.9}
+.page.en.rec .grand b{font-family:"Noto Kufi Arabic";font-weight:700;font-size:20px}
+.page.en.rec .note{margin-top:4mm;text-align:center;font-family:"Noto Sans Arabic","Noto Kufi Arabic",Tahoma,sans-serif;font-size:12px;font-weight:700;color:#4a586d;direction:rtl;unicode-bidi:isolate;line-height:1.6}
+.page.en.rec .note.en{margin-top:1.5mm;direction:ltr;unicode-bidi:normal;font-size:12px;font-weight:700;color:#4a586d}
+.page.en.rec .foot .th{max-width:120mm;line-height:1.5}`;
+function repReceiptHTML(r){
+  const price=Number(r.price||0);
+  const dt=String(fdt(r.created_at)||'').replace(', ',' \u2014 ');
+  return '<style>'+SALE_CSS+REC_CSS+'</style><div class="page en rec">'
+   +'<div class="band">'
+   +'<div class="meta"><div class="t">Repair Receipt</div><div class="n">#'+esc(r.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
+   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'</div>'
+   +'<div class="wrap">'
+   +'<div class="info">'
+   +'<div class="box"><h3>Customer Details</h3>'
+   +'<div class="row"><span>Name</span><span>'+esc(r.customer||'\u2014')+'</span></div>'
+   +'<div class="row"><span>Phone</span><span class="ltr">'+(r.phone?esc(r.phone):'\u2014')+'</span></div>'+(r.address?'<div class="row"><span>Address</span><span class="addr" dir="auto">'+esc(r.address)+'</span></div>':'')+'</div>'
+   +'<div class="box"><h3>Our Details</h3>'
+   +'<div class="row"><span>Phone</span><span class="ltr">01100605106</span></div>'
+   +'<div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div>'
+   +'<div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
+   +'</div>'
+   +'<div class="box"><h3>Device Details</h3>'
+   +'<div class="row"><span>Device</span><span>'+esc(r.device||'\u2014')+'</span></div>'
+   +'<div class="row"><span>Service</span><span>'+esc(r.service||'\u2014')+'</span></div>'
+   +'<div class="row"><span>Fault</span><span>'+esc(r.problem||'\u2014')+'</span></div></div>'
+   +'<div class="grand"><span>Price</span><b dir="ltr">EGP '+money2(price)+'</b></div>'
+   +'<div class="note" dir="rtl">هذا الإيصال يعتبر لاغي بعد 30 يوم من تاريخه</div>'
+   +'<div class="note en" dir="ltr">This receipt is void 30 days after its date.</div>'
+   +'</div>'
+   +'<div class="foot"><div class="sig">Thank you for your business</div><div class="th">Please bring this receipt when collecting your device</div></div>'
+   +'</div>';
+}
+async function printRepReceipt(id){
+  let r=window._reps&&window._reps.find(x=>x.id===id);
+  if(!r)r=await run(sb.from('repairs').select('*').eq('id',id).single());
+  try{await Promise.race([Promise.all([document.fonts.load('700 26px "Noto Kufi Arabic"'),document.fonts.load('400 11.5px "Noto Sans Arabic"'),document.fonts.load('700 15px "Noto Sans Arabic"')]),new Promise(r2=>setTimeout(r2,1500))])}catch(e){}
+  const w=docWin();
+  w.document.write(repReceiptHTML(r));
+  w.document.close();
+  window._saleShare=()=>salePngBlob();
+}
+const isShipLine=l=>!l.item_id&&String(l.name||'').trim().toLowerCase()==='shipping';
 function saleDocHTML(s){
-  const lines=s.sale_lines||[];
+  const allLines=s.sale_lines||[];
+  const lines=allLines.filter(l=>!isShipLine(l));
+  const ship=Math.round(allLines.filter(isShipLine).reduce((a,l)=>a+Number(l.qty||1)*Number(l.price||0),0)*100)/100;
   const sub=lines.reduce((a,l)=>a+Number(l.qty||0)*Number(l.price||0),0);
   const total=Number(s.total||0),paid=Number(s.paid||0);
-  const disc=Math.max(0,Math.round((sub-total)*100)/100),rem=Math.round((total-paid)*100)/100;
+  const disc=Math.max(0,Math.round((sub+ship-total)*100)/100),rem=Math.round((total-paid)*100)/100;
   const dt=String(fdt(s.created_at)||'').replace(', ',' — ');
   const split=(s.sale_pays&&s.sale_pays.length>1)?s.sale_pays.map(p=>esc(fundEn(p.fund_name))+': '+money2(p.amount)).join(' + '):'';
   const rows=lines.map((l,i)=>'<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+(l.serial?'<br><small>S/N: '+esc(l.serial)+'</small>':'')+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td><td class="c num">'+money2(Number(l.qty||0)*Number(l.price||0))+'</td></tr>').join('');
@@ -584,14 +643,15 @@ function saleDocHTML(s){
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
-   +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(s.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(s.phone?esc(s.phone):'—')+'</span></div></div>'
+   +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(s.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(s.phone?esc(s.phone):'—')+'</span></div>'+(s.address?'<div class="row"><span>Address</span><span class="addr" dir="auto">'+esc(s.address)+'</span></div>':'')+'</div>'
    +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
    +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(s.note||'No notes')+'</span><span></span></div>'+(split?'<div class="row"><span>Payment</span><span>'+split+'</span></div>':'')+'</div></div>'
-   +'<div class="totals">'
+   +'<div class="totals'+(ship>0?' ship':'')+'">'
    +'<div class="tr"><span>Subtotal</span><span class="num">'+money2(sub)+'</span></div>'
+   +(ship>0?'<div class="tr ship"><span>Shipping</span><span class="num">'+money2(ship)+'</span></div>':'')
    +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
    +'<div class="tr"><span>Paid</span><span class="num">'+money2(paid)+'</span></div>'
    +'<div class="tr"><span>Balance</span><span class="num">'+money2(rem)+'</span></div>'
@@ -633,7 +693,7 @@ function repairDocHTML(r){
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
-   +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(r.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(r.phone?esc(r.phone):'—')+'</span></div></div>'
+   +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(r.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(r.phone?esc(r.phone):'—')+'</span></div>'+(r.address?'<div class="row"><span>Address</span><span class="addr" dir="auto">'+esc(r.address)+'</span></div>':'')+'</div>'
    +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:41mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
@@ -800,7 +860,8 @@ async function printPur(id){
 }
 async function editSale(id){const s=await run(sb.from('sales').select('*,sale_lines(*),sale_pays(*)').eq('id',id).single());
   const ids=s.sale_lines.filter(l=>l.item_id).map(l=>l.item_id);const cur={};if(ids.length){(await run(sb.from('items').select('id,qty').in('id',ids))).forEach(i=>cur[i.id]=i.qty)}
-  cart=s.sale_lines.map(l=>({item_id:l.item_id||undefined,name:l.name,serials:l.serial?l.serial.split(/\s*،\s*/):[],qty:l.qty,price:Number(l.price),max:l.item_id?(cur[l.item_id]||0)+l.qty:undefined}));
+  s._ship=Math.round(s.sale_lines.filter(isShipLine).reduce((a,l)=>a+Number(l.qty||1)*Number(l.price||0),0)*100)/100;
+  cart=s.sale_lines.filter(l=>!isShipLine(l)).map(l=>({item_id:l.item_id||undefined,name:l.name,serials:l.serial?l.serial.split(/\s*،\s*/):[],qty:l.qty,price:Number(l.price),max:l.item_id?(cur[l.item_id]||0)+l.qty:undefined}));
   EDS=s;closeModal();window._keepEd=true;go('sell')}
 async function editPur(id){const p=await run(sb.from('purchases').select('*,purchase_lines(*)').eq('id',id).single());
   BUY=p.purchase_lines.map(l=>({item_id:l.item_id||null,name:l.name,serial:'',qty:l.qty,cost:Number(l.cost)}));
@@ -1196,15 +1257,15 @@ async function pRep(){
 }
 function repForm(id){
   const r=id?window._reps.find(x=>x.id===id):{status:'استلام',price:0,deposit:0,parts_cost:0,service:SERV[0]};const cl=!!(id&&repClosed(r));
-  modal(`<h2>${id?'صيانة #'+id:'جهاز جديد للصيانة'}</h2><form id="rf"><div class="f2">${fld('اسم العميل','customer',r.customer,'text','required')}${fld('الموبايل','phone',r.phone,'tel','class="ltr"')}${fld('الجهاز (النوع / الموديل)','device',r.device,'text','required')}${fld('سيريال الجهاز','serial',r.serial,'text','class="ltr"')}${sel('الخدمة','service',SERV,r.service)}${sel('الحالة','status',RSTAT,r.status)}${fld('السعر المتفق عليه','price',r.price,'number','step="any"'+(cl?' readonly':''))}${fld('عربون مدفوع','deposit',r.deposit,'number','step="any"'+(cl?' readonly':''))}${fld('تكلفة قطع الغيار (مجموع مشتريات القطع)','parts_cost',r.parts_cost||0,'number','step="any" readonly')}${fld('الفني','tech',r.tech)}</div>
+  modal(`<h2>${id?'صيانة #'+id:'جهاز جديد للصيانة'}</h2><form id="rf"><div class="f2">${fld('اسم العميل','customer',r.customer,'text','required')}${fld('الموبايل','phone',r.phone,'tel','class="ltr"')}${fld('العنوان (اختياري)','address',r.address)}${fld('الجهاز (النوع / الموديل)','device',r.device,'text','required')}${fld('سيريال الجهاز','serial',r.serial,'text','class="ltr"')}${sel('الخدمة','service',SERV,r.service)}${sel('الحالة','status',RSTAT,r.status)}${fld('السعر المتفق عليه','price',r.price,'number','step="any"'+(cl?' readonly':''))}${fld('عربون مدفوع','deposit',r.deposit,'number','step="any"'+(cl?' readonly':''))}${fld('تكلفة قطع الغيار (مجموع مشتريات القطع)','parts_cost',r.parts_cost||0,'number','step="any" readonly')}${fld('الفني','tech',r.tech)}</div>
   <div id="rjb" style="display:${r.status==='مرفوض'?'block':'none'}"><label>سبب الرفض</label><select name="reject_reason"><option value="">-</option>${['العميل رفض (بعد السعر / التشخيص)','أنا رفضت الإصلاح','لا توجد قطعة غيار','العميل لم يعد'].map(o=>`<option ${o===r.reject_reason?'selected':''}>${o}</option>`).join('')}</select><p class="muted">الصيانة المرفوضة مقفولة: لا تدخل في الأرباح ولا في الصيانة المفتوحة.${(r.deposit>0)?' <b>العربون ('+money(r.deposit)+') مسجل كملاحظة فقط ولم يدخل أي صندوق.</b>':''}</p></div><label>المشكلة</label><textarea name="problem">${esc(r.problem)}</textarea><label>ملاحظات</label><textarea name="notes">${esc(r.notes)}</textarea><label>ملاحظة للعميل (تظهر في صفحة متابعة الصيانة على الموقع)</label><textarea name="client_note">${esc(r.client_note)}</textarea>
-  ${id?partsBlock(r):'<p class="muted">بعد حفظ الجهاز تقدر تسجل شراء قطع الغيار له.</p>'}${id?dlvBlock(r):''}<p class="row"><button class="btn">حفظ</button>${id?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة إيصال</button><button type="button" class="btn g" onclick="shareRepTrack(${id})">مشاركة الرابط</button>${cl?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة</button>`:`<button type="button" class="btn" id="dlvb" style="display:none" onclick="repDeliver(${id})">تسليم وطباعة</button>`}`:''}<button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn r" onclick="delRep(${id})">حذف</button>`:''}</p></form>`);
+  ${id?partsBlock(r):'<p class="muted">بعد حفظ الجهاز تقدر تسجل شراء قطع الغيار له.</p>'}${id?dlvBlock(r):''}<p class="row"><button class="btn">حفظ</button>${id?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة إيصال</button><button type="button" class="btn g" onclick="printRepReceipt(${id})">إيصال العميل</button><button type="button" class="btn g" onclick="shareRepTrack(${id})">مشاركة الرابط</button>${cl?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة</button>`:`<button type="button" class="btn" id="dlvb" style="display:none" onclick="repDeliver(${id})">تسليم وطباعة</button>`}`:''}<button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn r" onclick="delRep(${id})">حذف</button>`:''}</p></form>`);
   {const st=$('#rf').status;if(st)st.onchange=()=>{$('#rjb').style.display=st.value==='مرفوض'?'block':'none'}}
   {const F=$('#rf'),st=F.status;const sync=()=>{const on=!cl&&!!id&&st.value==='تم التسليم';const d=$('#dlv'),b=$('#dlvb');if(d&&!cl)d.style.display=on?'block':'none';if(b)b.style.display=on?'':'none';if(on)dlvSync()};st.addEventListener('change',sync);['price','deposit'].forEach(n=>{if(F[n])F[n].addEventListener('input',()=>{if(!cl&&id&&st.value==='تم التسليم')dlvSync()})});sync()}
   {const up=()=>{const e=$('#rprof'),F=$('#rf');if(e&&F)e.textContent=money(num(F.price.value)-num(F.parts_cost.value))};['price'].forEach(n=>{const x=$('#rf')[n];if(x)x.oninput=up})}
   if(id)loadParts(id);
   $('#rf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);
-    const row={customer:f.customer,phone:f.phone,device:f.device,serial:f.serial,service:f.service,status:f.status,price:cl?r.price:num(f.price),deposit:cl?r.deposit:num(f.deposit),parts_cost:r.parts_cost||0,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,reject_reason:f.status==='مرفوض'?(f.reject_reason||null):null,updated_at:new Date().toISOString()};
+    const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,status:f.status,price:cl?r.price:num(f.price),deposit:cl?r.deposit:num(f.deposit),parts_cost:r.parts_cost||0,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,reject_reason:f.status==='مرفوض'?(f.reject_reason||null):null,updated_at:new Date().toISOString()};
     if(f.service==='Free Service'&&!cl){row.price=0;row.deposit=0}
     if(f.status==='تم التسليم'&&!cl)return toast('لتسجيل التسليم اضغط زر "تسليم وطباعة"',1);
     if(cl&&f.status!=='تم التسليم')return toast('الصيانة اتسلمت وسُجلت فلوسها: احذفها لو عايز تلغيها',1);
@@ -1248,7 +1309,7 @@ async function repDeliver(id){
   const pcn=F.dparty?F.dparty.parentNode.querySelector('.pkq').value:'';
   const L=['السعر '+money(price)+(dep?' - عربون '+money(dep):''),'نقدي '+money(cash)+(cash>0?' ('+F.dfund.selectedOptions[0].text+')':''),cr>0?'آجل على الحساب '+money(cr)+' ('+pcn+')':''];
   if(!confirm('تسجيل تسليم صيانة #'+id+'؟\n'+L.filter(Boolean).join('\n')))return;
-  const row={customer:f.customer,phone:f.phone,device:f.device,serial:f.serial,service:f.service,price,deposit:dep,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
+  const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,price,deposit:dep,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
   await run(sb.from('repairs').update(row).eq('id',id));
   await run(sb.rpc('repair_close',{p_id:id,p_cash:cash,p_fund:cash>0?+f.dfund:null,p_credit:cr,p_party:cr>0?+f.dparty:null,p_supplier:null,p_parts_paid:0,p_parts_fund:null}));
   closeModal();toast('تم التسليم');await pRep();printRepInv(id)}
@@ -1306,8 +1367,10 @@ async function delRep(id){
   await run(sb.from('repairs').delete().eq('id',id));
   if(rows.length)await ledLog('DELETE repairs',`حذف صيانة #${id} مع عكس ${rows.length} قيد مالي (${rows.map(r=>'#'+r.id).join('، ')})`);
   closeModal();pRep()}
-function printRep(id){
-  const r=window._reps.find(x=>x.id===id);const w=docWin();
+async function printRep(id){
+  let r=window._reps&&window._reps.find(x=>x.id===id);
+  if(!r)r=await run(sb.from('repairs').select('*').eq('id',id).single());
+  const w=docWin();
   window._docX='<button onclick="shareRepTrack('+id+')" class="dbp">مشاركة رابط المتابعة</button>';
   w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>صيانة ${id}</title><style>body{font-family:Tahoma;max-width:380px;margin:auto}p{margin:5px 0}h2{text-align:center}</style></head><body><style>@media print{.noprint{display:none!important}}</style><div class="noprint" style="position:sticky;top:0;background:#fff;padding:10px;text-align:center;border-bottom:1px solid #bbb;z-index:9"><button onclick="var u='${location.origin+location.pathname}';window.close();setTimeout(function(){location.href=u},400)" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#1e6bff;color:#fff">✕ إغلاق والرجوع للتطبيق</button> <button onclick="print()" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#eef2f7">طباعة</button></div><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>DEMO - إيصال صيانة</h2><p style="text-align:center">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>01100605106</p><hr><p><b>رقم:</b> ${r.id} | ${fdt(r.created_at)}</p><p><b>العميل:</b> ${esc(r.customer)} ${esc(r.phone)}</p><p><b>الجهاز:</b> ${esc(r.device)} ${esc(r.serial)}</p><p><b>الخدمة:</b> ${esc(r.service)}</p><p><b>المشكلة:</b> ${esc(r.problem)}</p><p><b>السعر:</b> ${money(r.price)} | <b>العربون:</b> ${money(r.deposit)} | <b>المتبقي:</b> ${money(r.price-r.deposit)}</p><p><b>الحالة:</b> ${esc(r.status)}</p><hr><p style="text-align:center">يرجى إحضار هذا الإيصال عند الاستلام</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();
 }
