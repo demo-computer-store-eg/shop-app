@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-r';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-s';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -502,8 +502,8 @@ async function docToPng(){
 }
 async function shareDoc(){
   let blob;try{blob=window._saleShare?await window._saleShare():await docToPng()}catch(e){return toast('تعذر تجهيز الصورة',1)}
-  const f=new File([blob],(window._saleShare?'ezn-sarf-':'invoice-')+Date.now()+'.png',{type:'image/png'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'إذن صرف DEMO'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const f=new File([blob],(window._saleShare?'sale-order-':'invoice-')+Date.now()+'.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sale Order DEMO'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(blob);const dc=document.querySelector('#docov .dc');
   if(dc)dc.innerHTML='<p style="text-align:center;font-size:14px">اضغط مطولا على الصورة ثم اختر "حفظ" أو "مشاركة" أو "طباعة"</p><img src="'+u+'" style="width:100%;max-width:760px;display:block;margin:auto;border:1px solid #ccc">';
 }
@@ -560,37 +560,41 @@ tbody tr:nth-child(even) td{background:#eef3fb}
 .foot{margin-top:auto;padding:7mm 14mm 8mm;border-top:2.5px solid #0b1b3a;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;color:#3d4a5c}
 .foot .th{font-family:"Noto Kufi Arabic";font-weight:700;font-size:13px;color:#0b1b3a}
 .sig{text-align:center;color:#444}
-.sig .line{display:block;border-top:1px solid #4a5b73;width:45mm;margin-bottom:1.5mm}`;
+.sig .line{display:block;border-top:1px solid #4a5b73;width:45mm;margin-bottom:1.5mm}
+.page.en{direction:ltr}.page.en .band,.page.en .ident,.page.en .info,.page.en .foot{flex-direction:row-reverse}.page.en th{text-align:left}.page.en th.c{text-align:center}.page.en td{text-align:left}.page.en td.c{text-align:center}.page.en .row{justify-content:flex-start}.page.en .addr{text-align:left}.page.en .info .row span:first-child{min-width:19mm}`;
 const money2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const FUND_EN={'فودافون كاش':'Vodafone Cash','فودافون':'Vodafone','انستاباي':'InstaPay','إنستاباي':'InstaPay','انستا باي':'InstaPay','إنستا باي':'InstaPay','تحويل / انستاباي':'InstaPay','اتصالات كاش':'Etisalat Cash','اورنج كاش':'Orange Cash','أورنج كاش':'Orange Cash','وي كاش':'WE Cash','فوري':'Fawry','كاش':'Cash','نقدي':'Cash','نقدية':'Cash','البنك':'Bank','بنك':'Bank','فيزا':'Visa','ماستر كارد':'Mastercard','ماستركارد':'Mastercard','فاليو':'ValU','آجل':'Credit','دفع مجزأ':'Split payment','صندوق':'Fund'};
+function fundEn(n){const k=String(n==null?'':n).trim();return FUND_EN[k]||k}
 function saleDocHTML(s){
   const lines=s.sale_lines||[];
   const sub=lines.reduce((a,l)=>a+Number(l.qty||0)*Number(l.price||0),0);
   const total=Number(s.total||0),paid=Number(s.paid||0);
   const disc=Math.max(0,Math.round((sub-total)*100)/100),rem=Math.round((total-paid)*100)/100;
   const dt=String(fdt(s.created_at)||'').replace(', ',' — ');
-  const split=(s.sale_pays&&s.sale_pays.length>1)?s.sale_pays.map(p=>esc(p.fund_name||'')+': '+money2(p.amount)).join(' + '):'';
+  const split=(s.sale_pays&&s.sale_pays.length>1)?s.sale_pays.map(p=>esc(fundEn(p.fund_name))+': '+money2(p.amount)).join(' + '):'';
   const rows=lines.map((l,i)=>'<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+(l.serial?'<br><small>S/N: '+esc(l.serial)+'</small>':'')+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td><td class="c num">'+money2(Number(l.qty||0)*Number(l.price||0))+'</td></tr>').join('');
-  return '<style>'+SALE_CSS+'</style><div class="page">'
+  return '<style>'+SALE_CSS+'</style><div class="page en">'
    +'<div class="band">'
-   +'<div class="meta"><div class="t">إذن صرف</div><div class="n">#'+esc(s.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
+   +'<div class="meta"><div class="t">Sale Order</div><div class="n">#'+esc(s.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
    +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
-   +'<div class="box"><h3>بيانات العميل</h3><div class="row"><span>الاسم</span><span>'+esc(s.customer||'عميل نقدي')+'</span></div><div class="row"><span>الهاتف</span><span>'+(s.phone?esc(s.phone):'—')+'</span></div></div>'
-   +'<div class="box"><h3>بياناتنا</h3><div class="row"><span>الهاتف</span><span class="ltr">01100605106</span></div><div class="row"><span>الإيميل</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>العنوان</span><span class="addr">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3</span></div></div>'
+   +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(s.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(s.phone?esc(s.phone):'—')+'</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Mohandessin</span></div></div>'
    +'</div>'
-   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>الصنف</th><th class="c" style="width:18mm">الكمية</th><th class="c" style="width:30mm">سعر الوحدة</th><th class="c" style="width:30mm">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
-   +'<div class="notes"><div class="box"><h3>ملاحظات</h3><div class="row"><span>'+esc(s.note||'لا توجد ملاحظات')+'</span><span></span></div>'+(split?'<div class="row"><span>الدفع</span><span>'+split+'</span></div>':'')+'</div></div>'
+   +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(s.note||'No notes')+'</span><span></span></div>'+(split?'<div class="row"><span>Payment</span><span>'+split+'</span></div>':'')+'</div></div>'
    +'<div class="totals">'
-   +'<div class="tr"><span>الإجمالي الفرعي</span><span class="num">'+money2(sub)+'</span></div>'
-   +'<div class="tr"><span>الخصم</span><span class="num">'+money2(disc)+'</span></div>'
-   +'<div class="tr"><span>المدفوع</span><span class="num">'+money2(paid)+'</span></div>'
-   +'<div class="tr"><span>المتبقي</span><span class="num">'+money2(rem)+'</span></div>'
-   +'<div class="grand"><span>الإجمالي</span><b>'+money2(total)+' <i class="cur">ج.م</i></b></div>'
+   +'<div class="tr"><span>Subtotal</span><span class="num">'+money2(sub)+'</span></div>'
+   +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
+   +'<div class="tr"><span>Paid</span><span class="num">'+money2(paid)+'</span></div>'
+   +'<div class="tr"><span>Balance</span><span class="num">'+money2(rem)+'</span></div>'
+   +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(total)+'</b></div>'
    +'</div></div></div>'
-   +'<div class="foot"><div><div class="th">شكرًا لتعاملكم معنا</div></div><div class="sig"><span class="line"></span>توقيع البائع</div></div>'
+   +'<div class="foot"><div><div class="th">Thank you for your business</div></div><div class="sig"><span class="line"></span>Seller Signature</div></div>'
    +'</div>';
 }
 async function printSale(id){
@@ -676,6 +680,8 @@ function renderDocToCanvas(root,targetW){
 async function salePngBlob(){
   const root=document.querySelector('#docov .dc .page');
   if(!root)throw new Error('no sale doc');
+  const imgs=[...root.querySelectorAll('img')];
+  await Promise.all(imgs.map(im=>(im.complete&&im.naturalWidth)?null:(im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=r;im.onerror=r}))));
   const cv=renderDocToCanvas(root,1240);
   return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
