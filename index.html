@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-02-t';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-02-w';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -597,6 +597,64 @@ function saleDocHTML(s){
    +'<div class="foot"><div><div class="th">Thank you for your business</div></div><div class="sig">Seller Signature<span class="line"></span></div></div>'
    +'</div>';
 }
+/* ---------- repair invoice (approved Sale Order design, status removed) ---------- */
+const REP_CSS=`.page.en.rep table{table-layout:fixed}
+.page.en.rep .info .row,.page.en.rep .notes .box .row{justify-content:flex-start;gap:0}
+.page.en.rep .info .row span:first-child{flex:0 0 15mm;min-width:15mm;color:#3d4a5c}
+.page.en.rep .notes .box .row span:first-child{flex:0 0 19mm;min-width:19mm;color:#3d4a5c}
+.page.en.rep .info .row span:last-child,.page.en.rep .notes .box .row span:last-child{flex:0 1 auto;text-align:left;min-width:0}
+.page.en.rep .addr{text-align:left}
+.page.en.rep th,.page.en.rep td{text-align:left}
+.page.en.rep .totals .tr{justify-content:flex-start;gap:0}
+.page.en.rep .totals .tr span:first-child{flex:0 0 34mm}
+.page.en.rep .totals .tr span:last-child{flex:0 0 auto;text-align:left}
+.page.en.rep .totals .grand{justify-content:flex-start;gap:0}
+.page.en.rep .totals .grand span{flex:0 0 30mm}
+.page.en.rep .totals .grand b{flex:0 0 auto;text-align:left;font-size:15px}`;
+function repairDocHTML(r){
+  const price=Number(r.price||0),dep=Number(r.deposit||0),rec=Number(r.received||0);
+  const paid=Math.round((dep+rec)*100)/100,rem=Math.round((price-paid)*100)/100;
+  const dt=String(fdt(r.created_at)||'').replace(', ',' — ');
+  const rows='<tr><td class="c">1</td><td>'+esc(r.service||'Repair')+'</td><td class="c">1</td><td class="c num">'+money2(price)+'</td><td class="c num">'+money2(price)+'</td></tr>';
+  let jr='';
+  jr+='<div class="row"><span>Device</span><span>'+esc(r.device||'—')+'</span></div>';
+  if(r.serial)jr+='<div class="row"><span>Serial</span><span class="ltr">'+esc(r.serial)+'</span></div>';
+  jr+='<div class="row"><span>Service</span><span>'+esc(r.service||'—')+'</span></div>';
+  jr+='<div class="row"><span>Fault</span><span>'+esc(r.problem||'—')+'</span></div>';
+  if(r.parts&&r.parts.length)jr+='<div class="row"><span>Parts used</span><span>'+r.parts.map(p=>esc(p.note||'Part')).join('<br>')+'</span></div>';
+  if(r.notes)jr+='<div class="row"><span>Notes</span><span>'+esc(r.notes)+'</span></div>';
+  return '<style>'+SALE_CSS+REP_CSS+'</style><div class="page en rep">'
+   +'<div class="band">'
+   +'<div class="meta"><div class="t">Sale Order</div><div class="n">#'+esc(r.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
+   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'</div>'
+   +'<div class="wrap">'
+   +'<div class="info">'
+   +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(r.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(r.phone?esc(r.phone):'—')+'</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
+   +'</div>'
+   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:41mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<div class="bottomrow">'
+   +'<div class="notes"><div class="box"><h3>Job Details</h3>'+jr+'</div></div>'
+   +'<div class="totals">'
+   +'<div class="tr"><span>Total</span><span class="num">'+money2(price)+'</span></div>'
+   +'<div class="tr"><span>Paid</span><span class="num">'+money2(paid)+'</span></div>'
+   +'<div class="tr"><span>Balance</span><span class="num">'+money2(rem)+'</span></div>'
+   +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(price)+'</b></div>'
+   +'</div></div></div>'
+   +'<div class="foot"><div><div class="th">Thank you for your business</div></div><div class="sig">Seller Signature<span class="line"></span></div></div>'
+   +'</div>';
+}
+async function printRepDoc(id){
+  const r=await run(sb.from('repairs').select('*').eq('id',id).single());
+  try{r.parts=(await run(sb.from('repair_parts').select('*').eq('repair_id',id).order('id')))||[]}catch(e){r.parts=[]}
+  try{await Promise.race([Promise.all([document.fonts.load('700 26px "Noto Kufi Arabic"'),document.fonts.load('400 11.5px "Noto Sans Arabic"'),document.fonts.load('700 15px "Noto Sans Arabic"')]),new Promise(r2=>setTimeout(r2,1500))])}catch(e){}
+  const w=docWin();
+  w.document.write(repairDocHTML(r));
+  w.document.close();
+  window._saleShare=()=>salePngBlob();
+}
+
 async function printSale(id){
   const s=await run(sb.from('sales').select('*,sale_lines(*),sale_pays(*)').eq('id',id).single());
   try{await Promise.race([Promise.all([document.fonts.load('700 26px "Noto Kufi Arabic"'),document.fonts.load('400 11.5px "Noto Sans Arabic"'),document.fonts.load('700 15px "Noto Sans Arabic"')]),new Promise(r=>setTimeout(r,1500))])}catch(e){}
@@ -1137,7 +1195,7 @@ function repForm(id){
   const r=id?window._reps.find(x=>x.id===id):{status:'استلام',price:0,deposit:0,parts_cost:0,service:SERV[0]};const cl=!!(id&&repClosed(r));
   modal(`<h2>${id?'صيانة #'+id:'جهاز جديد للصيانة'}</h2><form id="rf"><div class="f2">${fld('اسم العميل','customer',r.customer,'text','required')}${fld('الموبايل','phone',r.phone,'tel','class="ltr"')}${fld('الجهاز (النوع / الموديل)','device',r.device,'text','required')}${fld('سيريال الجهاز','serial',r.serial,'text','class="ltr"')}${sel('الخدمة','service',SERV,r.service)}${sel('الحالة','status',RSTAT,r.status)}${fld('السعر المتفق عليه','price',r.price,'number','step="any"'+(cl?' readonly':''))}${fld('عربون مدفوع','deposit',r.deposit,'number','step="any"'+(cl?' readonly':''))}${fld('تكلفة قطع الغيار (مجموع مشتريات القطع)','parts_cost',r.parts_cost||0,'number','step="any" readonly')}${fld('الفني','tech',r.tech)}</div>
   <div id="rjb" style="display:${r.status==='مرفوض'?'block':'none'}"><label>سبب الرفض</label><select name="reject_reason"><option value="">-</option>${['العميل رفض (بعد السعر / التشخيص)','أنا رفضت الإصلاح','لا توجد قطعة غيار','العميل لم يعد'].map(o=>`<option ${o===r.reject_reason?'selected':''}>${o}</option>`).join('')}</select><p class="muted">الصيانة المرفوضة مقفولة: لا تدخل في الأرباح ولا في الصيانة المفتوحة.${(r.deposit>0)?' <b>العربون ('+money(r.deposit)+') مسجل كملاحظة فقط ولم يدخل أي صندوق.</b>':''}</p></div><label>المشكلة</label><textarea name="problem">${esc(r.problem)}</textarea><label>ملاحظات</label><textarea name="notes">${esc(r.notes)}</textarea><label>ملاحظة للعميل (تظهر في صفحة متابعة الصيانة على الموقع)</label><textarea name="client_note">${esc(r.client_note)}</textarea>
-  ${id?partsBlock(r):'<p class="muted">بعد حفظ الجهاز تقدر تسجل شراء قطع الغيار له.</p>'}${id?dlvBlock(r):''}<p class="row"><button class="btn">حفظ</button>${id?`<button type="button" class="btn g" onclick="printRep(${id})">طباعة إيصال</button><button type="button" class="btn g" onclick="shareRepTrack(${id})">مشاركة الرابط</button>${cl?`<button type="button" class="btn g" onclick="printRepInv(${id})">طباعة</button>`:`<button type="button" class="btn" id="dlvb" style="display:none" onclick="repDeliver(${id})">تسليم وطباعة</button>`}`:''}<button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn r" onclick="delRep(${id})">حذف</button>`:''}</p></form>`);
+  ${id?partsBlock(r):'<p class="muted">بعد حفظ الجهاز تقدر تسجل شراء قطع الغيار له.</p>'}${id?dlvBlock(r):''}<p class="row"><button class="btn">حفظ</button>${id?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة إيصال</button><button type="button" class="btn g" onclick="shareRepTrack(${id})">مشاركة الرابط</button>${cl?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة</button>`:`<button type="button" class="btn" id="dlvb" style="display:none" onclick="repDeliver(${id})">تسليم وطباعة</button>`}`:''}<button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn r" onclick="delRep(${id})">حذف</button>`:''}</p></form>`);
   {const st=$('#rf').status;if(st)st.onchange=()=>{$('#rjb').style.display=st.value==='مرفوض'?'block':'none'}}
   {const F=$('#rf'),st=F.status;const sync=()=>{const on=!cl&&!!id&&st.value==='تم التسليم';const d=$('#dlv'),b=$('#dlvb');if(d&&!cl)d.style.display=on?'block':'none';if(b)b.style.display=on?'':'none';if(on)dlvSync()};st.addEventListener('change',sync);['price','deposit'].forEach(n=>{if(F[n])F[n].addEventListener('input',()=>{if(!cl&&id&&st.value==='تم التسليم')dlvSync()})});sync()}
   {const up=()=>{const e=$('#rprof'),F=$('#rf');if(e&&F)e.textContent=money(num(F.price.value)-num(F.parts_cost.value))};['price'].forEach(n=>{const x=$('#rf')[n];if(x)x.oninput=up})}
@@ -1264,7 +1322,7 @@ async function shareRepTrack(id){
 async function repView(id){
   const r=await run(sb.from('repairs').select('*').eq('id',id).single());
   const paid=(+r.deposit||0)+(+r.received||0);
-  modal(`<h2>صيانة #${r.id}</h2><p>${fdt(r.delivered_at||r.created_at)} | ${esc(r.customer||'')} ${esc(r.phone||'')}</p><table><tr><th>البيان</th><th>القيمة</th></tr><tr><td>صيانة ${esc(r.service||'')} - ${esc(r.device||'')}${r.serial?'<br><small>S/N: '+esc(r.serial)+'</small>':''}${r.problem?'<br><small>العطل: '+esc(r.problem)+'</small>':''}</td><td>${money(r.price)}</td></tr></table><h3>الإجمالي ${money(r.price)} | المدفوع ${money(paid)}${r.price>paid?' | المتبقي '+money(r.price-paid):''}</h3><p class="row"><button class="btn g" onclick="printRepInv(${r.id})">طباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+  modal(`<h2>صيانة #${r.id}</h2><p>${fdt(r.delivered_at||r.created_at)} | ${esc(r.customer||'')} ${esc(r.phone||'')}</p><table><tr><th>البيان</th><th>القيمة</th></tr><tr><td>صيانة ${esc(r.service||'')} - ${esc(r.device||'')}${r.serial?'<br><small>S/N: '+esc(r.serial)+'</small>':''}${r.problem?'<br><small>العطل: '+esc(r.problem)+'</small>':''}</td><td>${money(r.price)}</td></tr></table><h3>الإجمالي ${money(r.price)} | المدفوع ${money(paid)}${r.price>paid?' | المتبقي '+money(r.price-paid):''}</h3><p class="row"><button class="btn g" onclick="printRepDoc(${r.id})">طباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
 }
 async function printRepInv(id){
   let r=window._reps&&window._reps.find(x=>x.id===id);
