@@ -297,7 +297,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-d4';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-d5';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -337,6 +337,9 @@ const PAGES={
  me:{t:'حسابي',f:()=>pMe()},
  q_add:{t:'عرض سعر',f:()=>{if(!window._qEdit)QED=null;window._qEdit=0;return pQuote()}},
   q_list:{t:'قائمة بيان الاسعار',f:()=>pQuotes()},
+  ret_s:{t:'مرتجع مبيعات',f:()=>pRet('sale')},
+  ret_p:{t:'مرتجع مشتريات',f:()=>pRet('purchase')},
+  ret_new:{t:'إشعار مرتجع',h:1,f:()=>pRetNew()},
   drw:{t:'رصيد DEMO',f:()=>pDrw()}
 };
 function shell(){
@@ -644,8 +647,8 @@ function quoteDocHTML(q){
 /* ---------- side drawer / الأقسام ---------- */
 var DRAWER=[
  {h:'الأقسام',rows:[
-  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1},{t:'قائمة مرتجع المبيعات',b:1}]},
-  {t:'المشتريات',sub:[{t:'قائمة المشتريات',p:'purch'},{t:'أضف مشتريات',p:'buy'},{t:'قائمة مرتجع المشتريات',b:1}]},
+  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1},{t:'قائمة مرتجع المبيعات',p:'ret_s'}]},
+  {t:'المشتريات',sub:[{t:'قائمة المشتريات',p:'purch'},{t:'أضف مشتريات',p:'buy'},{t:'قائمة مرتجع المشتريات',p:'ret_p'}]},
   {t:'المخزون',sub:[{t:'قائمة المنتجات',p:'inv'},{t:'أضف منتجًا',p:'inv'},{t:'استيراد المنتجات',b:1},{t:'استيراد المخزون الافتتاحي',b:1},{t:'الجرد',p:'count'},{t:'المخزون التالف',b:1},{t:'الباركود و SKU',b:1}]},
   {t:'الأصناف',sub:[{t:'الأصناف',p:'inv'},{t:'العلامات التجارية',b:1}]},
   {t:'الحسابات',sub:[{t:'قائمة الحسابات',p:'acc'},{t:'الأرصدة (له/عليه)',p:'bal'},{t:'الموردين',p:'acc'},{t:'العملاء',p:'acc'},{t:'مجموعات العملاء',b:1},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
@@ -679,6 +682,93 @@ function drwOpen(){var d=document.getElementById('drw');
 function drwClose(){var d=document.getElementById('drw');if(d)d.classList.remove('open');document.body.style.overflow=''}
 function drwGo(p){drwClose();go(p)}
 function drwTr(){drwClose();modal('<h3 style="margin-top:0">تحويل بين الصناديق</h3><div id="trbox">'+trCard()+'</div>');trInit(function(){closeModal()})}
+
+/* ---------- returns (credit notes) ---------- */
+var RET={kind:'sale',lines:[]};
+async function pRet(kind){
+  const isS=kind==='sale';
+  const notes=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('kind',kind).order('id',{ascending:false}).limit(200));
+  main(`<div class="card"><h2>${isS?'مرتجع مبيعات':'مرتجع مشتريات'}</h2>
+  <p><button class="btn" onclick="retNew('${kind}')">+ إشعار مرتجع جديد</button></p>
+  <p class="muted">${isS?'المخزون بيرجع تاني، والفلوس تترد للعميل من الصندوق أو تتخصم من حسابه، والتسجيل في مردودات مبيعات.':'المخزون بينقص، والفلوس تخرج للمورد من الصندوق أو تتخصم من حسابه، والتسجيل في مردودات مشتريات.'}</p>
+  <div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>${isS?'العميل':'المورد'}</th><th>الإجمالي</th><th>التسوية</th><th>ملاحظة</th><th></th></tr></thead><tbody>${
+    notes.length?notes.map(n=>`<tr><td class="ltr">${n.id}</td><td>${fdt(n.created_at)}</td><td>${esc(n.party_name||'-')}</td><td class="ltr">${money(n.total)}</td><td>${n.settle==='cash'?'نقدي':'على الحساب'}</td><td>${esc(n.note||'')}</td><td><button class="btn g s" onclick="printCN(${n.id})">إشعار</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">لا يوجد مرتجعات بعد</td></tr>'
+  }</tbody></table></div></div>`);
+}
+function retNew(kind){RET={kind:kind,lines:[]};go('ret_new')}
+async function pRetNew(){
+  const kind=RET.kind,isS=kind==='sale';
+  await loadFunds();
+  const items=await run(sb.from('items').select('id,name,model,serial,qty,price,category').order('name').limit(3000));
+  let PL=[];
+  try{PL=(await run(sb.from('parties').select('old_id,name,grp,balance').eq('grp',isS?'العملاء':'الموردون').order('name')))||[]}catch(e){PL=[]}
+  main(`<div class="card"><h2>${isS?'إشعار مرتجع مبيعات':'إشعار مرتجع مشتريات'}</h2>
+  <div class="f2"><div><label>${isS?'العميل':'المورد'}</label><select name="party"><option value="">— اختر —</option>${PL.map(p=>`<option value="${p.old_id}">${esc(p.name)}${p.balance?(' — '+money(p.balance)):''}</option>`).join('')}</select></div>
+  <div><label>التسوية</label><select name="settle" onchange="document.getElementById('rfw').style.display=this.value==='cash'?'':'none'"><option value="cash">${isS?'نقدي للعميل':'نقدي للمورد'} من الصندوق</option><option value="account">على الحساب</option></select></div></div>
+  <div id="rfw"><label>الصندوق</label><select name="fund">${fundOpts()}</select></div>
+  <h3 style="margin:14px 0 6px">الأصناف المرتجعة</h3>
+  <input id="rq" placeholder="ابحث عن صنف (اسم / موديل / سيريال) ثم اضغط عليه" autocomplete="off"><div id="rr" style="margin:8px 0"></div>
+  <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:90px">الكمية</th><th style="width:110px">السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="rb"></tbody></table></div>
+  <p><button class="btn g s" onclick="retFree()">+ بند حر (خدمة / صنف غير مسجل)</button></p>
+  ${fld('ملاحظة','note')}
+  <h2 style="margin-top:14px">الإجمالي: <span id="rt" class="ltr">0</span></h2>
+  <button class="btn" id="rgo">تأكيد المرتجع</button> <button class="btn g" onclick="go('${isS?'ret_s':'ret_p'}')">رجوع</button></div>`);
+  const draw=()=>{
+    document.getElementById('rb').innerHTML=RET.lines.map((l,i)=>`<tr><td>${esc(l.name)}</td><td><input type="number" min="1" value="${l.qty}" onchange="RET.lines[${i}].qty=Math.max(1,parseInt(this.value)||1);window._rd()"></td><td><input type="number" step="any" value="${l.price}" onchange="RET.lines[${i}].price=num(this.value);window._rd()"></td><td class="ltr">${money(l.qty*l.price)}</td><td><button class="btn g s" onclick="RET.lines.splice(${i},1);window._rd()">✕</button></td></tr>`).join('');
+    document.getElementById('rt').textContent=money(RET.lines.reduce((s,l)=>s+l.qty*l.price,0));
+  };
+  window._rd=draw;draw();
+  window.retFree=()=>{const n=prompt('اسم البند');if(!n)return;const p=num(prompt('السعر'));RET.lines.push({name:n,qty:1,price:p});draw()};
+  document.getElementById('rq').oninput=function(){
+    const q=this.value.trim().toLowerCase(),box=document.getElementById('rr');
+    if(!q){box.innerHTML='';return}
+    const res=items.filter(i=>[i.name,i.model,i.serial,i.category].join(' ').toLowerCase().includes(q)).slice(0,10);
+    box.innerHTML=res.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | ${money(i.price)} | متاح ${i.qty}</button>`).join('')||'<span class="muted">لا نتائج</span>';
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.id);const ex=RET.lines.find(l=>l.item_id===it.id);if(ex)ex.qty++;else RET.lines.push({item_id:it.id,name:it.name,qty:1,price:it.price});document.getElementById('rq').value='';box.innerHTML='';draw()});
+  };
+  document.getElementById('rgo').onclick=async()=>{
+    if(!RET.lines.length)return toast('المرتجع فارغ',1);
+    const pv=document.querySelector('[name=party]').value;
+    const party=pv?parseInt(pv):null;
+    const settle=document.querySelector('[name=settle]').value;
+    if(settle==='account'&&!party)return toast(isS?'اختر العميل':'اختر المورد',1);
+    const fund=settle==='cash'?parseInt(document.querySelector('[name=fund]').value):null;
+    const btn=document.getElementById('rgo');btn.disabled=true;
+    try{
+      const id=await run(sb.rpc('make_credit_note',{p_kind:kind,p_party:party,p_settle:settle,p_fund:fund,p_note:document.querySelector('[name=note]').value,p_lines:RET.lines.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price}))}));
+      RET.lines=[];toast('تم حفظ الإشعار #'+id);
+      go(isS?'ret_s':'ret_p');
+      await printCN(id);
+    }catch(e){btn.disabled=false;toast((e&&e.message)||'تعذر الحفظ',1)}
+  };
+}
+function cnDocHTML(n){
+  const isS=n.kind==='sale';
+  const ls=n.credit_note_lines||[];
+  const dt=String(fdt(n.created_at)||'').replace(', ',' — ');
+  const fund=(FUNDS.find(f=>String(f.old_id)===String(n.fund_id))||{}).name||'';
+  const rows=ls.map((l,i)=>'<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td><td class="c num">'+money2(l.line_total)+'</td></tr>').join('');
+  return '<style>'+SALE_CSS+SALE_ADDR_CSS+'</style><div class="page en sale">'
+   +'<div class="band">'
+   +'<div class="meta"><div class="t">Credit Note</div><div class="n">#'+esc(n.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
+   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'</div>'
+   +'<div class="wrap">'
+   +'<div class="info">'
+   +'<div class="box"><h3>'+(isS?'Customer Details':'Supplier Details')+'</h3><div class="row"><span>Name</span><span>'+esc(n.party_name||'—')+'</span></div><div class="row"><span>Type</span><span>'+(isS?'Sales Return':'Purchase Return')+'</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div></div>'
+   +'</div>'
+   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<div class="bottomrow">'
+   +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(n.note||'No notes')+'</span><span></span></div><div class="row"><span>Settlement</span><span>'+(n.settle==='cash'?('Cash refund'+(fund?' — '+esc(fundEn(fund)):'')):'On account')+'</span></div></div></div>'
+   +'<div class="totals"><div class="tr"><span>Total</span><span class="num">'+money2(n.total)+'</span></div></div>'
+   +'</div>'
+   +'</div></div>';
+}
+async function printCN(id){
+  const n=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('id',id).single());
+  showDoc(cnDocHTML(n));
+}
 
 /* ---------- inventory ---------- */
 const CATS=['لابتوب','كمبيوتر / PC','شاشة','هارد / SSD','رامات','كارت شاشة','ماوس / كيبورد','كابلات / محولات','شواحن','حقائب','طابعات','قطع غيار','إكسسوارات','أخرى'];
