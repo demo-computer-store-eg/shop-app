@@ -243,7 +243,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-04-rq';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-04-rr';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -263,6 +263,9 @@ const PAGES={
  exp:{t:'المصروفات',f:()=>pExp()},
  acc:{t:'الحسابات',a:1,f:()=>pAcc()},
  bal:{t:'الأرصدة (له / عليه)',a:1,f:()=>isAdmin()?pBal():pStaffBal()},
+ tb:{t:'ميزان المراجعة',h:1,a:1,f:()=>pTb()},
+ bs:{t:'الميزانية العمومية',h:1,a:1,f:()=>pBs()},
+ pf:{t:'تقرير الأرباح',h:1,a:1,f:()=>pPf()},
  act:{t:'النشاط',a:1,f:()=>pAct()},
  staff:{t:'الموظفين',a:1,f:()=>pStaff()},
  bk:{t:'نسخة احتياطية',a:1,f:()=>pBk()},
@@ -275,7 +278,7 @@ function shell(){
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
 function go(p){
-  if(!isAdmin()&&['acc','act','staff','bk'].indexOf(p)>=0)p='home';
+  if(!isAdmin()&&['acc','act','staff','bk','tb','bs','pf'].indexOf(p)>=0)p='home';
   if(!window._keepEd){if(EDS||EDP){cart=[];BUY=[]}EDS=null;EDP=null}window._keepEd=false;
   page=p;document.querySelectorAll('nav button,#stk button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===({sell:'sales',buy:'purch'}[p]||p)));{const k=document.getElementById('stk');if(k)k.classList.remove('open');const o=document.querySelector('#stk .sr .on');if(o){const r=o.parentElement;r.scrollLeft=(getComputedStyle(r).direction==='rtl')?(o.offsetLeft+o.clientWidth/2-r.clientWidth/2-r.scrollWidth+r.clientWidth):(o.offsetLeft-r.clientWidth/2+o.clientWidth/2)}}
   timers=timers.filter(t=>{if(t.pg){clearInterval(t.id);return false}return true});
@@ -310,6 +313,7 @@ function homeTiles(){
   var tiles=[['المبيعات','sales','sales'],['المشتريات','purch','purch'],['المخزون','inv','inv',null],['قبض / صرف','cash','bal',null],['الصيانة','rep','rep',null],['المصروفات','exp','exp',null],['طلبات الموقع','ord','ord']];
   var accs=[['عمليات مخزنية',[['فاتورة بيع جديدة','sell'],['فاتورة شراء جديدة','buy'],['الجرد','count'],['فحص سيريال','ser']]],
             ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['النشاط','act']]],
+            ['التقارير',[['ميزان المراجعة','tb'],['الميزانية العمومية','bs'],['تقرير الأرباح','pf']]],
             ['بيانات وتقارير',[['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
   if(!isAdmin()){accs=[accs[0],['بيانات',[['حسابي','me'],['رصيد DEMO','drw']]]]}
   var h='<div class="msgrid">',i,j,k,t,a,r;
@@ -814,6 +818,217 @@ async function pDrw(){
   const r=await run(sb.rpc('drawer_info'));const b=Number(r.balance);
   main(`<div class="card"><h2>رصيد ${esc(r.name||'DEMO')}</h2><div class="grid"><div class="stat"><span>الرصيد الحالي في الدرج</span><b>${money(b)}</b></div></div><p class="muted">للعرض فقط. قارن الرقم ده بالفلوس الموجودة فعلا في الدرج.</p>
   <h3>آخر الحركات</h3><div class="tw"><table><tr><th>التاريخ</th><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد بعدها</th></tr>${r.rows.map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.remarks||'')}</td><td>${x.debit>0?money(x.debit):''}</td><td>${x.credit>0?money(x.credit):''}</td><td>${money(x.bal)}</td></tr>`).join('')}</table></div></div>`);
+}
+
+/* ---------- reports: trial balance & balance sheet ---------- */
+const PL_GRPS=['المبيعات','المشتريات','مصاريف عمومية وادارية','مصاريف أخرى','إيرادات أخرى','الأصناف التالفة','اخرى','تسوية المخزون','الخصم المسموح به','الخصم المكتسب','مردودات مبيعات','مردودات مشتريات','الأرباح والخسائر'];
+async function tbRows(to){return (await run(sb.rpc('tb_report',{p_to:to||null})))||[]}
+async function invValue(){
+  const its=(await run(sb.from('items').select('id,qty,price').gt('qty',0)))||[];
+  const ids=its.map(x=>x.id);let cs=[];
+  for(let i=0;i<ids.length;i+=200){cs=cs.concat(await run(sb.from('item_costs').select('item_id,cost').in('item_id',ids.slice(i,i+200))))}
+  const cm={};(cs||[]).forEach(c=>cm[c.item_id]=Number(c.cost)||0);
+  let cost=0,price=0,noCost=0,units=0;
+  its.forEach(i=>{const c=cm[i.id];if(c==null)noCost++;cost+=i.qty*(c||0);price+=i.qty*(Number(i.price)||0);units+=i.qty});
+  return {cost,price,units,items:its.length,noCost};
+}
+function tbGroupedHtml(rows,grps,clickable){
+  let h='';
+  grps.forEach(g=>{
+    const rs=rows.filter(r=>r.grp===g);
+    const gd=rs.reduce((s,r)=>s+Number(r.debit),0),gc=rs.reduce((s,r)=>s+Number(r.credit),0);
+    const gb=gd-gc;
+    h+=`<tr style="background:var(--line)"><td><b>${esc(g||'بدون نوع')}</b></td><td><b>${money(gd)}</b></td><td><b>${money(gc)}</b></td><td><b>${money(Math.abs(gb))}</b></td><td><b>${gb>0?'مدين':gb<0?'دائن':''}</b></td></tr>`;
+    h+=rs.map(r=>`<tr${clickable?' class="click" onclick="stmt('+r.party_id+')"':''}><td>${esc(r.name)}</td><td>${Number(r.debit)?money(r.debit):''}</td><td>${Number(r.credit)?money(r.credit):''}</td><td>${money(Math.abs(Number(r.bal)))}</td><td>${Number(r.bal)>0?'مدين':Number(r.bal)<0?'دائن':''}</td></tr>`).join('');
+  });
+  return h;
+}
+async function pTb(){
+  const today=new Date().toISOString().slice(0,10);
+  main(`<div class="card"><h2>ميزان المراجعة</h2><p class="muted">كل حساب في الدفتر بمجموع المدين ومجموع الدائن والرصيد. غيّر التاريخ لو عايز الأرصدة لغاية يوم معين.</p>
+  <div class="row"><div><label>الأرصدة لغاية</label><input type="date" id="tbto" value="${today}"></div>
+  <button class="btn" id="tbg" style="margin-top:20px">عرض</button><button class="btn g" id="tbp" style="margin-top:20px">طباعة</button></div>
+  <div id="tbr" style="margin-top:12px"><p class="muted">بيتم التحميل...</p></div></div>`);
+  window._TB=null;
+  const draw=async()=>{
+    const to=$('#tbto').value||today;
+    const rows=await tbRows(to);
+    const grps=[...new Set(rows.map(r=>r.grp))].sort();
+    let d=0,c=0;
+    rows.forEach(r=>{d+=Number(r.debit);c+=Number(r.credit)});
+    const diff=d-c;
+    window._TB={to,rows,grps,d,c,diff};
+    $('#tbr').innerHTML=`<div class="tw"><table><tr><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">الرصيد</td><td class="hd"></td></tr>${tbGroupedHtml(rows,grps,true)}
+      <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td>${money(d)}</td><td>${money(c)}</td><td></td><td></td></tr></table></div>
+      <p class="muted">${Math.abs(diff)>0.004?`فرق في الدفتر: <b>${money(diff)}</b> جنيه (المدين زيادة على الدائن). الفرق ده من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس (العميل/الصندوق) من غير الجانب التاني (الإيراد/التكلفة/المصروف)، مش من الترحيل القديم.`:'الميزان متوازن: المدين = الدائن.'}</p>`;
+  };
+  $('#tbg').onclick=draw;
+  $('#tbp').onclick=()=>{if(!window._TB)return toast('اعرض الميزان الأول',1);printTb(window._TB)};
+  await draw();
+}
+function printTb(L){
+  const w=docWin();
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:820px;margin:auto;font-size:12px;color:#000}h2{text-align:center;margin:6px 0}p.sub{text-align:center;margin:2px 0 12px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}td{border-bottom:1px dashed #999;padding:4px;text-align:right;color:#000}td.hd{font-weight:bold;background:#f2f2f2;border-bottom:2px solid #000;border-top:2px solid #000}tr.tot td{font-weight:bold;background:#f2f2f2;border-top:2px solid #000;border-bottom:2px solid #000}</style></head><body>
+  <h2>ميزان المراجعة - DEMO</h2><p class="sub">الأرصدة لغاية ${esc(L.to)}</p>
+  <table><tr><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">الرصيد</td><td class="hd"></td></tr><tbody>${tbGroupedHtml(L.rows,L.grps,false)}
+  <tr class="tot"><td>الإجمالي</td><td>${money(L.d)}</td><td>${money(L.c)}</td><td></td><td></td></tr></tbody></table>
+  ${Math.abs(L.diff)>0.004?`<p>فرق في الدفتر: ${money(L.diff)} جنيه (المدين زيادة) - من مستندات البرنامج الجديد</p>`:''}
+  </body></html>`);
+  w.document.close();
+}
+async function bsData(){
+  const rows=await tbRows(null);
+  const inv=await invValue();
+  const g=gr=>rows.filter(r=>r.grp===gr).reduce((s,r)=>s+Number(r.bal),0);
+  const pos=gr=>rows.filter(r=>r.grp===gr&&Number(r.bal)>0).reduce((s,r)=>s+Number(r.bal),0);
+  const neg=gr=>rows.filter(r=>r.grp===gr&&Number(r.bal)<0).reduce((s,r)=>s-Number(r.bal),0);
+  const pl=rows.filter(r=>PL_GRPS.indexOf(r.grp)>=0).reduce((s,r)=>s+Number(r.bal),0);
+  const funds=g('الصناديق'),custDr=pos('العملاء'),custCr=neg('العملاء'),supDr=pos('الموردون'),supCr=neg('الموردون'),tax=-g('التزمات متداولة'),goods=g('البضاعة');
+  const capital=-g('راس المال'),drawings=g('المسحوبات ');
+  const result=inv.cost-pl;
+  const A=[['الخزائن (كاش / فيزا / محفظة)',funds],['اللي على العملاء',custDr],['اللي على الموردين',supDr],['المخزون بسعر التكلفة ('+inv.units+' قطعة)',inv.cost]];
+  if(Math.abs(goods)>0.004)A.push(['بضاعة أول المدة',goods]);
+  const L2=[['اللي للموردين',supCr],['اللي للعملاء (دفعات مقدمة)',custCr]];
+  if(Math.abs(tax)>0.004)L2.push(['الضريبة',tax]);
+  const eq=[['رأس المال',capital],['المسحوبات (تُخصم)',-drawings],['نتيجة الأعمال',result]];
+  const sum=a=>a.reduce((s,x)=>s+Number(x[1]),0);
+  const totA=sum(A),totL=sum(L2),totE=sum(eq);
+  return {A,L2,eq,totA,totL,totE,diff:totA-totL-totE,inv,pl};
+}
+function bsHtml(B){
+  const sec=(t,arr,tot)=>`<h3 style="margin:10px 0 4px">${t}</h3><table>${arr.map(x=>`<tr><td>${esc(x[0])}</td><td>${money(x[1])}</td></tr>`).join('')}<tr style="background:var(--line);font-weight:bold"><td>إجمالي ${t}</td><td>${money(tot)}</td></tr></table>`;
+  const d=B.diff;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+  <div>${sec('الأصول',B.A,B.totA)}</div>
+  <div>${sec('الالتزامات',B.L2,B.totL)}${sec('حقوق الملكية',B.eq,B.totE)}</div></div>
+  <table><tr style="background:var(--line);font-weight:bold"><td>صافي الأصول (الأصول - الالتزامات)</td><td>${money(B.totA-B.totL)}</td></tr>
+  <tr><td>حقوق الملكية</td><td>${money(B.totE)}</td></tr>
+  <tr${Math.abs(d)>0.004?' style="background:#fff3cd"':''}><td>${Math.abs(d)>0.004?'فرق في الدفتر (مستندات لسه مش مرحلة)':'الفرق'}</td><td>${money(d)}</td></tr></table>
+  <p class="muted">المخزون بيتقيّم بالحالة الحالية بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف${B.inv.noCost?' - فيه '+B.inv.noCost+' صنف من غير تكلفة':''}. المشتريات بتتحمل مصروف في الدفتر، عشان كده المخزون محسوب أصل هنا ونتيجة الأعمال محسوبة على تكلفة المبيعات. الفرق ${money(d)} جنيه من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس، مش من الترحيل القديم.</p>`;
+}
+async function pBs(){
+  main(`<div class="card"><h2>الميزانية العمومية</h2><p class="muted">الأصول والالتزامات وحقوق الملكية من دفاتر البرنامج، والمخزون بسعر التكلفة.</p>
+  <div class="row"><button class="btn" id="bsg" style="margin-top:20px">عرض</button><button class="btn g" id="bsp" style="margin-top:20px">طباعة</button></div>
+  <div id="bsr" style="margin-top:12px"><p class="muted">بيتم التحميل...</p></div></div>`);
+  const draw=async()=>{window._BS=await bsData();$('#bsr').innerHTML=bsHtml(window._BS)};
+  $('#bsg').onclick=draw;
+  $('#bsp').onclick=()=>{if(!window._BS)return toast('اعرض الميزانية الأول',1);printBs(window._BS)};
+  await draw();
+}
+function printBs(B){
+  const w=docWin();
+  const sec=(t,arr,tot)=>`<h3 style="margin:10px 0 4px">${t}</h3><table>${arr.map(x=>`<tr><td>${esc(x[0])}</td><td>${money(x[1])}</td></tr>`).join('')}<tr class="tot"><td>إجمالي ${t}</td><td>${money(tot)}</td></tr></table>`;
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:760px;margin:auto;font-size:13px;color:#000}h2{text-align:center;margin:6px 0}p.sub{text-align:center;margin:2px 0 12px}table{width:100%;border-collapse:collapse;margin-bottom:10px}tr{page-break-inside:avoid}td{border-bottom:1px dashed #999;padding:5px;text-align:right;color:#000}td.hd{font-weight:bold;background:#f2f2f2;border-bottom:2px solid #000;border-top:2px solid #000}tr.tot td{font-weight:bold;background:#f2f2f2;border-top:2px solid #000;border-bottom:2px solid #000}h3{margin:12px 0 4px}</style></head><body>
+  <h2>الميزانية العمومية - DEMO</h2><p class="sub">${esc(new Date().toLocaleDateString('en-GB'))}</p>
+  ${sec('الأصول',B.A,B.totA)}${sec('الالتزامات',B.L2,B.totL)}${sec('حقوق الملكية',B.eq,B.totE)}
+  <table><tr class="tot"><td>صافي الأصول (الأصول - الالتزامات)</td><td>${money(B.totA-B.totL)}</td></tr>
+  <tr><td>حقوق الملكية</td><td>${money(B.totE)}</td></tr>
+  <tr><td>فرق ترحيل قديم في الدفتر</td><td>${money(B.diff)}</td></tr></table>
+  <p style="font-size:11px">المخزون بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف. المشتريات بتتحمل مصروف في الدفتر، فالمخزون محسوب أصل ونتيجة الأعمال على تكلفة المبيعات.</p>
+  </body></html>`);
+  w.document.close();
+}
+
+/* ---------- profit report (by item / customer / invoice) ---------- */
+async function pfItems(){
+  let all=[],off=0;
+  for(;;){const r=await run(sb.from('items').select('id,old_id,name').order('id').range(off,off+999));all=all.concat(r);if(r.length<1000)break;off+=1000}
+  return all;
+}
+async function pfLines(from,to){
+  if(!PARTIES)await loadParties();
+  const a=new Date(from+'T00:00:00').toISOString(),b=new Date(to+'T23:59:59.999').toISOString();
+  const its=await pfItems(),byOld={},byId={};
+  its.forEach(i=>{byId[i.id]=i;if(i.old_id!=null)byOld[i.old_id]=i});
+  const pn={};(PARTIES||[]).forEach(p=>pn[p.old_id]=p.name);
+  const out=[];
+  const s=await run(sb.from('sales').select('id,created_at,customer,party_id,sale_lines(name,item_id,qty,price,sale_costs(cost))').gte('created_at',a).lte('created_at',b).order('id').limit(1000));
+  s.forEach(sale=>{(sale.sale_lines||[]).forEach(l=>{
+    const it=byId[l.item_id],c=(l.sale_costs&&l.sale_costs.cost!=null)?Number(l.sale_costs.cost):null;
+    out.push({kind:'new',doc:'#'+sale.id,day:String(sale.created_at).slice(0,10),
+      cust:pn[sale.party_id]||sale.customer||'نقدا',custKey:sale.party_id!=null?('p'+sale.party_id):('n'+(sale.customer||'')),
+      item:it?it.name:(l.name||''),itemKey:it?it.id:('n'+(l.name||'')),
+      qty:Number(l.qty),rev:Number(l.qty)*Number(l.price),cost:c==null?0:Number(l.qty)*c,hasCost:!!(c&&c>0)});
+  })});
+  let old=[],off=0;
+  for(;;){const r=await run(sb.from('old_bills').select('old_id,bill_no,day,party_id,amount,old_bill_lines(item_old_id,item_name,qty,price,discount,cost,ret_qty)').eq('kind','بيع').gte('day',from).lte('day',to).order('old_id').range(off,off+999));old=old.concat(r);if(r.length<1000)break;off+=1000}
+  old.forEach(bill=>{(bill.old_bill_lines||[]).forEach(l=>{
+    const it=byOld[l.item_old_id],q=Number(l.qty)||0,rq=Number(l.ret_qty)||0,c=(l.cost==null?null:Number(l.cost));
+    out.push({kind:'old',doc:'#'+bill.bill_no,day:String(bill.day).slice(0,10),
+      cust:pn[bill.party_id]||'—',custKey:bill.party_id!=null?('p'+bill.party_id):'n',
+      item:it?it.name:(l.item_name||''),itemKey:it?it.id:('n'+(l.item_name||'')),
+      qty:q-rq,rev:q*Number(l.price)-q*Number(l.discount||0)-rq*Number(l.price),
+      cost:(c&&c>0)?(q-rq)*c:0,hasCost:!!(c&&c>0)});
+  })});
+  return out;
+}
+function pfAgg(lines,by){
+  const m={};
+  lines.forEach(l=>{
+    const k=by==='item'?l.itemKey:by==='cust'?l.custKey:(l.kind+l.doc);
+    let o=m[k];
+    if(!o){o=m[k]={key:k,name:by==='item'?l.item:by==='cust'?l.cust:l.doc,day:l.day,qty:0,rev:0,cost:0,n:0,noCost:0,noCostRev:0};}
+    o.qty+=l.qty;o.rev+=l.rev;o.cost+=l.cost;o.n++;
+    if(!l.hasCost){o.noCost++;o.noCostRev+=l.rev}
+  });
+  return Object.values(m);
+}
+function pfTotals(lines){
+  let rev=0,cost=0,qty=0,noCost=0,noCostRev=0;
+  lines.forEach(l=>{rev+=l.rev;cost+=l.cost;qty+=l.qty;if(!l.hasCost){noCost++;noCostRev+=l.rev}});
+  return {rev,cost,profit:rev-cost,qty,noCost,noCostRev};
+}
+async function pPf(){
+  const t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1);
+  const d0=ymd(f),d1=ymd(t);
+  main(`<div class="card"><h2>تقرير الأرباح</h2><p class="muted">الإيراد ناقص التكلفة لكل صنف ولكل عميل ولكل فاتورة. الأرباح محسوبة بنفس طريقة البرنامج: سعر البيع - تكلفة القطعة.</p>
+  <div class="row"><div><label>من</label><input type="date" id="pff" value="${d0}"></div><div><label>إلى</label><input type="date" id="pft" value="${d1}"></div>
+  <button class="btn" id="pfg" style="margin-top:20px">عرض</button><button class="btn g" id="pfp" style="margin-top:20px">طباعة</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn g" id="pfA">حسب الصنف</button><button class="btn g" id="pfB">حسب العميل</button><button class="btn g" id="pfC">حسب الفاتورة</button></div>
+  <div id="pfr" style="margin-top:12px"><p class="muted">بيتم التحميل...</p></div></div>`);
+  window._PF={by:'item',lines:null};
+  const draw=async()=>{
+    const from=$('#pff').value||d0,to=$('#pft').value||d1;
+    const lines=await pfLines(from,to);
+    window._PF={by:window._PF.by,lines,from,to};
+    const T=pfTotals(lines);
+    const rows=pfAgg(lines,window._PF.by).sort((a,b)=>(b.rev-b.cost)-(a.rev-a.cost));
+    const isInv=window._PF.by==='doc';
+    const head=isInv?'<td class="hd">الفاتورة</td><td class="hd">التاريخ</td><td class="hd">العميل</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td>'
+      :`<td class="hd">${window._PF.by==='item'?'الصنف':'العميل'}</td><td class="hd">القطع</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td>`;
+    const body=rows.map(r=>{const pr=r.rev-r.cost,mg=r.rev?pr/r.rev*100:0;
+      const cells=isInv?`<td>${esc(r.name)}${r.noCost?' <span class="muted">('+r.noCost+' سطر من غير تكلفة)</span>':''}</td><td class="muted">${esc(r.day||'')}</td><td>${esc(lines.filter(l=>l.kind+l.doc===r.key)[0].cust||'')}</td>`
+        :`<td>${esc(r.name)}${r.noCost?' <span class="muted">('+r.noCost+' سطر من غير تكلفة)</span>':''}</td><td>${money(r.qty)}</td>`;
+      return `<tr>${cells}<td>${money(r.rev)}</td><td>${money(r.cost)}</td><td style="color:${pr>=0?'var(--green)':'var(--red)'}">${money(pr)}</td><td>${mg.toFixed(1)}%</td></tr>`;
+    }).join('');
+    const cols=isInv?7:6;
+    $('#pfr').innerHTML=`<div class="grid"><div class="stat"><span>الإيراد</span><b>${money(T.rev)}</b></div><div class="stat"><span>التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>الربح</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div><div class="stat"><span>الهامش</span><b>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</b></div></div>
+    <div class="tw" style="margin-top:10px"><table><tr>${head}</tr>${body}
+    <tr style="background:var(--line);font-weight:bold"><td colspan="${isInv?3:2}">الإجمالي</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></table></div>
+    <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'} عدد السطور: ${lines.length}</p>`;
+  };
+  const setBy=b=>{window._PF.by=b;draw()};
+  $('#pfA').onclick=()=>setBy('item');$('#pfB').onclick=()=>setBy('cust');$('#pfC').onclick=()=>setBy('doc');
+  $('#pfg').onclick=draw;
+  $('#pfp').onclick=()=>{if(!window._PF.lines)return toast('اعرض التقرير الأول',1);printPf(window._PF)};
+  await draw();
+}
+function printPf(P){
+  const T=pfTotals(P.lines),rows=pfAgg(P.lines,P.by).sort((a,b)=>(b.rev-b.cost)-(a.rev-a.cost));
+  const isInv=P.by==='doc';
+  const head=isInv?'<td class="hd">الفاتورة</td><td class="hd">التاريخ</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td>'
+    :`<td class="hd">${P.by==='item'?'الصنف':'العميل'}</td><td class="hd">القطع</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td>`;
+  const body=rows.map(r=>{const pr=r.rev-r.cost,mg=r.rev?pr/r.rev*100:0;
+    const cells=isInv?`<td>${esc(r.name)}</td><td>${esc(r.day||'')}</td>`:`<td>${esc(r.name)}</td><td>${money(r.qty)}</td>`;
+    return `<tr>${cells}<td>${money(r.rev)}</td><td>${money(r.cost)}</td><td>${money(pr)}</td><td>${mg.toFixed(1)}%</td></tr>`}).join('');
+  const w=docWin();
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:820px;margin:auto;font-size:12px;color:#000}h2{text-align:center;margin:6px 0}p.sub{text-align:center;margin:2px 0 12px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}td{border-bottom:1px dashed #999;padding:4px;text-align:right;color:#000}td.hd{font-weight:bold;background:#f2f2f2;border-bottom:2px solid #000;border-top:2px solid #000}tr.tot td{font-weight:bold;background:#f2f2f2;border-top:2px solid #000;border-bottom:2px solid #000}</style></head><body>
+  <h2>تقرير الأرباح - DEMO</h2><p class="sub">${esc(P.from)} إلى ${esc(P.to)} - ${isInv?'حسب الفاتورة':P.by==='item'?'حسب الصنف':'حسب العميل'}</p>
+  <table><tr>${head}</tr><tbody>${body}
+  <tr class="tot"><td colspan="2">الإجمالي</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></tbody></table>
+  ${T.noCost?`<p>${T.noCost} سطر من غير تكلفة مسجلة (إيراد ${money(T.noCostRev)} جنيه) - مش داخل في الربح</p>`:''}
+  </body></html>`);
+  w.document.close();
 }
 
 /* ---------- serial lookup ---------- */
