@@ -245,7 +245,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-04-rx';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-04-ry';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -325,9 +325,8 @@ function homeTiles(){
   };
   var tiles=[['المبيعات','sales','sales'],['المشتريات','purch','purch'],['المخزون','inv','inv',null],['قبض / صرف','cash','bal',null],['الصيانة','rep','rep',null],['المصروفات','exp','exp',null],['طلبات الموقع','ord','ord']];
   var accs=[['عمليات مخزنية',[['فاتورة بيع جديدة','sell'],['فاتورة شراء جديدة','buy'],['الجرد','count'],['فحص سيريال','ser']]],
-            ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['النشاط','act']]],
-            ['التقارير',[['ميزان المراجعة','tb'],['الميزانية العمومية','bs'],['تقرير الأرباح','pf']]],
-            ['بيانات وتقارير',[['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
+            ['قيود وحسابات',[['الحسابات','acc'],['الأرصدة (له / عليه)','bal'],['ميزان المراجعة','tb'],['الميزانية العمومية','bs'],['تقرير الأرباح','pf']]],
+            ['بيانات وتقارير',[['النشاط','act'],['الموظفين','staff'],['نسخة احتياطية','bk'],['حسابي','me'],['رصيد DEMO','drw']]]];
   if(!isAdmin()){accs=[accs[0],['بيانات',[['حسابي','me'],['رصيد DEMO','drw']]]]}
   var h='<div class="msgrid">',i,j,k,t,a,r;
   for(i=0;i<tiles.length;i++){t=tiles[i];
