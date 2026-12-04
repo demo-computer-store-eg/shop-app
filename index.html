@@ -296,7 +296,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-d1';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-m1';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -2037,7 +2037,7 @@ async function pStaff(){
 async function setProf(id,o){await run(sb.from('profiles').update(o).eq('id',id));toast('تم');pStaff()}
 
 /* ---------- me ---------- */
-function pMe(){
+async function pMe(){
   main(`<div class="card"><h2>حسابي</h2><p>${esc(me.name)} - <span class="ltr">${esc(me.email)}</span></p><form id="pf" style="max-width:340px">${fld('كلمة سر جديدة','pw','','password','required minlength="6" autocomplete="new-password"')}<p><button class="btn">تغيير كلمة السر</button></p></form></div>`);
   $('#pf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.updateUser({password:e.target.pw.value});if(error)return toast(ERR(error),1);toast('تم تغيير كلمة السر');e.target.reset()};
 }
