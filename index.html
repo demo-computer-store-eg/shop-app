@@ -243,8 +243,16 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-04-rr';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
-function forceUpdate(){try{sessionStorage.removeItem('upd')}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
+const APP_VER='2026-12-04-rs';const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+async function forceUpdate(){
+  try{sessionStorage.removeItem('upd')}catch(e){}
+  const u=location.pathname.replace(/\/+$/,'')+'/index.html?v='+Date.now();
+  try{
+    const r=await fetch(u,{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
+    if(m&&m[1]===APP_VER){try{toast('أنت على آخر نسخة ('+APP_VER+')')}catch(e){}return}
+    location.replace(u);
+  }catch(e){location.replace(location.pathname+'?v='+Date.now())}
+}
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&sessionStorage.getItem('upd')!==m[1]){sessionStorage.setItem('upd',m[1]);location.replace(location.pathname+'?v='+Date.now())}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 async function logout(){await sb.auth.signOut();me=null;showLogin()}
