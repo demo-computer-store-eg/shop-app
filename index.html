@@ -245,7 +245,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-04-ru';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-04-rv';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -257,8 +257,6 @@ async function forceUpdate(){
     setTimeout(function(){location.replace(u)},700);
   }catch(e){bigMsg('تعذر التحقق من التحديث. راجع الإنترنت وحاول تاني',3500);setTimeout(function(){location.replace(u)},1300)}
 }
-}
-async function checkUpdate(){try{const r=await fetch(BASE+'/index.html?c='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){const k='upd:'+m[1];const pv=+(sessionStorage.getItem(k)||0);if(!pv||Date.now()-pv>45000){sessionStorage.setItem(k,String(Date.now()));location.replace(BASE+'/index.html?v='+Date.now())}}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 if('serviceWorker' in navigator){navigator.serviceWorker.register(BASE+'/sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>{if(r){try{r.update()}catch(e){}}}).catch(()=>{})});}
 async function logout(){await sb.auth.signOut();me=null;showLogin()}
