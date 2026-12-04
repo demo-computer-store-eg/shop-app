@@ -297,7 +297,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-d8';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-d9';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -2154,6 +2154,9 @@ boot();
 #drw .dk.dis{background:transparent;color:#8fa3c4;border-bottom:1px solid rgba(255,255,255,.07)}
 #drw .dtg,#drw .dtg.b{background:#ffd75e;color:#3a2b00;border-color:#ffd75e}
 #drw .drwc{scrollbar-color:#2a4270 #0b1b3a}
+#drw .di{background:rgba(255,255,255,.07);color:#f2f6ff;border-bottom:1px solid rgba(255,255,255,.09)}
+#drw .di:hover{background:rgba(255,255,255,.13)}
+#drw .di .ar{color:#9fb4d8}
 </style>
 
 </body>
