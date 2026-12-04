@@ -182,7 +182,7 @@ async function loadAll(){
     rd(sb.from('purchases').select('total').gte('created_at',iso0)),
     rd(sb.from('repairs').select('*').order('id',{ascending:false}).limit(300))
   ]);
-  const T12=pfTotals(lines),TM=pfTotals(lines.filter(l=>l.day>=ymd(fM)));
+  const T12=pfTotals(lines),TM=pfTotals(lines.filter(l=>ymd(l.ts)>=ymd(fM)));
   const ex12=(exps||[]).reduce((s,x)=>s+Number(x.amount||0),0);
   const mk=ymd(fM).slice(0,7);
   const exM=(exps||[]).filter(x=>String(x.day||'').slice(0,7)===mk).reduce((s,x)=>s+Number(x.amount||0),0);
@@ -305,7 +305,7 @@ function vAcc(){
 }
 function vRep(){
   const L=LIVE,mn=new Date(),from=ymd(new Date(mn.getFullYear(),mn.getMonth(),1));
-  const ln=L?D.lines.filter(l=>l.day>=from):[];const T=pfTotals(ln);
+  const ln=L?D.lines.filter(l=>ymd(l.ts)>=from):[];const T=pfTotals(ln);
   const byItem=pfAgg(ln,'item').sort((a,b)=>(b.rev-b.cost)-(a.rev-a.cost)).slice(0,8);
   const tiles=[['rep','تقرير الأرباح'],['users','حسب العميل'],['sell','حسب الفاتورة'],['stock','قيمة المخزون'],['acc','ميزان المراجعة'],['money','الميزانية العمومية']];
   return head('التقارير')+'<div class="rep" style="margin-bottom:12px">'+tiles.map(t=>'<a onclick="toast(\'تصميم تجريبي: التقرير الكامل في البرنامج الأصلي\')">'+ico(t[0])+t[1]+'</a>').join('')+'</div>'+
