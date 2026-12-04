@@ -109,6 +109,9 @@ input,select{width:100%;border:1px solid #cfd8e6;border-radius:10px;padding:9px 
 .ph .ic svg{width:26px;height:26px}
 .ph .big{font-size:19px;font-weight:800;margin:10px 0 6px}
 .ph .ln{color:#5d6b83;font-size:13.5px;line-height:1.8;max-width:420px;margin:0 auto}
+.pl{text-align:right;margin:12px auto 0;padding:0;list-style:none;max-width:430px}
+.pl li{position:relative;padding:8px 22px 8px 0;font-size:13px;color:#3c4a63;line-height:1.65;border-top:1px solid #eef1f7}
+.pl li:before{content:'';position:absolute;right:4px;top:15px;width:7px;height:7px;border-radius:50%;background:#0b3fb3}
 </style>
 </head>
 <body>
@@ -380,7 +383,7 @@ const TREE=[
  ]},
  {h:'هنبنيها - قيد التنفيذ', rows:[
   {k:'g_quote',t:'عروض الأسعار',i:'doc',sub:[
-    {k:'q_add',t:'إضافة اقتباس',d:'عرض سعر للعميل قبل البيع، ويتحول لفاتورة بضغطة.'},
+    {k:'q_add',t:'إضافة اقتباس',d:'عرض سعر للعميل قبل البيع، ويتحول لفاتورة بضغطة.',pts:['المستند بيطلع باسم الشركة وتفاصيلها في الهيدر','البنود بتتجاب من المخزون بالكمية والسعر','وفي سطر حر لأي صنف مش موجود في البرنامج']},
     {k:'q_list',t:'قائمة بيان الاسعار',d:'كل عروض الأسعار اللي عملتها وحالتها.'}]},
   {k:'g_ret',t:'المرتجعات (إشعار دائن)',i:'sell',sub:[
     {k:'ret_s',t:'قائمة مرتجع المبيعات',d:'مرتجع كمستند إشعار دائن بيخصم من العميل والمخزون.'},
@@ -392,6 +395,7 @@ const TREE=[
   {k:'g_dmg',t:'المخزون التالف',i:'stock',sub:[
     {k:'d_list',t:'قائمة المخزون التالف',d:'الأصناف التالفة وقيمتها بالتكلفة.'},
     {k:'d_add',t:'أضف تالف',d:'تسجيل صنف تالف وخصمه من المخزون.'}]},
+  {k:'st_bar',t:'الباركود و SKU',i:'gear',d:'باركود أو SKU على الصنف، والبيع بمسحه في الفاتورة.'},
   {k:'g_later',t:'مطلوبات صغيرة - لاحقًا',i:'plus',sub:[
     {k:'p_price',t:'Update Price',d:'تعديل سعر مجموعة أصناف مرة واحدة.'},
     {k:'p_pg',t:'مجموعة أسعار البيع',d:'قايمة أسعار جملة وتجزئة.'},
@@ -412,7 +416,6 @@ const TREE=[
   {k:'p_var',t:'التبينات',i:'items',d:'مقاسات وألوان للصنف.'},
   {k:'s_ship',t:'الشحنات',i:'buy',d:'تتبع شحنات شركات التوصيل.'},
   {k:'s_disc',t:'خصومات',i:'sell',d:'خصومات بكود أو نسبة.'},
-  {k:'st_bar',t:'إعدادات الباركود',i:'gear',d:'باركود وطباعته.'},
   {k:'st_prn',t:'طابعات الايصالات',i:'gear',d:'طابعة إيصالات حرارية.'},
   {k:'s_imp',t:'استيراد المبيعات',i:'sell',d:'رفع مبيعات من ملف.'},
   {k:'g_draft',t:'المسودات',i:'doc',sub:[
@@ -474,7 +477,7 @@ function vNode(n){
   const badge=kind==='later'?'<span class="badge blue">لاحقًا</span>':(kind==='todo'?'<span class="badge amber">قيد التنفيذ</span>':'<span class="badge">مش من احتياجات المحل</span>');
   const big=kind==='later'?'مش في المرحلة الحالية':(kind==='todo'?'قيد التنفيذ':'مش محتاجينها في محلنا');
   const note=kind==='later'?'هنشوفها بعد ما الخمسة الكبار يخلصوا.':(kind==='todo'?'هتتبني في المرحلة الجاية على نفس شكل باقي الشاشات.':'سوكرات فيها لأنها بتخدم محلات سلاسل وسوبر ماركت، محلنا مش محتاجها.');
-  return head(n.t,badge)+'<div class="card ph"><div class="ic">'+ico(n.parent?n.parent.i:'doc')+'</div><div class="big">'+big+'</div><div class="ln">'+esc(n.d||'')+'</div><div class="note">'+note+'</div></div>';
+  return head(n.t,badge)+'<div class="card ph"><div class="ic">'+ico(n.parent?n.parent.i:'doc')+'</div><div class="big">'+big+'</div><div class="ln">'+esc(n.d||'')+'</div>'+((n.pts&&n.pts.length)?'<ul class="pl">'+n.pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>':'')+'<div class="note">'+note+'</div></div>';
 }
 const VIEWS={home:vHome,sell:()=>vDoc('sell'),buy:()=>vDoc('buy'),stock:vStock,items:vItems,acc:vAcc,rep:vRep,mnt:vMnt};
 let CUR='home';
