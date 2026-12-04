@@ -210,7 +210,7 @@ let me=null,page='',timers=[],cart=[],EDS=null,EDP=null;
 const isAdmin=()=>me&&me.role==='admin';
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',err?5000:2500)}
 function bigMsg(m,ms){var o=document.getElementById('bigmsg');if(!o){o=document.createElement('div');o.id='bigmsg';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(11,27,58,.6);padding:24px';o.onclick=function(){o.remove()};document.body.appendChild(o)}o.innerHTML='<div style="background:#fff;color:#0b1b3a;border-radius:14px;padding:22px 18px;max-width:340px;width:100%;text-align:center;font-size:20px;font-weight:bold;line-height:1.7;box-shadow:0 12px 40px rgba(0,0,0,.4);direction:rtl">'+m+'<div style="margin-top:12px;font-size:13px;font-weight:normal;opacity:.6">اضغط في أي مكان للإغلاق</div></div>';clearTimeout(bigMsg.t);bigMsg.t=setTimeout(function(){if(o.parentNode)o.remove()},ms||3000)}
-function showVer(){bigMsg('النسخة الحالية<br><span style="font-size:16px;font-weight:normal">'+APP_VER+'</span>',3000)}
+function showVer(){bigMsg('النسخة الحالية<br><span dir="ltr" style="font-size:16px;font-weight:normal;display:inline-block">'+APP_VER+'</span>',3000)}
 function modal(html){const m=$('#modal');m.innerHTML='<div class="box">'+html+'</div>';m.style.display='flex';m.onclick=null}
 function closeModal(){$('#modal').style.display='none';$('#modal').innerHTML=''}
 function readForm(f){const o={};new FormData(f).forEach((v,k)=>o[k]=v);return o}
@@ -245,14 +245,14 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-04-rw';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-04-rx';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
   bigMsg('جاري التحقق من النسخة...',2500);
   try{
     var r=await fetch(u,{cache:'no-store'});var tx=await r.text();var m=tx.match(/const APP_VER='([^']+)'/);
-    if(m&&m[1]===APP_VER){bigMsg('أنت على آخر نسخة<br><span style="font-size:16px;font-weight:normal">'+APP_VER+'</span>',3000);return}
+    if(m&&m[1]===APP_VER){bigMsg('أنت على آخر نسخة<br><span dir="ltr" style="font-size:16px;font-weight:normal;display:inline-block">'+APP_VER+'</span>',3000);return}
     bigMsg('جاري تحميل النسخة الجديدة...',2500);
     setTimeout(function(){location.replace(u)},700);
   }catch(e){bigMsg('تعذر التحقق من التحديث. راجع الإنترنت وحاول تاني',3500);setTimeout(function(){location.replace(u)},1300)}
@@ -286,7 +286,7 @@ const PAGES={
  drw:{t:'رصيد DEMO',f:()=>pDrw()}
 };
 function shell(){
-  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><small id="verchip" onclick="showVer()" style="font-size:12px;font-weight:bold;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:4px 7px;opacity:1;white-space:nowrap;cursor:pointer" title="النسخة الحالية">${APP_VER}</small><button class="btn g s" onclick="logout()">خروج</button></header>
+  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><small id="verchip" dir="ltr" onclick="showVer()" style="font-size:12px;font-weight:bold;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:4px 7px;opacity:1;white-space:nowrap;cursor:pointer" title="النسخة الحالية">${APP_VER}</small><button class="btn g s" onclick="logout()">خروج</button></header>
   <nav>${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</nav><div id="stk"><div class="sr">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div><button class="sm" onclick="document.getElementById('stk').classList.toggle('open')" aria-label="كل الأقسام">☰</button><div class="sp2">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div></div><main id="main"></main>`;
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
