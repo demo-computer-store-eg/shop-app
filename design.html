@@ -296,12 +296,12 @@ function drawItems(){
 }
 function vAcc(){
   const L=LIVE,funds=L?D.funds.map(f=>[f.name,f.balance]):SAMPLE.funds;
-  const ps=L?D.parties.filter(p=>p.old_id>0&&Math.abs(p.balance)>0.004&&p.grp!=='الصناديق'):SAMPLE.parties.map(p=>({name:p[0],balance:p[1],grp:p[0].indexOf('مورد')===0?'الموردون':'العملاء'}));
+  const ps=L?D.parties.filter(p=>p.old_id>0&&Math.abs(p.balance)>0.004&&(p.grp==='العملاء'||p.grp==='الموردون')):SAMPLE.parties.map(p=>({name:p[0],balance:p[1],grp:p[0].indexOf('مورد')===0?'الموردون':'العملاء'}));
   const on=ps.filter(p=>p.balance>0).reduce((s,p)=>s+Number(p.balance),0),lh=-ps.filter(p=>p.balance<0).reduce((s,p)=>s+Number(p.balance),0);
   const top=ps.slice().sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance)).slice(0,12);
   return head('الأرصدة والحسابات')+'<div class="funds" style="margin-bottom:12px">'+funds.map((f,i)=>'<div class="fund'+(i===0?' g':'')+'"><span>'+esc(f[0])+'</span><b>'+money(f[1])+'</b></div>').join('')+'</div>'+
-  '<div class="g4"><div class="tile"><span>عليه (مدين للمحل)</span><b>'+money(on)+'</b></div><div class="tile"><span>له (المحل مدين)</span><b>'+money(lh)+'</b></div><div class="tile"><span>عدد الحسابات</span><b>'+ps.length+'</b></div><div class="tile"><span>اجمالي الصناديق</span><b>'+money(funds.reduce((s,f)=>s+Number(f[1]),0))+'</b></div></div>'+
-  '<div class="card"><h2>اكبر الأرصدة</h2><div class="tw"><table><tr><th>الحساب</th><th>النوع</th><th>عليه</th><th>له</th></tr>'+top.map(p=>'<tr><td>'+esc(p.name)+'</td><td><span class="badge">'+esc(p.grp||'')+'</span></td><td class="num">'+(p.balance>0?money(p.balance):'')+'</td><td class="num">'+(p.balance<0?money(-p.balance):'')+'</td></tr>').join('')+'</table></div></div>';
+  '<div class="g4"><div class="tile"><span>العملاء والموردين: عليه</span><b>'+money(on)+'</b></div><div class="tile"><span>العملاء والموردين: له</span><b>'+money(lh)+'</b></div><div class="tile"><span>عدد الحسابات</span><b>'+ps.length+'</b></div><div class="tile"><span>اجمالي الصناديق</span><b>'+money(funds.reduce((s,f)=>s+Number(f[1]),0))+'</b></div></div>'+
+  '<div class="card"><h2>اكبر ارصدة العملاء والموردين</h2><div class="tw"><table><tr><th>الحساب</th><th>النوع</th><th>عليه</th><th>له</th></tr>'+top.map(p=>'<tr><td>'+esc(p.name)+'</td><td><span class="badge">'+esc(p.grp||'')+'</span></td><td class="num">'+(p.balance>0?money(p.balance):'')+'</td><td class="num">'+(p.balance<0?money(-p.balance):'')+'</td></tr>').join('')+'</table></div></div>';
 }
 function vRep(){
   const L=LIVE,mn=new Date(),from=ymd(new Date(mn.getFullYear(),mn.getMonth(),1));
@@ -317,7 +317,7 @@ function vMnt(){
   const col=s=>({'تم التسليم':'green','جاهز للتسليم':'blue','ملغي':'red','مرفوض':'red'}[s]||'amber');
   const st={};open.forEach(r=>st[r.status]=(st[r.status]||0)+1);
   return head('الصيانة')+'<div class="g4"><div class="tile"><span>أجهزة مفتوحة</span><b>'+open.length+'</b></div>'+Object.entries(st).slice(0,3).map(e=>'<div class="tile"><span>'+esc(e[0])+'</span><b>'+e[1]+'</b></div>').join('')+'</div>'+
-  '<div class="card"><div class="row"><button class="btn" onclick="NOSAVE()">+ جهاز جديد</button></div><div class="tw"><table><tr><th>#</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr>'+open.slice(0,25).map(r=>'<tr><td>'+r.id+'</td><td>'+esc(r.customer)+'</td><td>'+esc(r.device)+'</td><td>'+esc(r.service)+'</td><td class="num">'+money(r.price)+'</td><td><span class="badge '+col(r.status)+'">'+esc(r.status)+'</span></td></tr>').join('')+'</table></div></div>';
+  '<div class="card"><div class="row"><button class="btn" onclick="NOSAVE()">+ جهاز جديد</button></div>'+(open.length?'':'<p class="note">مفيش اجهزة مفتوحة دلوقتي، دي آخر الأجهزة اللي اتسلمت.</p>')+'<div class="tw"><table><tr><th>#</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr>'+(open.length?open:rs).slice(0,15).map(r=>'<tr><td>'+r.id+'</td><td>'+esc(r.customer)+'</td><td>'+esc(r.device)+'</td><td>'+esc(r.service)+'</td><td class="num">'+money(r.price)+'</td><td><span class="badge '+col(r.status)+'">'+esc(r.status)+'</span></td></tr>').join('')+'</table></div></div>';
 }
 const VIEWS={home:vHome,sell:()=>vDoc('sell'),buy:()=>vDoc('buy'),stock:vStock,items:vItems,acc:vAcc,rep:vRep,mnt:vMnt};
 let CUR='home';
