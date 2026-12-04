@@ -296,7 +296,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-m1';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-d2';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -643,12 +643,18 @@ function quoteDocHTML(q){
 /* ---------- side drawer / الأقسام ---------- */
 var DRAWER=[
  {h:'الأقسام',rows:[
-  {t:'فاتورة بيع',p:'sell'},{t:'فاتورة شراء',p:'buy'},{t:'فواتير البيع',p:'sales'},{t:'فواتير الشراء',p:'purch'},
-  {t:'عروض الأسعار',sub:[{t:'إضافة اقتباس',p:'q_add'},{t:'قائمة بيان الاسعار',p:'q_list'}]},
-  {t:'المخزون',p:'inv'},{t:'الجرد',p:'count'},{t:'الصيانة',p:'rep'},{t:'طلبات الموقع',p:'ord'},
-  {t:'المصروفات',p:'exp'},{t:'تحويل بين الصناديق',f:'trw'},
-  {t:'الحسابات',sub:[{t:'الحسابات',p:'acc'},{t:'الأرصدة (له/عليه)',p:'bal'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'},{t:'رصيد DEMO',p:'drw'}]},
-  {t:'التقارير',sub:[{t:'تقرير الأرباح',p:'pf'},{t:'النشاط',p:'act'},{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'}]}
+  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'}]},
+  {t:'المشتريات',sub:[{t:'قائمة المشتريات',p:'purch'},{t:'أضف مشتريات',p:'buy'}]},
+  {t:'المخزون',sub:[{t:'قائمة المنتجات',p:'inv'},{t:'أضف منتجًا',p:'inv'},{t:'الجرد',p:'count'}]},
+  {t:'الأصناف',sub:[{t:'الأصناف',p:'inv'}]},
+  {t:'الحسابات',sub:[{t:'قائمة الحسابات',p:'acc'},{t:'الأرصدة (له/عليه)',p:'bal'},{t:'الموردين',p:'acc'},{t:'العملاء',p:'acc'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
+  {t:'التقارير',sub:[{t:'تقرير الربح والخسارة',p:'pf'},{t:'المخزون والتقييم',p:'inv'},{t:'الموردين والعملاء',p:'acc'},{t:'النشاط',p:'act'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
+  {t:'المصروفات',sub:[{t:'قائمة المصاريف',p:'exp'},{t:'إضافة مصروف',p:'exp'},{t:'فئات المصاريف',p:'exp'}]},
+  {t:'الصيانة',p:'rep'},
+  {t:'الطلبات',p:'ord'},
+  {t:'تحويل بين الصناديق',f:'trw'},
+  {t:'الإعدادات',sub:[{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'}]},
+  {t:'عروض الأسعار',sub:[{t:'إضافة اقتباس',p:'q_add'},{t:'قائمة بيان الاسعار',p:'q_list'}]}
  ]},
  {h:'هنبنيها - قيد التنفيذ',rows:[
   {t:'المرتجعات (إشعار دائن)',b:1},{t:'التدفق النقدي',b:1},{t:'تقرير الضرائب ومعدلاتها',b:1},{t:'المخزون التالف',b:1},{t:'الباركود و SKU',b:1},{t:'مطلوبات صغيرة - لاحقًا',b:1}
@@ -674,7 +680,7 @@ function drwHTML(){
 }
 function drwOpen(){var d=document.getElementById('drw');
   if(!d){d=document.createElement('div');d.id='drw';d.className='drw';d.innerHTML='<div class="drwb" onclick="drwClose()"></div><div class="drwp"><div class="drwh"><b>الأقسام</b><button class="btn g s" onclick="drwClose()">✕</button></div><div class="drwc" id="drwc"></div></div>';document.body.appendChild(d)}
-  document.getElementById('drwc').innerHTML=drwHTML();d.classList.add('open');document.body.style.overflow='hidden'}
+  document.getElementById('drwc').innerHTML=drwHTML();[].slice.call(document.querySelectorAll('.dg')).forEach(function(g){if(g.innerHTML.indexOf("drwGo('"+page+"')")>=0)g.classList.add('open')});d.classList.add('open');document.body.style.overflow='hidden'}
 function drwClose(){var d=document.getElementById('drw');if(d)d.classList.remove('open');document.body.style.overflow=''}
 function drwGo(p){drwClose();go(p)}
 function drwTr(){drwClose();modal('<h3 style="margin-top:0">تحويل بين الصناديق</h3><div id="trbox">'+trCard()+'</div>');trInit(function(){closeModal()})}
