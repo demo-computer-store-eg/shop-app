@@ -882,8 +882,8 @@ async function bsData(){
   const g=gr=>rows.filter(r=>r.grp===gr).reduce((s,r)=>s+Number(r.bal),0);
   const pos=gr=>rows.filter(r=>r.grp===gr&&Number(r.bal)>0).reduce((s,r)=>s+Number(r.bal),0);
   const neg=gr=>rows.filter(r=>r.grp===gr&&Number(r.bal)<0).reduce((s,r)=>s-Number(r.bal),0);
-  const jm=rows.filter(r=>/^جمعية/.test(r.name));
-  const pl=rows.filter(r=>PL_GRPS.indexOf(r.grp)>=0&&!/^جمعية/.test(r.name)).reduce((s,r)=>s+Number(r.bal),0);
+  const jm=rows.filter(r=>Number(r.party_id)===35);
+  const pl=rows.filter(r=>PL_GRPS.indexOf(r.grp)>=0&&Number(r.party_id)!==35).reduce((s,r)=>s+Number(r.bal),0);
   const funds=g('الصناديق'),custDr=pos('العملاء'),custCr=neg('العملاء'),supDr=pos('الموردون'),supCr=neg('الموردون'),tax=-g('التزمات متداولة'),goods=g('البضاعة');
   const capital=-g('راس المال'),drawings=g('المسحوبات ');
   const result=inv.cost-pl;
@@ -891,9 +891,8 @@ async function bsData(){
   if(Math.abs(goods)>0.004)A.push(['بضاعة أول المدة',goods]);
   const L2=[['اللي للموردين',supCr],['اللي للعملاء (دفعات مقدمة)',custCr]];
   if(Math.abs(tax)>0.004)L2.push(['الضريبة',tax]);
-  const jmDr=jm.filter(r=>Number(r.bal)>0),jmCr=jm.filter(r=>Number(r.bal)<0);
-  if(jmDr.length)A.push(['أرصدة جمعيات: '+jmDr.map(r=>r.name).join(' + '),jmDr.reduce((s,r)=>s+Number(r.bal),0)]);
-  if(jmCr.length)L2.push(['أرصدة جمعيات: '+jmCr.map(r=>r.name).join(' + '),-jmCr.reduce((s,r)=>s+Number(r.bal),0)]);
+  const jmCr=jm.filter(r=>Number(r.bal)<0);
+  if(jmCr.length)L2.push(['جمعية رمضان (خارج الأرباح)',-jmCr.reduce((s,r)=>s+Number(r.bal),0)]);
   const eq=[['رأس المال',capital],['المسحوبات (تُخصم)',-drawings],['نتيجة الأعمال',result]];
   const sum=a=>a.reduce((s,x)=>s+Number(x[1]),0);
   const totA=sum(A),totL=sum(L2),totE=sum(eq);
@@ -1676,13 +1675,13 @@ async function unposted(){
       run(sb.from('expenses').select('amount').gte('day',UNP_FROM).limit(5000)),
       run(sb.from('old_bills').select('amount,old_bill_lines(qty,price,cost,ret_qty)').eq('kind','بيع').limit(1000)),
       run(sb.from('ledger').select('debit,credit').eq('party_id',17).not('old_tx','is',null).limit(1000)),
-      run(sb.from('ledger').select('party_id,debit,credit').in('party_id',[23,24,25,50,64,68,71,105]).limit(1000))]);
+      run(sb.from('ledger').select('party_id,debit,credit').in('party_id',[23,24,25,50,64,68,71,105,96,107]).limit(1000))]);
     let rev=0,cogs=0;sales.forEach(x=>{rev+=x.total;cogs+=x.sale_lines.reduce((t,l)=>t+l.qty*(l.sale_costs?.cost||0),0)});
     oldS.forEach(o=>{rev+=Number(o.amount)-oldRet(o,'p');cogs+=o.old_bill_lines.reduce((t,l)=>t+(l.qty-(Number(l.ret_qty)||0))*l.cost,0)});
     let rp=0;reps.forEach(r=>rp+=r.price-r.parts_cost);oldR.forEach(r=>rp+=Number(r.credit)-Number(r.debit));
     let ex=0;exps.forEach(x=>ex+=x.amount);
-    let ptn=0;dr.forEach(r=>{ptn+=Number(r.debit)-Number(r.credit)});
-    const biz=rev-cogs+rp-ex,unp=biz-ptn;
+    let ptn=0,chr=0;dr.forEach(r=>{const v=Number(r.debit)-Number(r.credit);if(r.party_id===96||r.party_id===107)chr+=v;else ptn+=v});
+    const biz=rev-cogs+rp-ex,unp=biz-ptn-chr;
     const col=v=>`style="color:${v>=0?'var(--green)':'var(--red)'}"`;
     window._unp=unp;const ue=$('#unpv');if(ue){ue.textContent=money(unp);ue.style.color=unp>=0?'var(--green)':'var(--red)'}
   }catch(e){console.error(e)}
