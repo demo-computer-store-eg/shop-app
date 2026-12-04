@@ -860,7 +860,7 @@ async function pTb(){
     window._TB={to,rows,grps,d,c,diff};
     $('#tbr').innerHTML=`<div class="tw"><table><tr><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">الرصيد</td><td class="hd"></td></tr>${tbGroupedHtml(rows,grps,true)}
       <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td>${money(d)}</td><td>${money(c)}</td><td></td><td></td></tr></table></div>
-      <p class="muted">${Math.abs(diff)>0.004?`فرق في الدفتر: <b>${money(diff)}</b> جنيه (المدين زيادة على الدائن). الفرق ده من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس (العميل/الصندوق) من غير الجانب التاني (الإيراد/التكلفة/المصروف)، مش من الترحيل القديم.`:'الميزان متوازن: المدين = الدائن.'}</p>`;
+      <p class="muted">${Math.abs(diff)>0.004?`فرق في الدفتر: <b>${money(diff)}</b> جنيه (المدين زيادة على الدائن). الفرق ده من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس (العميل/الصندوق) من غير الجانب التاني (الإيراد/التكلفة/المصروف).`:'الميزان متوازن: المدين = الدائن.'}</p>`;
   };
   $('#tbg').onclick=draw;
   $('#tbp').onclick=()=>{if(!window._TB)return toast('اعرض الميزان الأول',1);printTb(window._TB)};
@@ -904,7 +904,7 @@ function bsHtml(B){
   <table><tr style="background:var(--line);font-weight:bold"><td>صافي الأصول (الأصول - الالتزامات)</td><td>${money(B.totA-B.totL)}</td></tr>
   <tr><td>حقوق الملكية</td><td>${money(B.totE)}</td></tr>
   <tr${Math.abs(d)>0.004?' style="background:#fff3cd"':''}><td>${Math.abs(d)>0.004?'فرق في الدفتر (مستندات لسه مش مرحلة)':'الفرق'}</td><td>${money(d)}</td></tr></table>
-  <p class="muted">المخزون بيتقيّم بالحالة الحالية بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف${B.inv.noCost?' - فيه '+B.inv.noCost+' صنف من غير تكلفة':''}. المشتريات بتتحمل مصروف في الدفتر، عشان كده المخزون محسوب أصل هنا ونتيجة الأعمال محسوبة على تكلفة المبيعات. الفرق ${money(d)} جنيه من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس، مش من الترحيل القديم.</p>`;
+  <p class="muted">المخزون بيتقيّم بالحالة الحالية بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف${B.inv.noCost?' - فيه '+B.inv.noCost+' صنف من غير تكلفة':''}. المشتريات بتتحمل مصروف في الدفتر، عشان كده المخزون محسوب أصل هنا ونتيجة الأعمال محسوبة على تكلفة المبيعات. الفرق ${money(d)} جنيه من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس.</p>`;
 }
 async function pBs(){
   main(`<div class="card"><h2>الميزانية العمومية</h2><p class="muted">الأصول والالتزامات وحقوق الملكية من دفاتر البرنامج، والمخزون بسعر التكلفة.</p>
@@ -923,7 +923,7 @@ function printBs(B){
   ${sec('الأصول',B.A,B.totA)}${sec('الالتزامات',B.L2,B.totL)}${sec('حقوق الملكية',B.eq,B.totE)}
   <table><tr class="tot"><td>صافي الأصول (الأصول - الالتزامات)</td><td>${money(B.totA-B.totL)}</td></tr>
   <tr><td>حقوق الملكية</td><td>${money(B.totE)}</td></tr>
-  <tr><td>فرق ترحيل قديم في الدفتر</td><td>${money(B.diff)}</td></tr></table>
+  <tr><td>فرق في الدفتر</td><td>${money(B.diff)}</td></tr></table>
   <p style="font-size:11px">المخزون بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف. المشتريات بتتحمل مصروف في الدفتر، فالمخزون محسوب أصل ونتيجة الأعمال على تكلفة المبيعات.</p>
   </body></html>`);
   w.document.close();
