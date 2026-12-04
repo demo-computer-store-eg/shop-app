@@ -297,7 +297,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-d5';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-d6';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -2136,5 +2136,22 @@ async function pMe(){
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null}});
 boot();
 </script>
+<style id="drwskin">
+#drw .drwp{background:#0b1b3a;color:#e8eefb;box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+#drw .drwh{background:#0b3fb3;color:#fff;border-bottom:1px solid rgba(255,255,255,.18)}
+#drw .drwh b{color:#fff}
+#drw .dsec{background:transparent}
+#drw .dsh2{background:transparent;color:#9fb4d8;border-bottom:1px solid rgba(255,255,255,.12)}
+#drw .dgh{background:rgba(255,255,255,.07);color:#f2f6ff;border-bottom:1px solid rgba(255,255,255,.09)}
+#drw .dgh .ch{color:#9fb4d8}
+#drw .dkb{background:rgba(0,0,0,.18)}
+#drw .dk{background:transparent;color:#dce6f8;border-bottom:1px solid rgba(255,255,255,.07)}
+#drw .dk:hover{background:rgba(255,255,255,.1)}
+#drw .dk .ar{color:#7f95bb}
+#drw .dk.dis{background:transparent;color:#8fa3c4;border-bottom:1px solid rgba(255,255,255,.07)}
+#drw .dtg,#drw .dtg.b{background:#ffd75e;color:#3a2b00;border-color:#ffd75e}
+#drw .drwc{scrollbar-color:#2a4270 #0b1b3a}
+</style>
+
 </body>
 </html>
