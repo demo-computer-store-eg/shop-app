@@ -97,6 +97,18 @@ input,select{width:100%;border:1px solid #cfd8e6;border-radius:10px;padding:9px 
  .mainw{flex:1}
  main{padding:18px 22px}
 }
+.ghead{font-size:11px;font-weight:700;color:#8ea0c8;padding:14px 18px 7px;letter-spacing:.2px}
+.ghead.top{border-top:1px solid rgba(255,255,255,.12);margin-top:8px}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:9px;margin-right:auto;white-space:nowrap}
+.tag.todo{background:rgba(255,183,3,.18);color:#ffc94d}
+.tag.no{background:rgba(255,255,255,.08);color:#93a0bd}
+.dr.dim{color:#a7b1c9;font-size:14.5px}
+.dr.dim svg{color:#8b96b3}
+.ph{text-align:center;padding:22px 16px}
+.ph .ic{width:48px;height:48px;border-radius:15px;background:#eef3fd;display:inline-flex;align-items:center;justify-content:center;color:#0b3fb3}
+.ph .ic svg{width:26px;height:26px}
+.ph .big{font-size:19px;font-weight:800;margin:10px 0 6px}
+.ph .ln{color:#5d6b83;font-size:13.5px;line-height:1.8;max-width:420px;margin:0 auto}
 </style>
 </head>
 <body>
@@ -311,36 +323,172 @@ function vMnt(){
   return head('الصيانة')+'<div class="g4"><div class="tile"><span>أجهزة مفتوحة</span><b>'+open.length+'</b></div>'+Object.entries(st).slice(0,3).map(e=>'<div class="tile"><span>'+esc(e[0])+'</span><b>'+e[1]+'</b></div>').join('')+'</div>'+
   '<div class="card"><div class="row"><button class="btn" onclick="NOSAVE()">+ جهاز جديد</button></div>'+(open.length?'':'<p class="note">مفيش اجهزة مفتوحة دلوقتي، دي آخر الأجهزة اللي اتسلمت.</p>')+'<div class="tw"><table><tr><th>#</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr>'+(open.length?open:rs).slice(0,15).map(r=>'<tr><td>'+r.id+'</td><td>'+esc(r.customer)+'</td><td>'+esc(r.device)+'</td><td>'+esc(r.service)+'</td><td class="num">'+money(r.price)+'</td><td><span class="badge '+col(r.status)+'">'+esc(r.status)+'</span></td></tr>').join('')+'</table></div></div>';
 }
-const VIEWS={home:vHome,sell:()=>vDoc('sell'),buy:()=>vDoc('buy'),stock:vStock,items:vItems,acc:vAcc,rep:vRep,mnt:vMnt};
-let CUR='home';
-function go(k){
-  if(!VIEWS[k])k='home';CUR=k;if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
-  $('#view').innerHTML=VIEWS[k]();if(k==='items')drawItems();
-  build();drawer(false);window.scrollTo(0,0);
-  document.title='DEMO - تصميم تجريبي - '+(NAVQ[k]||'');
-}
 const CHEV='<svg class="ch" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
-const MENU=[
- {k:'home',t:'الرئيسية',i:'home'},
- {k:'sell',t:'فاتورة بيع',i:'sell'},
- {k:'buy',t:'فاتورة شراء',i:'buy'},
- {g:'stk',t:'المخزون',i:'stock',sub:[['stock','نظرة عامة على المخزون'],['items','الأصناف']]},
- {k:'acc',t:'الأرصدة والحسابات',i:'acc'},
- {k:'rep',t:'التقارير',i:'rep'},
- {k:'mnt',t:'الصيانة',i:'mnt'}
+IC.doc='<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>';
+IC.gear='<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>';
+const TREE=[
+ {h:'اللي عندنا في البرنامج', rows:[
+  {k:'home',t:'الرئيسية',i:'home',v:'home',d:'أرقام المحل النهارده والشهر.'},
+  {k:'g_users',t:'ادارة المستخدمين',i:'users',sub:[
+    {k:'u_list',t:'المستخدمين',d:'مين بيدخل البرنامج وإيه دوره.',n:'الموظفين + حسابات الدخول',fig:'users'},
+    {k:'u_perm',t:'الصلاحيات',d:'المدير بيشوف كل حاجة، المبيعات شغله محدود.',n:'صلاحيات المدير والمبيعات'}]},
+  {k:'g_contacts',t:'جهات الاتصال',i:'users',sub:[
+    {k:'c_sup',t:'الموردين',d:'كل مورد ورصيده في الحسابات.',n:'الحسابات - موردين',fig:'parties'},
+    {k:'c_cus',t:'العملاء',d:'كل عميل ورصيده في الحسابات.',n:'الحسابات - عملاء'},
+    {k:'c_grp',t:'مجموعات العملاء',d:'عملاء، موردين، سلف، شركاء، حسابات النظام.',n:'تصنيفات الحسابات'}]},
+  {k:'g_prod',t:'المنتجات',i:'items',sub:[
+    {k:'p_list',t:'قائمة المنتجات',d:'كل الأصناف والكميات وقيمة المخزون.',n:'المخزون',v:'stock',fig:'items'},
+    {k:'p_add',t:'أضف منتجًا',d:'إضافة صنف جديد بالكمية والسعر.',n:'صنف جديد',v:'items'},
+    {k:'p_imp',t:'استيراد المنتجات',d:'رفع أصناف من ملف CSV.',n:'استيراد CSV'},
+    {k:'p_imp0',t:'استيراد المخزون الافتتاحي',d:'رفع كميات الأصناف من ملف.',n:'استيراد CSV للكميات'},
+    {k:'p_cat',t:'الأصناف',d:'أقسام الأصناف اللي بتتفلتر بيها.',n:'الأقسام'},
+    {k:'p_brand',t:'العلامات التجارية',d:'الصنف بيتصنف بالقسم والموديل.',n:'القسم + الموديل'}]},
+  {k:'g_pur',t:'المشتريات',i:'buy',sub:[
+    {k:'pu_list',t:'قائمة المشتريات',d:'كل فواتير الشراء من الموردين.',n:'المشتريات',fig:'purch'},
+    {k:'pu_add',t:'أضف مشتريات',d:'فاتورة شراء جديدة بالبنود والدفع.',n:'فاتورة شراء',v:'buy'}]},
+  {k:'g_sal',t:'المبيعات',i:'sell',sub:[
+    {k:'s_all',t:'كل المبيعات',d:'كل فواتير البيع اللي اتعملت.',n:'المبيعات',fig:'sales'},
+    {k:'s_add',t:'إضافة بيع',d:'فاتورة بيع جديدة بالبنود والدفع.',n:'فاتورة بيع',v:'sell'}]},
+  {k:'mnt',t:'الصيانة',i:'mnt',v:'mnt',d:'أجهزة الصيانة وحالتها والسعر.',n:'الصيانة',fig:'reps'},
+  {k:'g_exp',t:'المصاريف',i:'money',sub:[
+    {k:'e_list',t:'قائمة المصاريف',d:'كل المصاريف بالفئة والتاريخ.',n:'المصروفات',fig:'exp'},
+    {k:'e_add',t:'إضافة المصاريف',d:'مصروف جديد على صندوق أو على الحساب.',n:'مصروف جديد'},
+    {k:'e_cat',t:'فئات المصاريف',d:'انترنت، ضيافة، زكاة، مرتبات، خدمات المول...',n:'فئات المصاريف'}]},
+  {k:'g_acc',t:'الحسابات',i:'acc',sub:[
+    {k:'a_list',t:'قائمة الحسابات',d:'كل العملاء والموردين والصناديق وأرصدتهم.',n:'الحسابات + الأرصدة (له/عليه)',v:'acc',fig:'boxes'},
+    {k:'a_bs',t:'الميزانية',d:'الأصول والالتزامات وحقوق الملكية من دفاتر البرنامج.',n:'الميزانية العمومية'},
+    {k:'a_tb',t:'ميزان المراجعة',d:'كل حساب بمجموع المدين والدائن والرصيد.',n:'ميزان المراجعة'}]},
+  {k:'g_rep',t:'التقارير',i:'rep',sub:[
+    {k:'r_pl',t:'تقرير الربح/الخسارة',d:'الإيراد ناقص التكلفة لكل صنف وعميل وفاتورة.',n:'تقرير الأرباح',v:'rep'},
+    {k:'r_sp',t:'مشتريات ومبيعات',d:'حركة البيع والشراء في فترة.',n:'المبيعات والمشتريات'},
+    {k:'r_supcus',t:'الموردين والعملاء',d:'كشف حساب لكل عميل ومورد.',n:'الحسابات وكشف الحساب'},
+    {k:'r_cgrp',t:'مجموعات العملاء',d:'الأرصدة مجمعة بالتصنيف.',n:'تصنيفات الحسابات'},
+    {k:'r_stock',t:'المخزون',d:'الكميات والقيمة بالتكلفة وبسعر البيع.',n:'المخزون والتقييم'},
+    {k:'r_top',t:'المنتجات الشائعة',d:'الأصناف الأكتر مبيعًا وإيرادها.',n:'الأكثر مبيعًا'},
+    {k:'r_items',t:'العناصر',d:'قايمة الأصناف بالكمية والسعر.',n:'الأصناف'},
+    {k:'r_pitem',t:'مشتريات المنتجات',d:'حركة الصنف: اشتريته منين وبكام.',n:'حركة الصنف'},
+    {k:'r_sitem',t:'مبيعات المنتجات',d:'حركة الصنف: اتباع لمين وبكام.',n:'حركة الصنف'},
+    {k:'r_pur',t:'المشتريات',d:'تقرير فواتير الشراء.',n:'المشتريات'},
+    {k:'r_sal',t:'المبيعات',d:'تقرير فواتير البيع.',n:'المبيعات'},
+    {k:'r_exp',t:'المصاريف',d:'تقرير المصاريف بالفئة.',n:'المصروفات'},
+    {k:'r_log',t:'سجل النشاطات',d:'آخر 300 عملية بالاسم والوقت.',n:'النشاط',fig:'logs'}]},
+  {k:'orders',t:'الطلبات',i:'doc',d:'طلبات جاية من لينك الموقع.',n:'طلبات الموقع',fig:'orders'},
+  {k:'g_set',t:'إعدادات',i:'gear',sub:[
+    {k:'st_co',t:'إعدادات الشركة',d:'اسم المحل واللوجو متظبطين جوه البرنامج.',n:'اسم المحل واللوجو'},
+    {k:'st_inv',t:'اعدادات الفواتير',d:'شكل مستندات البيع والصيانة.',n:'شكل المستندات'},
+    {k:'st_svc',t:'أنواع الخدمة',d:'Cleaning، Screen، Windows / Software، Free Service...',n:'أنواع خدمة الصيانة'}]}
+ ]},
+ {h:'هنبنيها - قيد التنفيذ', rows:[
+  {k:'g_quote',t:'عروض الأسعار',i:'doc',sub:[
+    {k:'q_add',t:'إضافة اقتباس',d:'عرض سعر للعميل قبل البيع، ويتحول لفاتورة بضغطة.'},
+    {k:'q_list',t:'قائمة بيان الاسعار',d:'كل عروض الأسعار اللي عملتها وحالتها.'}]},
+  {k:'g_ret',t:'المرتجعات (إشعار دائن)',i:'sell',sub:[
+    {k:'ret_s',t:'قائمة مرتجع المبيعات',d:'مرتجع كمستند إشعار دائن بيخصم من العميل والمخزون.'},
+    {k:'ret_p',t:'قائمة مرتجع المشتريات',d:'مرتجع للمورد كمستند بيخصم من رصيده.'}]},
+  {k:'a_cf',t:'التدفق النقدي',i:'money',d:'الكاش الداخل والخارج في فترة، ولكل صندوق.'},
+  {k:'g_tax',t:'تقرير الضرائب ومعدلاتها',i:'rep',sub:[
+    {k:'r_tax',t:'تقرير الضرائب',d:'ضريبة المبيعات والمشتريات في فترة.'},
+    {k:'st_tax',t:'معدلات الضرائب',d:'نسب ضريبة تتظبط مرة وتتطبق على الفواتير.'}]},
+  {k:'g_dmg',t:'المخزون التالف',i:'stock',sub:[
+    {k:'d_list',t:'قائمة المخزون التالف',d:'الأصناف التالفة وقيمتها بالتكلفة.'},
+    {k:'d_add',t:'أضف تالف',d:'تسجيل صنف تالف وخصمه من المخزون.'}]},
+  {k:'g_later',t:'مطلوبات صغيرة - لاحقًا',i:'plus',sub:[
+    {k:'p_price',t:'Update Price',d:'تعديل سعر مجموعة أصناف مرة واحدة.'},
+    {k:'p_pg',t:'مجموعة أسعار البيع',d:'قايمة أسعار جملة وتجزئة.'},
+    {k:'p_war',t:'الضمانات',d:'ضمان على صنف أو على صيانة.'},
+    {k:'pu_po',t:'طلبية الشراء',d:'طلب شراء للمورد قبل ما تستلم.'},
+    {k:'a_paid',t:'الفواتير المحصلة',d:'اللي اتحصل واللي لسه عليه.'},
+    {k:'c_imp',t:'استيراد جهات الاتصال',d:'رفع عملاء وموردين من ملف.'}]}
+ ]},
+ {h:'مش محتاجينها في محلنا', rows:[
+  {k:'mfg',t:'تصنيع',i:'stock',d:'تصنيع خامات لمنتجات.'},
+  {k:'book',t:'حجوزات',i:'doc',d:'حجز مواعيد أو غرف.'},
+  {k:'crm',t:'Crm',i:'users',d:'متابعة عملاء ومبيعات محتملة.'},
+  {k:'hrm',t:'HRM',i:'users',d:'مرتبات وحضور وانصراف.'},
+  {k:'st_br',t:'فروع النشاط',i:'acc',d:'أكتر من فرع للمحل.'},
+  {k:'r_shift',t:'المناوبة',i:'rep',d:'ورديات كاشير وتقفيل درج.'},
+  {k:'p_lbl',t:'طباعة الملصقات',i:'items',d:'ملصقات أسعار وباركود.'},
+  {k:'p_unit',t:'الوحدات',i:'items',d:'وحدات قياس (قطعة/علبة/متر).'},
+  {k:'p_var',t:'التبينات',i:'items',d:'مقاسات وألوان للصنف.'},
+  {k:'s_ship',t:'الشحنات',i:'buy',d:'تتبع شحنات شركات التوصيل.'},
+  {k:'s_disc',t:'خصومات',i:'sell',d:'خصومات بكود أو نسبة.'},
+  {k:'st_bar',t:'إعدادات الباركود',i:'gear',d:'باركود وطباعته.'},
+  {k:'st_prn',t:'طابعات الايصالات',i:'gear',d:'طابعة إيصالات حرارية.'},
+  {k:'s_imp',t:'استيراد المبيعات',i:'sell',d:'رفع مبيعات من ملف.'},
+  {k:'g_draft',t:'المسودات',i:'doc',sub:[
+    {k:'s_draft',t:'إضافة مسودة',d:'فاتورة مبدئية تتعدل قبل التأكيد.'},
+    {k:'s_drafts',t:'قائمة المسودات',d:'كل الفواتير المبدئية.'}]},
+  {k:'g_pos',t:'نقطة البيع',i:'sell',sub:[
+    {k:'s_pos',t:'نقطة بيع',d:'شاشة كاشير سريعة للمحلات الكبيرة.'},
+    {k:'s_poslist',t:'قائمة نقطة البيع',d:'إعداد شاشات الكاشير.'}]},
+  {k:'u_brok',t:'السماسرة',i:'users',d:'سماسرة بعمولة.'},
+  {k:'notif',t:'نماذج الإشعارات',i:'doc',d:'قوالب رسايل تلقائية.'},
+  {k:'base',t:'أساسيات',i:'gear',d:'إعدادات عامة.'}
+ ]}
 ];
-let GOPEN={stk:false};
+const NODES={},GROUPS={};
+TREE.forEach((sec,si)=>{sec.rows.forEach(r=>{
+  r.sec=si;r.kind=r.sub?'g':'n';GROUPS[r.k]=r;NODES[r.k]=r;
+  (r.sub||[]).forEach(s=>{s.sec=si;s.parent=r;NODES[s.k]=s});
+})});
+let GOPEN={};
 function drawer(on){$('#side').classList.toggle('on',on);$('#bd').classList.toggle('on',on)}
-function togg(g){GOPEN[g]=!GOPEN[g];build()}
+function togg(g){const was=GOPEN[g];GOPEN={};if(!was)GOPEN[g]=true;build()}
+function tagFor(sec){return sec===1?'<span class="tag todo">قيد التنفيذ</span>':(sec===2?'<span class="tag no">مش لمحلنا</span>':'')}
 function build(){
   let h='<div class="sh"><div class="logo">D</div><div>DEMO<small>تصميم تجريبي</small></div><button class="xb" onclick="drawer(false)" aria-label="اغلاق">&times;</button></div>';
-  MENU.forEach(m=>{
-    if(m.sub){const act=m.sub.some(s=>s[0]===CUR),op=GOPEN[m.g]||act;
-      h+='<button class="dr'+(op?' open':'')+'" onclick="togg(\''+m.g+'\')">'+ico(m.i)+'<span>'+m.t+'</span>'+CHEV+'</button><div class="sub'+(op?' open':'')+'">'+m.sub.map(s=>'<button class="dr'+(CUR===s[0]?' on':'')+'" onclick="go(\''+s[0]+'\')"><span>'+s[1]+'</span></button>').join('')+'</div>'}
-    else h+='<button class="dr'+(CUR===m.k?' on':'')+'" onclick="go(\''+m.k+'\')">'+ico(m.i)+'<span>'+m.t+'</span></button>';
+  TREE.forEach((sec,si)=>{
+    h+='<div class="ghead'+(si?' top':'')+'">'+esc(sec.h)+'</div>';
+    sec.rows.forEach(m=>{
+      if(m.sub){const act=m.sub.some(s=>s.k===CUR),op=GOPEN[m.k]||act;
+        h+='<button class="dr'+(op?' open':'')+(si===2?' dim':'')+'" onclick="togg(\''+m.k+'\')">'+ico(m.i)+'<span>'+m.t+'</span>'+tagFor(si)+CHEV+'</button>'+
+          '<div class="sub'+(op?' open':'')+'">'+m.sub.map(s=>'<button class="dr'+(CUR===s.k?' on':'')+(si===2?' dim':'')+'" onclick="go(\''+s.k+'\')"><span>'+s.t+'</span></button>').join('')+'</div>'}
+      else h+='<button class="dr'+(CUR===m.k?' on':'')+(si===2?' dim':'')+'" onclick="go(\''+m.k+'\')">'+ico(m.i)+'<span>'+m.t+'</span>'+tagFor(si)+'</button>';
+    });
   });
   $('#side').innerHTML=h;
 }
+const FIGS={
+  items:()=>[['عدد الأصناف',LIVE?D.items.length:SAMPLE.items.length],['قيمة المخزون بالتكلفة',money(LIVE?D.inv.cost:SAMPLE.invCost)],['القطع',LIVE?D.inv.units:SAMPLE.units]],
+  exp:()=>[['مصروفات 12 شهر',money(LIVE?D.exp12:SAMPLE.exp12)],['مصروفات الشهر',money(LIVE?D.exM:2500)]],
+  boxes:()=>[['أجمالي الصناديق',money(LIVE?D.boxes:SAMPLE.boxes)],['عدد الصناديق',LIVE?D.funds.length:4]],
+  sales:()=>[['مبيعات 12 شهر',money(LIVE?D.rev12:SAMPLE.rev12)],['مبيعات النهارده',money(LIVE?D.today:SAMPLE.today)]],
+  purch:()=>[['مشتريات النهارده',money(LIVE?D.purToday:SAMPLE.purToday)]],
+  reps:()=>[['أجهزة في الصيانة',LIVE?(D.reps||[]).filter(r=>['تم التسليم','ملغي','مرفوض'].indexOf(r.status)<0).length:SAMPLE.reps.length]],
+  parties:()=>[['حسابات مسجلة',LIVE?D.parties.length:120]],
+  users:()=>[['مستخدمين',2]],
+  logs:()=>[['آخر العمليات','300']],
+  orders:()=>[['طلبات جديدة',0]]
+};
+function vNode(n){
+  const sec=n.sec||0;
+  if(sec===0){
+    const nm=n.n||n.t;
+    let figs='';
+    if(n.fig&&FIGS[n.fig]){const f=FIGS[n.fig]();figs='<div class="g4" style="margin:12px 0 4px">'+f.map(x=>'<div class="tile"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div>'}
+    return head(n.t,'<span class="badge green">موجود في البرنامج</span>')+
+      '<div class="card"><div class="note" style="margin:0 0 4px">في برنامجنا: <b>'+esc(nm)+'</b></div><div style="font-size:14px;line-height:1.8">'+esc(n.d||'')+'</div>'+figs+
+      '<div class="note">دي صفحة تصميم للشكل بس. الشاشة الكاملة شغالة في البرنامج الأصلي بكل أزرارها.</div></div>';
+  }
+  const kind=sec===1?(n.parent&&n.parent.k==='g_later'?'later':'todo'):'no';
+  const badge=kind==='later'?'<span class="badge blue">لاحقًا</span>':(kind==='todo'?'<span class="badge amber">قيد التنفيذ</span>':'<span class="badge">مش من احتياجات المحل</span>');
+  const big=kind==='later'?'مش في المرحلة الحالية':(kind==='todo'?'قيد التنفيذ':'مش محتاجينها في محلنا');
+  const note=kind==='later'?'هنشوفها بعد ما الخمسة الكبار يخلصوا.':(kind==='todo'?'هتتبني في المرحلة الجاية على نفس شكل باقي الشاشات.':'سوكرات فيها لأنها بتخدم محلات سلاسل وسوبر ماركت، محلنا مش محتاجها.');
+  return head(n.t,badge)+'<div class="card ph"><div class="ic">'+ico(n.parent?n.parent.i:'doc')+'</div><div class="big">'+big+'</div><div class="ln">'+esc(n.d||'')+'</div><div class="note">'+note+'</div></div>';
+}
+const VIEWS={home:vHome,sell:()=>vDoc('sell'),buy:()=>vDoc('buy'),stock:vStock,items:vItems,acc:vAcc,rep:vRep,mnt:vMnt};
+let CUR='home';
+function go(k){
+  const n=NODES[k]||NODES['home'];
+  CUR=n.k;
+  if(location.hash!=='#'+CUR)history.replaceState(null,'','#'+CUR);
+  const v=n.v&&VIEWS[n.v];
+  $('#view').innerHTML=v?VIEWS[n.v]():vNode(n);
+  if(n.v==='items')drawItems();
+  build();drawer(false);window.scrollTo(0,0);
+  document.title='DEMO - تصميم تجريبي - '+n.t;
+}
+
 build();
 (async function(){await loadAll();$('#hi').textContent=LIVE?'مرحبا ADEL,':'مرحبا';$('#sub').textContent=LIVE?'تصميم تجريبي - ارقامك الحقيقية (قراءة فقط)':'تصميم تجريبي - ارقام عينة';go((location.hash||'#home').slice(1))})();
 </script>
