@@ -273,7 +273,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-04-sa';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-04-sb';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -390,7 +390,7 @@ async function pHome(){
     const adm=isAdmin();let drwBal=null;try{const di=await run(sb.rpc('drawer_info'));drwBal=Number(di.balance)}catch(e){}
     const myS=sales.filter(x=>x.user_email===me.email),shownTot=adm?tot:myS.reduce((s,x)=>s+x.total,0),shownCnt=adm?sales.length+oldS.length:myS.length;
     const low=items.filter(i=>i.min_qty>0&&i.qty<=i.min_qty).slice(0,12);
-    main(`${await dashHtml()}${homeTiles()}<div class="grid">${adm?'':`<div class="stat"><span>مبيعاتي اليوم (${shownCnt} فاتورة)</span><b>${money(shownTot)}</b></div>`}${adm?`<div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div>`:`<div class="stat"><span>رصيد صندوق DEMO</span><b>${drwBal===null?'—':money(drwBal)}</b></div>`}<div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
+    main(`${adm?await dashHtml():''}${homeTiles()}<div class="grid">${adm?'':`<div class="stat"><span>مبيعاتي اليوم (${shownCnt} فاتورة)</span><b>${money(shownTot)}</b></div>`}${adm?`<div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div>`:`<div class="stat"><span>رصيد صندوق DEMO</span><b>${drwBal===null?'—':money(drwBal)}</b></div>`}<div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
     ${!adm?'':`<div class="card"><h2>أرصدة الصناديق</h2><div class="grid">${fnd.map(f=>`<div class="stat"><span>${esc(f.name)}</span><b>${money(f.balance)}</b></div>`).join('')}</div></div>`}
     ${isAdmin()?'<div id="trbox">'+trCard()+'</div>':''}
     ${!adm?'':await presenceBox()}
@@ -412,6 +412,7 @@ function dashCmp(cur,prev){
   return 'أقل من الشهر اللي قبله بـ <b>'+dashK(-d)+'</b> جنيه (نقص '+pct+'%)';
 }
 async function dashHtml(){
+  if(!isAdmin())return '';
   const now=new Date(),dTo=ymd(now);
   const fM=new Date(now.getFullYear(),now.getMonth(),1);
   const f12=new Date(now.getFullYear(),now.getMonth()-11,1);
