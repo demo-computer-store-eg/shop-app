@@ -111,6 +111,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .dg.open .dkb{display:block}
 .dk{display:flex;width:100%;justify-content:space-between;border:0;background:#fff;border-bottom:1px solid #eef1f6;padding:10px 10px;font:inherit;font-size:13px;color:#243a5e;cursor:pointer;text-align:right}
 .dk .ar{opacity:.4}
+.dk.dis{color:#93a1b5;cursor:default;background:#fff;border-bottom:1px solid #eef1f6}
 
 .bxsum{display:flex;align-items:center;justify-content:space-between;margin:10px 2px 0;padding-top:9px;border-top:1px solid #e3e9f2;font-size:12.5px;color:#6b7a90}
 .bxsum b{font-size:17px;color:#14213d;direction:ltr}
@@ -296,7 +297,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-d2';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-d3';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -643,24 +644,21 @@ function quoteDocHTML(q){
 /* ---------- side drawer / الأقسام ---------- */
 var DRAWER=[
  {h:'الأقسام',rows:[
-  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'}]},
+  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1}]},
   {t:'المشتريات',sub:[{t:'قائمة المشتريات',p:'purch'},{t:'أضف مشتريات',p:'buy'}]},
-  {t:'المخزون',sub:[{t:'قائمة المنتجات',p:'inv'},{t:'أضف منتجًا',p:'inv'},{t:'الجرد',p:'count'}]},
-  {t:'الأصناف',sub:[{t:'الأصناف',p:'inv'}]},
-  {t:'الحسابات',sub:[{t:'قائمة الحسابات',p:'acc'},{t:'الأرصدة (له/عليه)',p:'bal'},{t:'الموردين',p:'acc'},{t:'العملاء',p:'acc'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
-  {t:'التقارير',sub:[{t:'تقرير الربح والخسارة',p:'pf'},{t:'المخزون والتقييم',p:'inv'},{t:'الموردين والعملاء',p:'acc'},{t:'النشاط',p:'act'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
+  {t:'المخزون',sub:[{t:'قائمة المنتجات',p:'inv'},{t:'أضف منتجًا',p:'inv'},{t:'استيراد المنتجات',b:1},{t:'استيراد المخزون الافتتاحي',b:1},{t:'الجرد',p:'count'}]},
+  {t:'الأصناف',sub:[{t:'الأصناف',p:'inv'},{t:'العلامات التجارية',b:1}]},
+  {t:'الحسابات',sub:[{t:'قائمة الحسابات',p:'acc'},{t:'الأرصدة (له/عليه)',p:'bal'},{t:'الموردين',p:'acc'},{t:'العملاء',p:'acc'},{t:'مجموعات العملاء',b:1},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
+  {t:'التقارير',sub:[{t:'تقرير الربح والخسارة',p:'pf'},{t:'المخزون والتقييم',p:'inv'},{t:'الأكثر مبيعًا',b:1},{t:'حركة الصنف',b:1},{t:'مشتريات ومبيعات',b:1},{t:'الموردين والعملاء',p:'acc'},{t:'النشاط',p:'act'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'}]},
   {t:'المصروفات',sub:[{t:'قائمة المصاريف',p:'exp'},{t:'إضافة مصروف',p:'exp'},{t:'فئات المصاريف',p:'exp'}]},
   {t:'الصيانة',p:'rep'},
   {t:'الطلبات',p:'ord'},
   {t:'تحويل بين الصناديق',f:'trw'},
-  {t:'الإعدادات',sub:[{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'}]},
+  {t:'الإعدادات',sub:[{t:'إعدادات الشركة',b:1},{t:'إعدادات الفواتير',b:1},{t:'أنواع الخدمة',b:1},{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'}]},
   {t:'عروض الأسعار',sub:[{t:'إضافة اقتباس',p:'q_add'},{t:'قائمة بيان الاسعار',p:'q_list'}]}
  ]},
  {h:'هنبنيها - قيد التنفيذ',rows:[
   {t:'المرتجعات (إشعار دائن)',b:1},{t:'التدفق النقدي',b:1},{t:'تقرير الضرائب ومعدلاتها',b:1},{t:'المخزون التالف',b:1},{t:'الباركود و SKU',b:1},{t:'مطلوبات صغيرة - لاحقًا',b:1}
- ]},
- {h:'مش محتاجينها في محلنا',rows:[
-  {t:'تصنيع',x:1},{t:'حجوزات',x:1},{t:'CRM',x:1},{t:'HRM',x:1},{t:'فروع النشاط',x:1},{t:'المناوبة',x:1},{t:'طباعة الملصقات',x:1},{t:'الوحدات',x:1},{t:'التبينات',x:1},{t:'الشحنات',x:1},{t:'خصومات',x:1}
  ]}
 ];
 function drwHTML(){
@@ -668,7 +666,7 @@ function drwHTML(){
     var rows=g.rows.map(function(r,ri){
       var tag=r.b?'<span class="dtg b">قيد التنفيذ</span>':(r.x?'<span class="dtg x">مش محتاجينها</span>':'');
       if(r.sub){
-        var kids=r.sub.map(function(k){return '<button class="dk" onclick="drwGo(\''+k.p+'\')">'+esc(k.t)+'<span class="ar">‹</span></button>'}).join('');
+        var kids=r.sub.map(function(k){if(k.b)return '<div class="dk dis">'+esc(k.t)+'<span class="dtg b">قيد التنفيذ</span></div>';return '<button class="dk" onclick="drwGo(\''+k.p+'\')">'+esc(k.t)+'<span class="ar">‹</span></button>'}).join('');
         return '<div class="dg" id="dg'+gi+'_'+ri+'"><div class="dgh" onclick="this.parentNode.classList.toggle(\'open\')">'+esc(r.t)+'<span class="ch">▾</span></div><div class="dkb">'+kids+'</div></div>';
       }
       if(r.f==='trw')return '<button class="di" onclick="drwTr()">'+esc(r.t)+'</button>';
