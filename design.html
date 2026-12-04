@@ -12,17 +12,23 @@
 html,body{margin:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
 button,input,select{font:inherit}
-.trial{background:#ffb703;color:#3a2a00;text-align:center;font-weight:700;font-size:12.5px;padding:6px 10px;position:sticky;top:0;z-index:50}
-.shell{display:block}
-.side{display:none}
-.mainw{min-width:0}
+.trial{background:#ffb703;color:#3a2a00;text-align:center;font-weight:700;font-size:12.5px;padding:6px 10px}
+.shell{display:flex;align-items:flex-start;min-height:calc(100vh - 30px)}
+.side{display:flex;flex-direction:column;align-items:stretch;width:64px;flex:none;background:linear-gradient(180deg,var(--navy),#0e2350);color:#cdd9f2;padding:10px 5px;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:20}
+.side .brand{justify-content:center;margin:2px 0 10px;color:#fff;font-weight:700}
+.side .brand .bt{display:none}
+.side button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:#cdd9f2;padding:9px 1px 8px;border-radius:11px;cursor:pointer;font-size:10px;margin-bottom:3px;line-height:1.2}
+.side button svg{width:22px;height:22px}
+.side button .l1{display:none}
+.side button.on{background:var(--blue);color:#fff}
+.mainw{min-width:0;flex:1}
 .top{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .top h1{margin:0;font-size:17px}
 .top small{opacity:.75;font-size:11.5px;display:block;margin-top:2px}
 .top a{color:#cfe0ff;font-size:12px;text-decoration:none;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 9px;white-space:nowrap}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .brand{display:flex;gap:10px;align-items:center}
-.qn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px;background:var(--navy);border-top:1px solid rgba(255,255,255,.08)}
+.qn{display:none}
 .qn button{background:rgba(255,255,255,.08);border:0;color:#cdd9f2;border-radius:10px;padding:7px 2px 6px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;line-height:1.2;min-height:48px;justify-content:center}
 .qn button svg{width:19px;height:19px}
 .qn button.on{background:var(--blue);color:#fff}
@@ -87,22 +93,29 @@ input,select{width:100%;border:1px solid #cfd8e6;border-radius:10px;padding:9px 
 .toast{position:fixed;bottom:16px;right:50%;transform:translateX(50%);background:#0b1b3a;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:99;font-size:13px;max-width:90vw;text-align:center}
 .bannerinfo{background:#eaf2ff;border:1px solid #c6dafd;color:#1b3a7a;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.6}
 @media(min-width:900px){
- .shell{display:flex;min-height:calc(100vh - 30px)}
- .side{display:flex;flex-direction:column;width:215px;flex:none;background:linear-gradient(180deg,var(--navy),#0e2350);color:#cdd9f2;padding:14px 10px;position:sticky;top:30px;height:calc(100vh - 30px)}
- .side .brand{color:#fff;margin:2px 4px 16px;font-weight:700}
- .side button{display:flex;align-items:center;gap:10px;background:none;border:0;color:#cdd9f2;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;margin-bottom:2px;text-align:right}
+ .side{width:215px;padding:14px 10px}
+ .side .brand{justify-content:flex-start;margin:2px 4px 16px;gap:10px}
+ .side .brand .bt{display:block}
+ .side button{flex-direction:row;gap:10px;padding:10px 12px;font-size:14px;margin-bottom:2px;text-align:right}
  .side button svg{width:19px;height:19px}
- .side button.on{background:var(--blue);color:#fff}
+ .side button .l1{display:inline}.side button .l2{display:none}
  .side button:hover{background:rgba(255,255,255,.1)}
- .mainw{flex:1}
- .qn{display:none}
  .top{padding:14px 20px}
  main{padding:18px 22px}
- .qa{grid-template-columns:repeat(6,1fr);max-width:640px}
+ .qa{max-width:640px}
  .g4{grid-template-columns:repeat(4,1fr)}
  .cols{grid-template-columns:1fr 1fr}
  .funds{grid-template-columns:repeat(4,1fr)}
  .rep{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:699px){
+ main{padding:10px 8px}
+ .kpis{grid-template-columns:1fr 1fr}.kpi:last-child{grid-column:1/-1}
+ .qa{grid-template-columns:repeat(3,1fr)}
+ .top{padding:10px}.top h1{font-size:14px}.top small{font-size:10.5px}.top a{font-size:11px;padding:4px 7px}.top .logo{display:none}
+ .chart{height:130px}
+ .funds{grid-template-columns:1fr 1fr}
+ .rep{grid-template-columns:1fr}
 }
 @media(max-width:380px){.kpi i{display:none}}
 </style>
@@ -113,7 +126,6 @@ input,select{width:100%;border:1px solid #cfd8e6;border-radius:10px;padding:9px 
  <aside class="side" id="side"></aside>
  <div class="mainw">
   <header class="top"><div class="brand"><div class="logo">D</div><div><h1>DEMO Computer Store</h1><small id="sub">تصميم تجريبي</small></div></div><a href="./index.html">رجوع للبرنامج</a></header>
-  <nav class="qn" id="qn"></nav>
   <main id="view"><p class="mut">بيتم التحميل...</p></main>
  </div>
 </div>
@@ -328,8 +340,7 @@ function go(k){
   document.title='DEMO - تصميم تجريبي - '+(NAVQ[k]||'');
 }
 function build(){
-  $('#qn').innerHTML=NAV.map(n=>'<button data-k="'+n[0]+'" onclick="go(\''+n[0]+'\')">'+ico(n[2])+(NAVQ[n[0]])+'</button>').join('');
-  $('#side').innerHTML='<div class="brand"><div class="logo">D</div><div>DEMO<br><small style="opacity:.7;font-weight:400">تصميم تجريبي</small></div></div>'+NAV.map(n=>'<button data-k="'+n[0]+'" onclick="go(\''+n[0]+'\')">'+ico(n[2])+n[1]+'</button>').join('');
+  $('#side').innerHTML='<div class="brand"><div class="logo">D</div><div class="bt">DEMO<br><small style="opacity:.7;font-weight:400">تصميم تجريبي</small></div></div>'+NAV.map(n=>'<button data-k="'+n[0]+'" onclick="go(\''+n[0]+'\')">'+ico(n[2])+'<span class="l1">'+n[1]+'</span><span class="l2">'+NAVQ[n[0]]+'</span></button>').join('');
 }
 build();
 (async function(){await loadAll();$('#sub').textContent=LIVE?'تصميم تجريبي - ارقامك الحقيقية (قراءة فقط)':'تصميم تجريبي - ارقام عينة';go((location.hash||'#home').slice(1))})();
