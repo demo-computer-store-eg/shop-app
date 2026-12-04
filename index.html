@@ -94,6 +94,24 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .hq4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .hq4 button{border:0;background:#fff;border-radius:13px;padding:15px 3px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);color:var(--tx);line-height:1.3}
 .hq4 button:active{background:#e7ecf4}
+.drw{position:fixed;inset:0;z-index:9500;display:none}
+.drw.open{display:block}
+.drwb{position:absolute;inset:0;background:rgba(11,27,58,.55)}
+.drwp{position:absolute;top:0;bottom:0;right:0;width:min(86vw,340px);background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.drwh{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px;border-bottom:1px solid #e3e9f2;font-size:16px}
+.drwc{overflow:auto;padding:8px 10px 26px}
+.dsh2{font-size:12.5px;font-weight:700;color:#6b7a90;margin:12px 4px 6px}
+.di{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:#f6f8fc;border-radius:10px;padding:11px 12px;margin:5px 0;font:inherit;font-size:13.5px;color:#14213d;text-align:right;cursor:pointer}
+.di.dis{background:#fff;color:#93a1b5;cursor:default}
+.dtg{font-size:10.5px;border-radius:9px;padding:2px 7px;background:#eef2f9;color:#5b6b83}
+.dtg.b{background:#fff3d6;color:#8a6100}
+.dtg.x{background:#f1f3f7;color:#8a97a8}
+.dgh{display:flex;justify-content:space-between;align-items:center;background:#f6f8fc;border-radius:10px;padding:11px 12px;margin:5px 0;font-size:13.5px;cursor:pointer;color:#14213d}
+.dkb{display:none;padding:0 6px 4px}
+.dg.open .dkb{display:block}
+.dk{display:flex;width:100%;justify-content:space-between;border:0;background:#fff;border-bottom:1px solid #eef1f6;padding:10px 10px;font:inherit;font-size:13px;color:#243a5e;cursor:pointer;text-align:right}
+.dk .ar{opacity:.4}
+
 .bxsum{display:flex;align-items:center;justify-content:space-between;margin:10px 2px 0;padding-top:9px;border-top:1px solid #e3e9f2;font-size:12.5px;color:#6b7a90}
 .bxsum b{font-size:17px;color:#14213d;direction:ltr}
 .dsh-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
@@ -278,7 +296,7 @@ async function boot(){
   shell();go(isAdmin()?'home':'sell');
   timers.push(setInterval(()=>sb.rpc('ping',{p_page:PAGES[page]?.t||page}),30000));
 }
-const APP_VER='2026-12-05-q1';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
+const APP_VER='2026-12-05-d1';const BASE=(function(){var p=location.pathname;if(p.slice(-11)==='/index.html'){p=p.slice(0,-11)}while(p.length>1&&p.slice(-1)==='/'){p=p.slice(0,-1)}return p})();const SHOW_REP_IN_SALES=false;/* true = show delivered repairs as virtual rows in the sales list */
 async function forceUpdate(){
   try{sessionStorage.removeItem('upd')}catch(e){}
   var u=BASE+'/index.html?v='+Date.now();
@@ -321,7 +339,7 @@ const PAGES={
   drw:{t:'رصيد DEMO',f:()=>pDrw()}
 };
 function shell(){
-  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><small id="verchip" dir="ltr" onclick="showVer()" style="font-size:12px;font-weight:bold;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:4px 7px;opacity:1;white-space:nowrap;cursor:pointer" title="النسخة الحالية">${APP_VER}</small><button class="btn g s" onclick="logout()">خروج</button></header>
+  $('#app').innerHTML=`<header><img src="${LOGO}" alt="DEMO" style="width:44px;height:44px;border-radius:50%;background:#000"><h1>DEMO</h1><small>إدارة المحل</small><button class="btn g s" id="mshomebtn" onclick="go('home')" title="الصفحة الرئيسية">⌂ الرئيسية</button><button class="btn g s" onclick="drwOpen()" title="الأقسام" aria-label="الأقسام" style="font-size:17px;line-height:1">☰</button><span class="sp"></span><small>${esc(me.name||me.email)} ${isAdmin()?'(مدير)':''}</small><button class="btn g s" onclick="forceUpdate()" title="تحديث التطبيق">تحديث</button><small id="verchip" dir="ltr" onclick="showVer()" style="font-size:12px;font-weight:bold;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:4px 7px;opacity:1;white-space:nowrap;cursor:pointer" title="النسخة الحالية">${APP_VER}</small><button class="btn g s" onclick="logout()">خروج</button></header>
   <nav>${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</nav><div id="stk"><div class="sr">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div><button class="sm" onclick="document.getElementById('stk').classList.toggle('open')" aria-label="كل الأقسام">☰</button><div class="sp2">${Object.entries(PAGES).filter(([k,v])=>!v.h&&(!v.a||isAdmin())).map(([k,v])=>`<button data-p="${k}" onclick="go('${k}')">${v.t}</button>`).join('')}</div></div><main id="main"></main>`;
   if(!window._stkL){window._stkL=1;window.addEventListener('scroll',()=>{const k=document.getElementById('stk');if(!k)return;const sh=window.scrollY>110;k.classList.toggle('show',sh);if(!sh)k.classList.remove('open')},{passive:true})}
 }
@@ -398,12 +416,8 @@ async function pHome(){
     const adm=isAdmin();let drwBal=null;try{const di=await run(sb.rpc('drawer_info'));drwBal=Number(di.balance)}catch(e){}
     const myS=sales.filter(x=>x.user_email===me.email),shownTot=adm?tot:myS.reduce((s,x)=>s+x.total,0),shownCnt=adm?sales.length+oldS.length:myS.length;
     const low=items.filter(i=>i.min_qty>0&&i.qty<=i.min_qty).slice(0,12);
-    main(`${adm?`<div class="hq4"><button onclick="go('sell')">فاتورة بيع</button><button onclick="go('buy')">فاتورة شراء</button><button onclick="go('exp')">مصروف</button><button onclick="go('rep')">صيانة</button></div>`:''}${!adm?'':`<div class="card"><h2>أرصدة الصناديق</h2><div class="grid">${fnd.map(f=>`<div class="stat"><span>${esc(f.name)}</span><b>${money(f.balance)}</b></div>`).join('')}</div><p class="bxsum"><span>اجمالي الصناديق</span><b>${money(fnd.reduce((s,f)=>s+Number(f.balance||0),0))}</b></p></div>`}${adm?await dashHtml():''}${homeTiles()}<div class="grid">${adm?'':`<div class="stat"><span>مبيعاتي اليوم (${shownCnt} فاتورة)</span><b>${money(shownTot)}</b></div>`}${adm?`<div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div>`:`<div class="stat"><span>رصيد صندوق DEMO</span><b>${drwBal===null?'—':money(drwBal)}</b></div>`}<div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
-    ${isAdmin()?'<div id="trbox">'+trCard()+'</div>':''}
-    ${!adm?'':await presenceBox()}
-    ${adm?'':`<div class="card"><h2>أصناف قاربت على النفاد</h2>${low.length?low.map(i=>`<span class="tag red" style="margin:2px">${esc(i.name)}: ${i.qty}</span>`).join(' '):'<span class="muted">لا يوجد</span>'}</div>`}
-    ${!adm?'':await actBox(15)}`);
-    if(isAdmin())trInit(()=>go('home'));
+    main(`${adm?`<div class="hq4"><button onclick="go('sell')">فاتورة بيع</button><button onclick="go('buy')">فاتورة شراء</button><button onclick="go('exp')">مصروف</button><button onclick="go('rep')">صيانة</button></div>`:''}${!adm?'':`<div class="card"><h2>أرصدة الصناديق</h2><div class="grid">${fnd.map(f=>`<div class="stat"><span>${esc(f.name)}</span><b>${money(f.balance)}</b></div>`).join('')}</div><p class="bxsum"><span>اجمالي الصناديق</span><b>${money(fnd.reduce((s,f)=>s+Number(f.balance||0),0))}</b></p></div>`}${adm?await dashHtml():''}<div class="grid">${adm?'':`<div class="stat"><span>مبيعاتي اليوم (${shownCnt} فاتورة)</span><b>${money(shownTot)}</b></div>`}${adm?`<div class="stat"><span>ربح اليوم</span><b>${money(tot-cost+oldR.reduce((s,x)=>s+Number(x.credit)-Number(x.debit),0))}</b></div>`:`<div class="stat"><span>رصيد صندوق DEMO</span><b>${drwBal===null?'—':money(drwBal)}</b></div>`}<div class="stat"><span>مصروفات اليوم</span><b>${money(ex)}</b></div><div class="stat"><span>أجهزة في الصيانة</span><b>${reps.length}</b></div></div>
+`);
   };
   await draw();autoRefresh(draw,20000);
 }
@@ -625,6 +639,45 @@ function quoteDocHTML(q){
    +'<div class="foot"><div><div class="th">بيان سعر - ليس فاتورة بيع</div><div class="th" style="direction:rtl">الأسعار سارية لغاية '+esc(untilTxt)+'</div></div><div class="sig">Seller Signature<span class="line"></span></div></div>'
    +'</div>';
 }
+
+/* ---------- side drawer / الأقسام ---------- */
+var DRAWER=[
+ {h:'الأقسام',rows:[
+  {t:'فاتورة بيع',p:'sell'},{t:'فاتورة شراء',p:'buy'},{t:'فواتير البيع',p:'sales'},{t:'فواتير الشراء',p:'purch'},
+  {t:'عروض الأسعار',sub:[{t:'إضافة اقتباس',p:'q_add'},{t:'قائمة بيان الاسعار',p:'q_list'}]},
+  {t:'المخزون',p:'inv'},{t:'الجرد',p:'count'},{t:'الصيانة',p:'rep'},{t:'طلبات الموقع',p:'ord'},
+  {t:'المصروفات',p:'exp'},{t:'تحويل بين الصناديق',f:'trw'},
+  {t:'الحسابات',sub:[{t:'الحسابات',p:'acc'},{t:'الأرصدة (له/عليه)',p:'bal'},{t:'ميزان المراجعة',p:'tb'},{t:'الميزانية العمومية',p:'bs'},{t:'رصيد DEMO',p:'drw'}]},
+  {t:'التقارير',sub:[{t:'تقرير الأرباح',p:'pf'},{t:'النشاط',p:'act'},{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'}]}
+ ]},
+ {h:'هنبنيها - قيد التنفيذ',rows:[
+  {t:'المرتجعات (إشعار دائن)',b:1},{t:'التدفق النقدي',b:1},{t:'تقرير الضرائب ومعدلاتها',b:1},{t:'المخزون التالف',b:1},{t:'الباركود و SKU',b:1},{t:'مطلوبات صغيرة - لاحقًا',b:1}
+ ]},
+ {h:'مش محتاجينها في محلنا',rows:[
+  {t:'تصنيع',x:1},{t:'حجوزات',x:1},{t:'CRM',x:1},{t:'HRM',x:1},{t:'فروع النشاط',x:1},{t:'المناوبة',x:1},{t:'طباعة الملصقات',x:1},{t:'الوحدات',x:1},{t:'التبينات',x:1},{t:'الشحنات',x:1},{t:'خصومات',x:1}
+ ]}
+];
+function drwHTML(){
+  return DRAWER.map(function(g,gi){
+    var rows=g.rows.map(function(r,ri){
+      var tag=r.b?'<span class="dtg b">قيد التنفيذ</span>':(r.x?'<span class="dtg x">مش محتاجينها</span>':'');
+      if(r.sub){
+        var kids=r.sub.map(function(k){return '<button class="dk" onclick="drwGo(\''+k.p+'\')">'+esc(k.t)+'<span class="ar">‹</span></button>'}).join('');
+        return '<div class="dg" id="dg'+gi+'_'+ri+'"><div class="dgh" onclick="this.parentNode.classList.toggle(\'open\')">'+esc(r.t)+'<span class="ch">▾</span></div><div class="dkb">'+kids+'</div></div>';
+      }
+      if(r.f==='trw')return '<button class="di" onclick="drwTr()">'+esc(r.t)+'</button>';
+      if(r.p)return '<button class="di" onclick="drwGo(\''+r.p+'\')">'+esc(r.t)+'</button>';
+      return '<div class="di dis">'+esc(r.t)+' '+tag+'</div>';
+    }).join('');
+    return '<div class="dsec"><div class="dsh2">'+esc(g.h)+'</div>'+rows+'</div>';
+  }).join('');
+}
+function drwOpen(){var d=document.getElementById('drw');
+  if(!d){d=document.createElement('div');d.id='drw';d.className='drw';d.innerHTML='<div class="drwb" onclick="drwClose()"></div><div class="drwp"><div class="drwh"><b>الأقسام</b><button class="btn g s" onclick="drwClose()">✕</button></div><div class="drwc" id="drwc"></div></div>';document.body.appendChild(d)}
+  document.getElementById('drwc').innerHTML=drwHTML();d.classList.add('open');document.body.style.overflow='hidden'}
+function drwClose(){var d=document.getElementById('drw');if(d)d.classList.remove('open');document.body.style.overflow=''}
+function drwGo(p){drwClose();go(p)}
+function drwTr(){drwClose();modal('<h3 style="margin-top:0">تحويل بين الصناديق</h3><div id="trbox">'+trCard()+'</div>');trInit(function(){closeModal()})}
 
 /* ---------- inventory ---------- */
 const CATS=['لابتوب','كمبيوتر / PC','شاشة','هارد / SSD','رامات','كارت شاشة','ماوس / كيبورد','كابلات / محولات','شواحن','حقائب','طابعات','قطع غيار','إكسسوارات','أخرى'];
