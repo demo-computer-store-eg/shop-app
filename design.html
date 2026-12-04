@@ -112,6 +112,8 @@ input,select{width:100%;border:1px solid #cfd8e6;border-radius:10px;padding:9px 
 .pl{text-align:right;margin:12px auto 0;padding:0;list-style:none;max-width:430px}
 .pl li{position:relative;padding:8px 22px 8px 0;font-size:13px;color:#3c4a63;line-height:1.65;border-top:1px solid #eef1f7}
 .pl li:before{content:'';position:absolute;right:4px;top:15px;width:7px;height:7px;border-radius:50%;background:#0b3fb3}
+.qa.qa4{grid-template-columns:repeat(4,1fr);max-width:100%;gap:7px}
+.qa.qa4 button{font-size:11.5px;padding:11px 1px}
 </style>
 </head>
 <body>
@@ -248,9 +250,9 @@ function vHome(){
   const last=L?D.last.map(x=>[x.id,x.customer||'نقدا',x.total,fd(x.created_at)]):SAMPLE.last;
   const low=L?D.items.filter(i=>i.qty>0&&i.min_qty>0&&i.qty<=i.min_qty):[];
   const funds=L?D.funds.map(f=>[f.name,f.balance]):SAMPLE.funds;
-  return head('الرئيسية')+
+  const QA='<div class="qa qa4"><button onclick="go(\'sell\')">'+ico('sell')+'فاتورة بيع</button><button onclick="go(\'buy\')">'+ico('buy')+'فاتورة شراء</button><button onclick="NOSAVE()">'+ico('money')+'مصروف</button><button onclick="go(\'mnt\')">'+ico('mnt')+'صيانة</button></div>';return head('الرئيسية')+QA+
   '<div class="kpis"><div class="kpi g"><span>اجمالي المبيعات</span><b>'+money(rev12)+'</b><i>آخر 12 شهر</i></div><div class="kpi n"><span>صافي الربح</span><b>'+money(pr-ex)+'</b><i>ربح '+money(pr)+' - مصروفات '+money(ex)+'</i></div><div class="kpi b"><span>اجمالي الصناديق</span><b>'+money(boxes)+'</b><i>الآن</i></div></div>'+
-  '<div class="qa"><button onclick="go(\'sell\')">'+ico('sell')+'فاتورة بيع</button><button onclick="go(\'buy\')">'+ico('buy')+'فاتورة شراء</button><button onclick="go(\'mnt\')">'+ico('mnt')+'صيانة</button><button onclick="go(\'acc\')">'+ico('users')+'عميل / مورد</button><button onclick="NOSAVE()">'+ico('money')+'مصروف</button><button onclick="go(\'rep\')">'+ico('rep')+'تقارير</button></div>'+
+  ''+
   '<div class="g4"><div class="tile"><span>قيمة المخزون بالتكلفة</span><b>'+money(inv)+'</b><i>'+money(units)+' قطعة</i></div><div class="tile"><span>مبيعات اليوم</span><b>'+money(today)+'</b></div><div class="tile"><span>مشتريات اليوم</span><b>'+money(pt)+'</b></div><div class="tile"><span>أرباح الشهر</span><b style="color:'+(mn>=0?'var(--green)':'var(--red)')+'">'+money(mn)+'</b><i>بعد المصروفات</i></div></div>'+
   '<div class="card"><h2>المبيعات شهر بشهر (آخر 12 شهر)</h2><div class="chart">'+bars+'</div><p class="trend"><b>'+MF[cur.m]+'</b> (لسه ناقص): '+money(cur.rev)+' - '+cmp(cur.rev,pv.rev)+'<br><span class="mut">آخر شهر كامل '+MF[pv.m]+': '+money(pv.rev)+' - '+cmp(pv.rev,pv2.rev)+'</span></p></div>'+
   '<div class="cols"><div class="card"><h2>الاكثر مبيعا</h2><div class="tw"><table><tr><th>الصنف</th><th>القطع</th><th>الإيراد</th></tr>'+tops.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="num">'+money(x[1])+'</td><td class="num">'+money(x[2])+'</td></tr>').join('')+'</table></div></div>'+
