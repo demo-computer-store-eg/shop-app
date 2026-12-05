@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m103';
+const APP_VER='v2-2026-12-05-m104';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2338,7 +2338,7 @@ function quoteDocHTML(q){
   var vd=Number(q.valid_days||7);
   var until=new Date(new Date(base).getTime()+vd*86400000);
   var untilTxt=fd(until);
-  var rows=lines.map(function(l,i){return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td>'+(hasV?'<td class="c num">'+(cc.per[i].rate>0?money2(cc.per[i].vat)+' <span style="font-size:9px;color:#6b7788">('+cc.per[i].rate+'%)</span>':'-')+'</td>':'')+'<td class="c num">'+money2((+l.qty||0)*(+l.price||0))+'</td></tr>'}).join('');
+  var rows=lines.map(function(l,i){return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td><td class="c num">'+money2((+l.qty||0)*(+l.price||0))+'</td>'+(hasV?'<td class="c num">'+(cc.per[i].rate>0?money2(cc.per[i].vat)+' <span style="font-size:9px;color:#6b7788">('+cc.per[i].rate+'%)</span>':'-')+'</td>':'')+'</tr>'}).join('');
   return '<style>'+SALE_CSS+'</style><div class="page en sale">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Quotation</div><div class="n">#'+esc(q.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
@@ -2349,7 +2349,7 @@ function quoteDocHTML(q){
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(q.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(q.phone?esc(q.phone):'-')+'</span></div></div>'
    +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
-   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th>'+(hasV?'<th class="c" style="width:28mm">VAT</th>':'')+'<th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th>'+(hasV?'<th class="c" style="width:28mm">VAT</th>':'')</tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
    +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(q.note||'No notes')+'</span><span></span></div><div class="row"><span>Valid until</span><span>'+esc(untilTxt)+' ('+vd+' days)</span></div></div></div>'
    +'<div class="totals">'
