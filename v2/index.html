@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m60';
+const APP_VER='v2-2026-12-05-m61';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1237,7 +1237,7 @@ async function stmtView(k,id,pid){
   }catch(e){return}
   const m=$('#modal'); const box=m.querySelector('.box');
   if(box&&pid!=null){const p=document.createElement('p');p.className='row';
-    p.innerHTML=`<button class="btn g" onclick="stmt(${pid})">رجوع لكشف الحساب</button><button class="btn g" onclick="closeModal()">إغلاق</button>`;
+    p.innerHTML=`<button class="btn g" onclick="stmt(${pid})">رجوع لكشف الحساب</button>`;
     box.appendChild(p);}
 }
 async function stmt(id,off=0,append=false){
