@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m92';
+const APP_VER='v2-2026-12-05-m93';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2363,7 +2363,7 @@ function quoteDocHTML(q){
 /* ---------- side drawer / الأقسام ---------- */
 var DRAWER=[
  {h:'الأقسام',rows:[
-   {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1},{t:'قائمة مرتجع المبيعات',p:'ret_s'}]},
+  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1},{t:'قائمة مرتجع المبيعات',p:'ret_s'}]},
   {t:'المشتريات',sub:[{t:'قائمة المشتريات',p:'purch'},{t:'أضف مشتريات',p:'buy'},{t:'قائمة مرتجع المشتريات',p:'ret_p'}]},
   {t:'المخزون',sub:[{t:'قائمة المنتجات',p:'inv'},{t:'أضف منتجًا',p:'inv'},{t:'استيراد المنتجات',b:1},{t:'استيراد المخزون الافتتاحي',b:1},{t:'الجرد',p:'count'},{t:'المخزون التالف',b:1}]},
   {t:'الأصناف',sub:[{t:'الأصناف',p:'inv'},{t:'العلامات التجارية',b:1}]},
@@ -2611,7 +2611,7 @@ function loadH2C(){
     _h2c.then(res,rej);
   });
 }
-async function docShot(){
+async function docCanvas(){
   var root=document.querySelector('#docov .dc .page')||document.querySelector('#docov .dc');
   if(!root)throw new Error('no doc');
   var h2c=await loadH2C();
@@ -2624,7 +2624,49 @@ async function docShot(){
   try{
     cv=await h2c(root,{scale:scale,backgroundColor:'#ffffff',useCORS:true,logging:false,width:w,height:h,windowWidth:document.documentElement.clientWidth,scrollX:0,scrollY:0});
   }finally{root.style.zoom=z}
+  return cv;
+}
+async function docShot(){
+  var cv=await docCanvas();
   return await new Promise(function(r){cv.toBlob(r,'image/png')});
+}
+function b64Bytes(b64){
+  var bin=atob(b64),n=bin.length,u=new Uint8Array(n);
+  for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);
+  return u;
+}
+function pdfFromJpeg(jpg,w,h,pw,ph){
+  var enc=new TextEncoder(),parts=[],off=0,o=[];
+  function push(x){var bb=(typeof x==='string')?enc.encode(x):x;parts.push(bb);off+=bb.length}
+  push('%PDF-1.4\n');
+  o[1]=off;push('1 0 obj\n<</Type /Catalog /Pages 2 0 R>>\nendobj\n');
+  o[2]=off;push('2 0 obj\n<</Type /Pages /Kids [3 0 R] /Count 1>>\nendobj\n');
+  o[3]=off;push('3 0 obj\n<</Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources <</XObject <</Im0 5 0 R>>>> /Contents 4 0 R>>\nendobj\n');
+  var content='q\n'+pw+' 0 0 '+ph+' 0 0 cm\n/Im0 Do\nQ\n';
+  o[4]=off;push('4 0 obj\n<</Length '+content.length+'>>\nstream\n'+content+'endstream\nendobj\n');
+  o[5]=off;push('5 0 obj\n<</Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+'>>\nstream\n');
+  push(jpg);push('\nendstream\nendobj\n');
+  var xref=off,x='xref\n0 6\n0000000000 65535 f \n';
+  for(var i=1;i<=5;i++)x+=('0000000000'+o[i]).slice(-10)+' 00000 n \n';
+  push(x);
+  push('trailer\n<</Size 6 /Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function docPdfBlob(){
+  var cv=await docCanvas();
+  var jpg=b64Bytes(cv.toDataURL('image/jpeg',0.92).split(',')[1]);
+  var a5=docPaper()==='A5';
+  return pdfFromJpeg(jpg,cv.width,cv.height,a5?419.53:595.28,a5?595.28:841.89);
+}
+async function pdfDoc(){
+  var blob;
+  try{blob=await docPdfBlob()}catch(e){return toast('\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0640PDF',1)}
+  var f=new File([blob],'document-'+Date.now()+'.pdf',{type:'application/pdf'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'PDF'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  var u=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();
+  setTimeout(function(){a.remove();try{URL.revokeObjectURL(u)}catch(e){}},8000);
+  toast('PDF: '+f.name+' ('+(Math.round(blob.size/1024))+' KB)');
 }
 async function shareDoc(){
   let blob;try{blob=await docShot()}catch(e1){try{blob=window._saleShare?await window._saleShare():await docToPng()}catch(e){return toast('\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0635\u0648\u0631\u0629',1)}}
@@ -2644,7 +2686,7 @@ function showDoc(html){
   let css='';d.querySelectorAll('style').forEach(e=>{css+=e.textContent;e.remove()});
   css=css.replace(/@media print\{[^}]*\}\}?/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>'#docov .dc '+(x.trim()==='body'?'':x.trim())).join(',')+'{');
   const o=document.createElement('div');o.id='docov';
-  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px;width:auto;display:inline-block;vertical-align:middle"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
+  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button><button onclick="pdfDoc()" class="dbp">PDF</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px;width:auto;display:inline-block;vertical-align:middle"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
   document.body.appendChild(o);document.body.classList.add('hasdoc');o.scrollTop=0;try{const sel=document.getElementById('dpaper');if(sel)sel.value=docPaper();applyPaper()}catch(e){}if(!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))setTimeout(()=>window.print(),500);
 }
 /* ---------- print / sale document (A4, colour) ---------- */
