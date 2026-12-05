@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m99';
+const APP_VER='v2-2026-12-05-m100';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3166,19 +3166,22 @@ async function posExpAdd(){
 async function posShift(){
   const today=ymd(new Date());
   modal(`<h2>تفاصيل الوردية</h2><p class="muted">الوردية الحالية: النهاردة ${fd(today)} — من أول اليوم لحد دلوقتي.</p><p class="muted" id="shload">بيتم التحميل...</p><div id="shbody"></div>`);
-  let S=[],E=[],D=null,errS='',errD='';
+  let S=[],E=[],P=[],D=null,errS='',errD='';
   try{S=(await run(sb.from('sales').select('id,created_at,total,paid,method,user_email').gte('created_at',today+'T00:00:00').lte('created_at',today+'T23:59:59').order('created_at',{ascending:false}).limit(1000)))||[]}catch(e){errS=String((e&&(e.message||e.details))||e)}
   try{E=(await run(sb.from('expenses').select('id,day,amount,category,note,user_email').eq('day',today).order('id',{ascending:false}).limit(1000)))||[]}catch(e){}
+  const ids=S.map(x=>x.id).filter(x=>x!=null);
+  if(ids.length){try{P=(await run(sb.from('sale_pays').select('sale_id,fund_name,amount').in('sale_id',ids)))||[]}catch(e){}}
   try{D=await run(sb.rpc('drawer_info'))}catch(e){errD=String((e&&(e.message||e.details))||e)}
   const load=$('#shload');if(load)load.remove();
   const box=$('#shbody');if(!box)return;
   const n=S.length;
   const total=S.reduce((a,x)=>a+Number(x.total||0),0);
   const paid=S.reduce((a,x)=>a+Number(x.paid||0),0);
-  const cash=S.filter(x=>/نقد|كاش|cash/i.test(String(x.method||''))).reduce((a,x)=>a+Number(x.total||0),0);
-  const other=total-cash;
+  const due=Math.round((total-paid)*100)/100;
   const exp=E.reduce((a,x)=>a+Number(x.amount||0),0);
-  const nExp=E.length;
+  const byFund={};
+  P.forEach(x=>{const k=x.fund_name||'—';byFund[k]=(byFund[k]||0)+Number(x.amount||0)});
+  const funds=Object.keys(byFund).sort((a,b)=>byFund[b]-byFund[a]);
   let dRows=[],bal=null,din=0,dout=0,dOpen=null;
   if(D){
     bal=Number(D.balance||0);
@@ -3191,13 +3194,17 @@ async function posShift(){
   box.innerHTML=`<div class="grid">
     <div class="stat"><span>عدد الفواتير</span><b class="ltr">${n}</b></div>
     <div class="stat"><span>إجمالي المبيعات</span><b class="ltr">${money(total)}</b></div>
-    <div class="stat"><span>مدفوع من الفواتير</span><b class="ltr">${money(paid)}</b></div>
-    <div class="stat"><span>مبيعات نقدية</span><b class="ltr">${money(cash)}</b></div>
-    <div class="stat"><span>مصاريف (${nExp})</span><b class="ltr">${money(exp)}</b></div>
+    <div class="stat"><span>المحصّل من الفواتير</span><b class="ltr">${money(paid)}</b></div>
+    <div class="stat"><span>آجل (غير محصّل)</span><b class="ltr">${money(due)}</b></div>
+    <div class="stat"><span>مصاريف (${E.length})</span><b class="ltr">${money(exp)}</b></div>
     <div class="stat"><span>الصافي (مبيعات - مصاريف)</span><b class="ltr">${money(total-exp)}</b></div>
   </div>
   ${errS?`<p class="muted">تعذر قراءة الفواتير: ${esc(errS)}</p>`:''}
-  <h3>حركة الدرج النهاردة</h3>
+  <h3>التحصيل حسب الصندوق</h3>
+  <div class="tw"><table><thead><tr><th>الصندوق</th><th>المبلغ</th></tr></thead><tbody>
+    ${funds.length?funds.map(k=>`<tr><td>${esc(k)}</td><td class="ltr">${money(byFund[k])}</td></tr>`).join(''):'<tr><td colspan="2" class="muted">مفيش تحصيل النهاردة</td></tr>'}
+  </tbody></table></div>
+  <h3>حركة الدرج (DEMO) النهاردة</h3>
   ${D?`<div class="grid">
     <div class="stat"><span>رصيد أول اليوم</span><b class="ltr">${money(dOpen)}</b></div>
     <div class="stat"><span>داخل الدرج</span><b class="ltr">${money(din)}</b></div>
