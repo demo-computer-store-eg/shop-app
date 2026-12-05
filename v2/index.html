@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m72';
+const APP_VER='v2-2026-12-05-m73';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1009,7 +1009,7 @@ function pStub(p){
 
 /* ---------- favourites (m71) ---------- */
 let favs=[];
-function favList(){const o=[];TREE.forEach(s=>{if(s.page)o.push([s.page,s.t,s.ic]);(s.items||[]).forEach(([p,t])=>o.push([p,t,s.ic]))});return o}
+function favList(){const o=[];TREE.forEach(s=>{if(s.page)o.push([s.page,s.t,s.ic,s.page==='favs'?'':s.t]);(s.items||[]).forEach(([p,t])=>o.push([p,t,s.ic,s.t]))});return o}
 function favMeta(k){const m=favList().find(x=>x[0]===k);return m?{t:m[1],ic:m[2]}:{t:TITLES[k]||k,ic:'📌'}}
 const isFav=k=>favs.indexOf(k)>=0;
 async function loadFavs(){
@@ -1066,7 +1066,7 @@ function openFavPicker(){
  mo.style.display='flex';
  const draw=()=>{const q=(document.querySelector('#fq').value||'').trim().toLowerCase();
   const rows=all.filter(x=>!q||String(x[1]).toLowerCase().indexOf(q)>=0||x[0].indexOf(q)>=0);
-  document.querySelector('#fl').innerHTML=rows.length?rows.map(x=>`<div class="frow"><span>${x[2]||'•'} ${esc(x[1])}</span><button class="btn ${isFav(x[0])?'g':''}" data-k="${x[0]}" style="margin:0;font-size:12.5px;padding:6px 12px">${isFav(x[0])?'في المفضلة ✓':'أضف'}</button></div>`).join(''):'<p class="muted">مفيش نتائج</p>';
+  document.querySelector('#fl').innerHTML=rows.length?rows.map(x=>`<div class="frow"><span>${x[2]||'•'} ${esc(x[1])}<span class="muted" style="font-size:12px">${x[3]?' — '+esc(x[3]):''}</span></span><button class="btn ${isFav(x[0])?'g':''}" data-k="${x[0]}" style="margin:0;font-size:12.5px;padding:6px 12px">${isFav(x[0])?'في المفضلة ✓':'أضف'}</button></div>`).join(''):'<p class="muted">مفيش نتائج</p>';
   document.querySelectorAll('#fl button[data-k]').forEach(b=>b.onclick=async()=>{await toggleFav(b.dataset.k);draw()});
  };
  document.querySelector('#fq').oninput=draw;draw();
