@@ -321,8 +321,8 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 .stub h2{color:var(--navy);font-size:18px;margin-bottom:8px}
 .stub p{font-size:14px;line-height:1.9;max-width:460px;margin:0 auto}
 /* toast */
-#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:var(--navy);color:#fff;padding:11px 22px;border-radius:10px;font-size:14px;z-index:99;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-#toast.err{background:var(--red)}
+#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:var(--navy);color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;z-index:999;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:min(92vw,640px);white-space:normal;text-align:center;line-height:1.55;overflow-wrap:break-word;box-sizing:border-box}
+#toast.err{background:#a50f18;color:#fff}
 .mut{color:var(--mut);font-size:12.5px}
 </style>
 </head>
@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m74';
+const APP_VER='v2-2026-12-05-m75';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
