@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m44';
+const APP_VER='v2-2026-12-05-m45';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -410,7 +410,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw(),set_service_types:()=>pServiceTypes(),suppliers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['الموردون','موردين','الموردين','موردون'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}}),customers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['العملاء','عملاء','العميل'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}})};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pTopPurchases(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw(),set_service_types:()=>pServiceTypes(),suppliers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['الموردون','موردين','الموردين','موردون'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}}),customers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['العملاء','عملاء','العميل'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}})};
 /* ---------- Update Price (m35) ---------- */
 async function pUpdPrice(){
   const its=(await run(sb.from('items').select('id,no,name,sku,price').order('name').limit(3000)))||[];
@@ -850,6 +850,71 @@ async function pCrmReports(){
 function crmRepPrint(){
   const c=window._cr||{}; const rows=c.rows||[];
   showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>تقارير CRM</h2><table><tbody><tr><td>اليؤدي</td><td>${c.leads||0}</td></tr><tr><td>متابعات مفتوحة</td><td>${c.openFu||0}</td></tr><tr><td>مستحقة النهاردة</td><td>${c.dueFu||0}</td></tr><tr><td>قيمة الفرص</td><td>${money(c.val||0)}</td></tr><tr><td>عروض أسعار</td><td>${money(c.prop||0)}</td></tr><tr><td>الحملات</td><td>${c.ca||0}</td></tr></tbody></table><h2 style="margin-top:14px">اليؤدي حسب الحالة</h2><table><thead><tr><th>الحالة</th><th>العدد</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td></tr>`).join('')||'<tr><td colspan="2">مفيش بيانات</td></tr>'}</tbody></table>`);
+}
+/* ---------- per-product purchases report (m45) ---------- */
+async function pTopPurchases(){
+  const t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1);
+  const d0=ymd(f),d1=ymd(t);
+  main(`<div class="card"><h2>تقرير مشتريات المنتجات</h2><p class="muted">كل صنف في الفترة المختارة: الكمية اللي اشتريتها، إجمالي تكلفتها، ومتوسط تكلفة الوحدة، والفواتير والموردين اللي جت منهم.</p>
+  <div class="row"><div><label>من</label><input type="date" id="puf" value="${d0}"></div><div><label>إلى</label><input type="date" id="put" value="${d1}"></div>
+  <button class="btn" id="pug" style="margin-top:20px">عرض</button><button class="btn g" id="pup" style="margin-top:20px">طباعة</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn g" id="puQ">حسب الكمية</button><button class="btn g" id="puC">حسب التكلفة</button></div>
+  <div id="pur" style="margin-top:12px"><p class="muted">بيتم التحميل...</p></div></div>`);
+  window._PU={sort:'qty',rows:null};
+  const draw=async()=>{
+    const from=$('#puf').value||d0,to=$('#put').value||d1;
+    const a=new Date(from+'T00:00:00').toISOString(),b=new Date(to+'T23:59:59.999').toISOString();
+    const its=await pfItems(); const byId={},byOld={};
+    its.forEach(i=>{byId[i.id]=i;if(i.old_id!=null)byOld[i.old_id]=i});
+    if(!PARTIES)await loadParties();
+    const pn={};(PARTIES||[]).forEach(p=>pn[p.old_id]=p.name);
+    const m={}; let docTotal=0;
+    const add=(key,name,qty,costVal,supp,doc)=>{
+      let o=m[key]; if(!o) o=m[key]={key:key,name:name,qty:0,cost:0,supp:{},docs:{}};
+      o.qty+=qty; o.cost+=costVal; if(supp)o.supp[supp]=1; if(doc)o.docs[doc]=1;
+    };
+    const P=(await run(sb.from('purchases').select('id,supplier,supplier_id,total,created_at').gte('created_at',a).lte('created_at',b).limit(2000)))||[];
+    const byPur={}; P.forEach(x=>{byPur[x.id]=x;docTotal+=Number(x.total||0)});
+    const pids=P.map(x=>x.id);
+    for(let i=0;i<pids.length;i+=150){
+      const L=(await run(sb.from('purchase_lines').select('purchase_id,item_id,name,qty,cost').in('purchase_id',pids.slice(i,i+150)).limit(5000)))||[];
+      L.forEach(l=>{const it=byId[l.item_id];const q=Number(l.qty)||0;
+        add(it?it.id:('n'+(l.name||'')),it?it.name:(l.name||''),q,q*(Number(l.cost)||0),(byPur[l.purchase_id]||{}).supplier||'','#'+l.purchase_id)});
+    }
+    let O=[],off=0;
+    for(;;){const r=await run(sb.from('old_bills').select('old_id,bill_no,day,party_id,amount,old_bill_lines(item_old_id,item_name,qty,price,discount,cost,ret_qty)').eq('kind','شراء').gte('day',from).lte('day',to).order('old_id').range(off,off+999));O=O.concat(r);if(r.length<1000)break;off+=1000}
+    O.forEach(bill=>{docTotal+=Number(bill.amount||0);
+      (bill.old_bill_lines||[]).forEach(l=>{
+        const it=byOld[l.item_old_id];
+        const q=(Number(l.qty)||0)-(Number(l.ret_qty)||0);
+        const unit=(Number(l.price)||0)-(Number(l.discount)||0);
+        const c=unit>0?unit:(Number(l.cost)||0);
+        add(it?it.id:('n'+(l.item_name||'')),it?it.name:(l.item_name||''),q,q*c,pn[bill.party_id]||'—','#'+bill.bill_no);
+      });
+    });
+    const rows=Object.values(m);
+    rows.sort(window._PU.sort==='cost'?(x,y)=>y.cost-x.cost:(x,y)=>y.qty-x.qty);
+    const T=rows.reduce((s,r)=>({qty:s.qty+r.qty,cost:s.cost+r.cost}),{qty:0,cost:0});
+    const T2={qty:T.qty,cost:T.cost,docs:P.length+O.length,docTotal:docTotal,diff:T.cost-docTotal};
+    window._PU={sort:window._PU.sort,rows:rows,from:from,to:to,T:T2};
+    const body=rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;const sup=Object.keys(r.supp).join('، ');
+      return `<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td></tr>`}).join('');
+    $('#pur').innerHTML=`<div class="grid"><div class="stat"><span>القطع المشتراة</span><b>${money(T.qty)}</b></div><div class="stat"><span>إجمالي التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>عدد الفواتير</span><b>${money(T2.docs)}</b></div></div>
+    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td></tr>
+    ${body||'<tr><td colspan="7" class="muted">مفيش مشتريات في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.cost)}</td><td>${T.qty?money(T.cost/T.qty):'0'}</td><td>${T2.docs}</td><td></td></tr></table></div>
+    <p class="muted">تحقق: مجموع تكلفة السطور ${money(T.cost)} — مجموع فواتير الشراء في الفترة ${money(docTotal)} — الفرق ${money(T2.diff)}.</p>`;
+  };
+  $('#pug').onclick=draw;
+  $('#puQ').onclick=()=>{window._PU.sort='qty';draw()};
+  $('#puC').onclick=()=>{window._PU.sort='cost';draw()};
+  $('#pup').onclick=()=>{const P=window._PU;if(!P||!P.rows)return toast('اعرض التقرير الأول',1);
+    const body=P.rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;
+      return `<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${money(r.qty)}</td><td>${money(r.cost)}</td><td>${money(avg)}</td><td>${Object.keys(r.docs).length}</td><td>${esc(Object.keys(r.supp).join('، '))}</td></tr>`}).join('');
+    printTbl('تقرير مشتريات المنتجات',esc(P.from)+' إلى '+esc(P.to)+(P.sort==='cost'?' - مرتب بالتكلفة':' - مرتب بالكمية'),
+      '<td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td>',body,
+      `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(P.T.qty)}</td><td>${money(P.T.cost)}</td><td>${P.T.qty?money(P.T.cost/P.T.qty):'0'}</td><td>${P.T.docs}</td><td></td></tr>`)};
+  await draw();
 }
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
