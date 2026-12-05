@@ -265,7 +265,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 
 #side .sec>h3 a.plink{display:flex;align-items:center;gap:10px;width:100%;color:inherit;text-decoration:none;font:inherit;cursor:pointer}
 #main{margin:64px 248px 0 0;padding:22px;min-height:calc(100vh - 64px)}
 #burger{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);border:0;color:#fff;font-size:15px;font-weight:700;padding:8px 13px;border-radius:9px;cursor:pointer}
-@media(max-width:860px){#side{right:-248px;transition:right .2s;box-shadow:-8px 0 24px #0005}#side.open{right:0}#main{margin-right:0}#topbar{padding:0 10px;gap:8px}}
+@media(max-width:860px){#side{right:-248px;transition:right .2s;box-shadow:-8px 0 24px #0005}#side.open{right:0}#main{margin-right:0}#topbar{padding:0 10px;gap:8px}#topbar .ttl{right:12px}}
 @media(min-width:861px){#burger{display:none}}
 #scrim{position:fixed;inset:0;background:#0b1b3a88;z-index:28;display:none}
 #scrim.on{display:block}
@@ -321,7 +321,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m67';
+const APP_VER='v2-2026-12-05-m68';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -405,7 +405,7 @@ async function boot(){
 /* ---------- shell ---------- */
 function shell(){
  $('#app').innerHTML=`
- <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center"><img src="${LOGO}" alt="DEMO" style="height:56px;width:56px;object-fit:cover;border-radius:50%;display:block"></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
+ <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center;position:absolute;right:96px;top:4px"><img src="${LOGO}" alt="DEMO" style="height:56px;width:56px;object-fit:cover;border-radius:50%;display:block"></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
  <div id="scrim"></div>
 <div id="side">${TREE.map((s,i)=>{
    if(s.page)return `<div class="sec" data-i="${i}"><h3 data-p="${s.page}"><a class="plink" data-p="${s.page}" href="#${s.page}"><span class="ic">${s.ic}</span>${s.t}</a></h3></div>`;
