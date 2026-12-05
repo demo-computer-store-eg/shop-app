@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m111';
+const APP_VER='v2-2026-12-05-m112';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3297,7 +3297,7 @@ async function editTrSave(id){
   const t=await run(sb.from('transfers').select('*').eq('id',id).maybeSingle());
   if(!t)return toast('التحويل مش موجود',1);
   const fn=(FUNDS.find(f=>String(f.old_id)===String(from))||{}).name||'',tn=(FUNDS.find(f=>String(f.old_id)===String(to))||{}).name||'';
-  if(!confirm('حفظ تعديل تحويل #'+id+'؟\nقبل: '+t.from_name+' '+money(t.amount)+'\nبعد: '+fn+' '+money(a)+'\nالقيدين القدام هيتشالوا والأرصدة هتتظبط.'))return;
+  if(!confirm('حفظ تعديل تحويل #'+id+'؟\nقبل: من '+t.from_name+' إلى '+t.to_name+' بمبلغ '+money(t.amount)+'\nبعد: من '+fn+' إلى '+tn+' بمبلغ '+money(a)+(day?' يوم '+day:'')+'\nالقيدين القدام هيتشالوا والأرصدة هتتظبط.'))return;
   let nid=null;
   try{nid=await run(sb.rpc('transfer_edit',{p_id:id,p_from:from,p_to:to,p_amount:a,p_day:day,p_note:note}))}catch(e){return}
   await ledLog('EDIT transfers',`تعديل تحويل #${id} (${money(t.amount)} من ${t.from_name} إلى ${t.to_name}) بقى تحويل #${nid} (${money(a)} من ${fn} إلى ${tn})`);
