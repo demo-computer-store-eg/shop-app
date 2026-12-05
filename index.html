@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m121';
+const APP_VER='v2-2026-12-05-m122';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -457,7 +457,7 @@ async function stmtDoc(id){
   const docBlock=(title,no,day,method,lines,total,paid)=>`
     <table class="lines"><thead><tr><th class="c" style="width:30px">#</th><th>الصنف / الوصف</th><th class="c" style="width:52px">الكمية</th><th class="c" style="width:82px">سعر الوحدة</th><th class="c" style="width:88px">إجمالي السطر</th></tr></thead>
     <tbody><tr class="grp"><td colspan="5">${docEsc(title)} #${no} &nbsp;·&nbsp; التاريخ: ${docEsc(day)} &nbsp;·&nbsp; طريقة الدفع: ${docEsc(method||'آجل')}</td></tr>
-    ${lines.map(lineRow).join('')||'<tr><td colspan="5" class="mut">مفيش سطور</td></tr>'}
+    ${lines.map((l,ix)=>lineRow(ix,l)).join('')||'<tr><td colspan="5" class="mut">مفيش سطور</td></tr>'}
     <tr class="tot"><td colspan="5"><span>إجمالي الفاتورة <b>${docNum(total)}</b></span><span>مدفوع <b>${docNum(paid)}</b></span><span>المتبقي <b>${docNum(Number(total)-Number(paid))}</b></span></td></tr>
     </tbody></table>`;
   if(purs.length){S.push('<h2>المشتريات في الفترة</h2>');
@@ -487,9 +487,9 @@ async function stmtDoc(id){
   S.push(calc);
   const head=`<div class="head"><img class="logo" src="${LOGO}"><div class="shop"><div class="nm">${docEsc(SHOP.name)}</div><div class="sub">${docEsc(SHOP.sub||'')}</div><div class="ad">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3 · ت: ${docEsc(SHOP.phone||'')}</div></div><div class="badge">كشف حساب</div></div>
     <table class="info"><tr><td class="k">الحساب</td><td><b>${docEsc(p.name)}</b></td><td class="k">النوع</td><td>${docEsc(p.grp||'')}</td><td class="k">الموبايل</td><td>${docEsc(p.phone||'غير مسجل')}</td></tr>
-    <tr><td class="k">الفترة</td><td colspan="3">${F||T?('من '+docEsc(F||'أول حركة')+' إلى '+docEsc(T||'آخر حركة')):'كل الحركات'}</td><td class="k">تاريخ الإصدار</td><td>${docEsc(fdt(new Date().toISOString()).slice(0,10))}</td></tr></table>
+    <tr><td class="k">الفترة</td><td colspan="3">${F||T?('من '+docEsc(F||'أول حركة')+' إلى '+docEsc(T||'آخر حركة')):'كل الحركات'}</td><td class="k">تاريخ الإصدار</td><td>${docEsc(ymd(new Date()))}</td></tr></table>
     <div class="open">الرصيد الافتتاحي${F?' قبل '+docEsc(F):''}: <b>${docBal(opening)}</b></div>`;
-  const note=`<div class="note">الرصيد "له" يعني أن المحل مدين للحساب، و"عليه" يعني العكس. الأرقام مقروءة من دفاتر البرنامج بتاريخ ${docEsc(fdt(new Date().toISOString()).slice(0,10))} من غير أي تعديل على البيانات.</div>`;
+  const note=`<div class="note">الرصيد "له" يعني أن المحل مدين للحساب، و"عليه" يعني العكس. الأرقام مقروءة من دفاتر البرنامج بتاريخ ${docEsc(ymd(new Date()))} من غير أي تعديل على البيانات.</div>`;
   const today=docEsc(ymd(new Date()));
   const CSS=`@page{size:A4;margin:0}
 .pg{width:210mm;min-height:297mm;padding:12mm 10mm 18mm;box-sizing:border-box;position:relative;page-break-after:always;background:#fff}
