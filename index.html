@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m122';
+const APP_VER='v2-2026-12-05-m123';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -422,6 +422,16 @@ function pageLabel(p){
   }catch(e){}
   return '';
 }
+/* ---------- shared search helpers (m123) ---------- */
+function srchNorm(v){return String(v==null?'':v).toLowerCase()
+  .replace(/[\u064B-\u0652\u0670\u0640\u200e\u200f]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/\s+/g,' ').trim()}
+function srchHit(q,vals){const n=srchNorm(q);if(!n)return true;
+  for(const v of (vals||[])){if(srchNorm(v).includes(n))return true}
+  return false}
+function srchInput(id,ph){return `<input id="${id}" placeholder="${ph||'بحث بالاسم / الرقم'}" autocomplete="off" style="min-width:210px">`}
+
 /* ---------- كشف حساب مفصّل للطباعة / PDF (m119) ---------- */
 function docNum(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function docBal(v){v=Number(v)||0;return v>0?'عليه '+docNum(v):v<0?'له '+docNum(-v):'0'}
@@ -2853,7 +2863,6 @@ async function printCN(id){
   const n=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('id',id).single());
   showDoc(cnDocHTML(n));
 }
-
 /* ---------- reports: top items / item moves / purchases vs sales ---------- */
 function printTbl(title,sub,head,body,foot){
   const w=docWin();
@@ -4024,12 +4033,15 @@ async function pExp(){
   await loadFunds();await loadEcats();
   const d1=new Date();d1.setDate(1);
   main(`<div class="card"><h2>مصروف جديد</h2><form id="ef"><div class="f2">${fld('التاريخ','day',ymd(new Date()),'date',isAdmin()?'':'readonly')}${sel('النوع','category',ecatList())}${fld('المبلغ','amount','','number','step="any" required')}${fld('ملاحظة','note')}<div><label>مدفوع من صندوق</label><select name="fund">${isAdmin()?'<option value="">بدون (لا يؤثر على صندوق)</option>'+fundOpts():'<option value="82">DEMO (الدرج)</option>'}</select></div></div><p><button class="btn">إضافة</button></p></form></div>
-  <div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div></div><div class="tw" id="el"></div></div>`);
+  <div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div><div><label>بحث</label>${srchInput('eq','اسم المصروف / الملاحظة / النوع')}</div></div><div class="tw" id="el"></div></div>`);
   $('#ef').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);await run(sb.rpc('add_expense',{p_day:f.day,p_cat:f.category,p_amount:num(f.amount),p_note:f.note,p_fund:f.fund?parseInt(f.fund):null}));toast('تم');e.target.amount.value='';e.target.note.value='';draw()};
+  const renderExp=()=>{const q=$('#eq')?$('#eq').value:'';const all=window._EXP||[];
+    const L=q?all.filter(x=>srchHit(q,[x.note,x.category,x.amount])):all;
+    $('#el').innerHTML=`<p>الإجمالي: <b>${money(L.reduce((s,x)=>s+Number(x.amount||0),0))}</b>${q?` <span class="muted">(${L.length} من ${all.length})</span>`:''}</p><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.day)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td>${isAdmin()?`<button class="btn g s" onclick="delExp(${x.id})">حذف</button>`:''}</td></tr>`).join('')}</table>`};
   const draw=async()=>{const L=await run(sb.from('expenses').select('*').gte('day',$('#d1').value).lte('day',$('#d2').value).order('day',{ascending:false}).order('id',{ascending:false}));
-    $('#el').innerHTML=`<p>الإجمالي: <b>${money(L.reduce((s,x)=>s+x.amount,0))}</b></p><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.day)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td>${isAdmin()?`<button class="btn g s" onclick="delExp(${x.id})">حذف</button>`:''}</td></tr>`).join('')}</table>`};
+    window._EXP=L||[];renderExp()};
   window.delExp=async id=>{if(!confirm('حذف؟'))return;await run(sb.rpc('delete_expense',{p_id:id}));draw()};
-  $('#d1').onchange=draw;$('#d2').onchange=draw;draw();
+  $('#d1').onchange=draw;$('#d2').onchange=draw;$('#eq').oninput=renderExp;draw();
 }
 async function pTb(){
   const today=new Date().toISOString().slice(0,10);
@@ -4189,15 +4201,21 @@ async function pTopItems(){
   const d0=ymd(f),d1=ymd(t);
   main(`<div class="card"><h2>الأكثر مبيعًا</h2><p class="muted">الأصناف مرتبة في الفترة المختارة، مع القطع والإيراد والتكلفة والربح لكل صنف.</p>
   <div class="row"><div><label>من</label><input type="date" id="tif" value="${d0}"></div><div><label>إلى</label><input type="date" id="tit" value="${d1}"></div>
+  <div><label>بحث بالصنف</label>${srchInput('tiq','اسم الصنف / SKU / الباركود')}</div>
   <button class="btn" id="tig" style="margin-top:20px">عرض</button><button class="btn g" id="tip" style="margin-top:20px">طباعة</button></div>
   <div class="row" style="margin-top:10px"><button class="btn g" id="tiQ">حسب الكمية</button><button class="btn g" id="tiR">حسب الإيراد</button></div>
   <div id="tir" style="margin-top:12px"><p class="muted">بيتم التحميل...</p></div></div>`);
   window._TI={sort:'qty',rows:null};
   const draw=async()=>{
     const from=$('#tif').value||d0,to=$('#tit').value||d1;
-    const lines=await pfLines(from,to);
-    const T=pfTotals(lines);
-    const rows=pfAgg(lines,'item');
+    if(!window._TI.lines||window._TI.from!==from||window._TI.to!==to){window._TI.lines=await pfLines(from,to);window._TI.from=from;window._TI.to=to}
+    const lines=window._TI.lines;
+    const its=await pfItems();const byId={};(its||[]).forEach(i=>{byId[i.id]=i});
+    const q=$('#tiq')?$('#tiq').value:'';
+    let rows=pfAgg(lines,'item');
+    if(q)rows=rows.filter(r=>{const it=byId[r.key]||{};return srchHit(q,[r.name,it.name,it.sku,it.barcode,it.model])});
+    const T={qty:0,rev:0,cost:0,profit:0,noCost:0,noCostRev:0};
+    rows.forEach(r=>{T.qty+=r.qty;T.rev+=r.rev;T.cost+=r.cost;T.profit+=r.rev-r.cost;if(r.noCost){T.noCost+=r.noCost;T.noCostRev+=r.noCostRev||0}});
     rows.sort(window._TI.sort==='qty'?(a,b)=>b.qty-a.qty:(a,b)=>b.rev-a.rev);
     window._TI={sort:window._TI.sort,rows,from,to,T,lines};
     const body=rows.map((r,i)=>{const pr=r.rev-r.cost,mg=r.rev?pr/r.rev*100:0;
@@ -4208,6 +4226,7 @@ async function pTopItems(){
     <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'}</p>`;
   };
   $('#tig').onclick=draw;
+  $('#tiq').oninput=()=>{draw()};
   $('#tiQ').onclick=()=>{window._TI.sort='qty';draw()};
   $('#tiR').onclick=()=>{window._TI.sort='rev';draw()};
   $('#tip').onclick=()=>{if(!window._TI.rows)return toast('اعرض التقرير الأول',1);
