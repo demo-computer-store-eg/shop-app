@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m94';
+const APP_VER='v2-2026-12-05-m95';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2681,22 +2681,39 @@ function docFileBase(){
   if(!num)num=String(Date.now()).slice(-6);
   return slug+'-'+num;
 }
-async function pdfDoc(){
+function pdfCanShare(){
+  try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array([1])],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}
+}
+function pdfMenuClose(){var m=document.getElementById('pdfm');if(m)m.remove()}
+function pdfDoc(){
+  pdfMenuClose();
+  var ok=pdfCanShare();
+  var m=document.createElement('div');m.id='pdfm';
+  m.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid #bbb;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:10px;z-index:200001;display:flex;gap:8px;align-items:center';
+  m.innerHTML='<button id="pdfs" style="font:inherit;font-size:16px;padding:10px 16px;border:0;border-radius:8px;background:'+(ok?'#eef2f7':'#f2f2f2')+';color:'+(ok?'#000':'#999')+';cursor:pointer">\u0645\u0634\u0627\u0631\u0643\u0629</button>'
+   +'<button id="pdfd" style="font:inherit;font-size:16px;padding:10px 16px;border:0;border-radius:8px;background:#1e6bff;color:#fff;cursor:pointer">\u062f\u0627\u0648\u0646\u0644\u0648\u062f</button>'
+   +'<button id="pdfx" style="border:0;background:transparent;font-size:18px;cursor:pointer;padding:0 6px">\u2715</button>';
+  document.body.appendChild(m);
+  document.getElementById('pdfx').onclick=pdfMenuClose;
+  document.getElementById('pdfd').onclick=async function(){pdfMenuClose();await pdfSave('download')};
+  document.getElementById('pdfs').onclick=async function(){
+    if(!ok){pdfMenuClose();return toast('\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647 \u2014 \u0627\u0633\u062a\u062e\u062f\u0645 \u062f\u0627\u0648\u0646\u0644\u0648\u062f',1)}
+    pdfMenuClose();await pdfSave('share');
+  };
+}
+async function pdfSave(mode){
   var blob;
   try{blob=await docPdfBlob()}catch(e){return toast('\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0640PDF',1)}
-  var f=new File([blob],docFileBase()+'.pdf',{type:'application/pdf'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'PDF'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  var name=docFileBase()+'.pdf';
+  var f=new File([blob],name,{type:'application/pdf'});
+  if(mode==='share'){
+    try{await navigator.share({files:[f],title:name});return}
+    catch(e){if(e&&e.name==='AbortError')return;return toast('\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647 \u2014 \u0627\u0633\u062a\u062e\u062f\u0645 \u062f\u0627\u0648\u0646\u0644\u0648\u062f',1)}
+  }
   var u=URL.createObjectURL(blob);
-  var a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();
+  var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){a.remove();try{URL.revokeObjectURL(u)}catch(e){}},8000);
-  toast('PDF: '+f.name+' ('+(Math.round(blob.size/1024))+' KB)');
-}
-async function shareDoc(){
-  let blob;try{blob=await docShot()}catch(e1){try{blob=window._saleShare?await window._saleShare():await docToPng()}catch(e){return toast('\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0635\u0648\u0631\u0629',1)}}
-  const f=new File([blob],(window._saleShare?'sale-order-':'invoice-')+Date.now()+'.png',{type:'image/png'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sale Order DEMO'});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const u=URL.createObjectURL(blob);const dc=document.querySelector('#docov .dc');
-  if(dc)dc.innerHTML='<p style="text-align:center;font-size:14px">اضغط مطولا على الصورة ثم اختر "حفظ" أو "مشاركة" أو "طباعة"</p><img src="'+u+'" style="width:100%;max-width:760px;display:block;margin:auto;border:1px solid #ccc">';
+  toast('PDF: '+name+' ('+Math.round(blob.size/1024)+' KB)');
 }
 function docPaper(){try{return localStorage.getItem('demo_paper_'+((me&&me.id)||''))==='A5'?'A5':'A4'}catch(e){return 'A4'}}
 function applyPaper(){const p=docPaper(),st=document.getElementById('docpg');if(!st)return;st.textContent='@page{size:'+p+'}'+(p==='A5'?'#docov .dc .page{zoom:.7048}':'')}
@@ -2709,7 +2726,7 @@ function showDoc(html){
   let css='';d.querySelectorAll('style').forEach(e=>{css+=e.textContent;e.remove()});
   css=css.replace(/@media print\{[^}]*\}\}?/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>'#docov .dc '+(x.trim()==='body'?'':x.trim())).join(',')+'{');
   const o=document.createElement('div');o.id='docov';
-  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button><button onclick="pdfDoc()" class="dbp">PDF</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px;width:auto;display:inline-block;vertical-align:middle"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
+  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button><button onclick="pdfDoc()" class="dbp">PDF</button>'+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px;width:auto;display:inline-block;vertical-align:middle"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
   document.body.appendChild(o);document.body.classList.add('hasdoc');o.scrollTop=0;try{const sel=document.getElementById('dpaper');if(sel)sel.value=docPaper();applyPaper()}catch(e){}if(!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))setTimeout(()=>window.print(),500);
 }
 /* ---------- print / sale document (A4, colour) ---------- */
