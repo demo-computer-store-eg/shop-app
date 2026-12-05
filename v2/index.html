@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m53';
+const APP_VER='v2-2026-12-05-m54';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1212,7 +1212,7 @@ async function stmt(id,off=0,append=false){
   let h='';
   for(const r of rows){const net=Number(r.debit)-Number(r.credit);
     const nm=r.counter_id!=null?((PARTIES||[]).find(x=>x.old_id===r.counter_id)||{}).name||'':'';
-    const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const vw=r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:rpm?['r',Number(rpm[1])]:null;
+    const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const vw=r.repair_id!=null?['r',r.repair_id]:r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:rpm?['r',Number(rpm[1])]:null;
     h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc((r.remarks||'')+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}</td>`:''}</tr>`;
     stmt.run-=net}
   stmt.html+=h;
@@ -1317,12 +1317,12 @@ async function pRep(){
   if(!isAdmin()&&!window._cl){try{window._sl=await run(sb.rpc('supplier_list'));window._cl=await run(sb.rpc('customer_list'))}catch(e){window._sl=[];window._cl=[]}}
   const reps=(await run(sb.from('repairs').select('*').order('id',{ascending:false}).limit(1000)))||[];
   window._reps=reps;
-  main(`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><input id="q" placeholder="بحث (اسم / موبايل / جهاز / رقم)"><select id="qs" class="fit"><option value="open">المفتوحة</option><option value="">الكل</option>${RSTAT.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
-  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),s=$('#qs').value;
-    const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&(!q||[r.id,r.customer,r.phone,r.device,r.serial].join(' ').toLowerCase().includes(q))).slice(0,300);
+  main(`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><input id="q" placeholder="بحث (اسم / موبايل / جهاز / رقم)"><select id="qs" class="fit"><option value="open">المفتوحة</option><option value="">الكل</option>${RSTAT.map(s=>`<option>${s}</option>`).join('')}</select><select id="qc" class="fit"><option value="">كل العملاء</option>${[...new Set(reps.map(r=>String(r.customer||'').trim()).filter(Boolean))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),s=$('#qs').value,c=$('#qc').value;
+    const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&(!c||String(r.customer||'').trim()===c)&&(!q||[r.id,r.customer,r.phone,r.device,r.serial].join(' ').toLowerCase().includes(q))).slice(0,300);
     $('#rcnt').textContent=L.length+' جهاز';
     $('#tb').innerHTML=L.map(r=>`<tr class="click" onclick="repForm(${r.id})"><td>${r.id}</td><td>${fd(r.created_at)}</td><td>${esc(r.customer)}<br><span class="muted ltr">${esc(r.phone)}</span></td><td>${esc(r.device)}</td><td>${esc(r.service)}</td><td>${r.price>0||!(r.service==='Free Service'||r.status==='تم التسليم')?money(r.price):'<span class="tag green">مجاني</span>'}${r.deposit?`<br><small class="muted">عربون ${money(r.deposit)}</small>`:''}</td><td><span class="tag ${rcol(r.status)}">${esc(r.status)}</span>${r.status==='مرفوض'&&r.reject_reason?'<br><small class="muted">'+esc(r.reject_reason)+'</small>':''}</td></tr>`).join('')};
-  $('#q').oninput=draw;$('#qs').onchange=draw;draw();
+  $('#q').oninput=draw;$('#qs').onchange=draw;$('#qc').onchange=draw;draw();
 }
 const repClosed=r=>!!(r&&(r.closed||+r.received>0||+r.credited>0));
 function repForm(id){
@@ -1354,7 +1354,7 @@ function dlvBlock(r){
   if(repClosed(r)){
     const paid=(+r.deposit||0)+(+r.received||0),rest=Math.max(0,(+r.price||0)-paid);
     const cust=r.party_id?nm(PL,r.party_id):'';
-    let h=`<div class="card" id="dlv"><b>تم التسليم - المسجل</b><p>السعر ${money(r.price)} | عربون ${money(r.deposit)} | مدفوع ${money(paid)} | <b>المتبقي ${money(rest)}</b></p>`;
+    let h=`<div class="card" id="dlv"><b>تم التسليم - المسجل</b>${r.party_id?` <button type="button" class="btn g s" onclick="stmt(${r.party_id})">كشف حساب العميل</button>`:''}<p>السعر ${money(r.price)} | عربون ${money(r.deposit)} | مدفوع ${money(paid)} | <b>المتبقي ${money(rest)}</b></p>`;
     if(+r.credited>0)h+=`<p class="muted">على حساب العميل${cust?' ('+esc(cust)+')':''}: ${money(r.credited)}</p>`;
     if(+r.parts_cost>0)h+=`<p class="muted">تكلفة قطع الغيار المسجلة: ${money(r.parts_cost)} (تفاصيلها في "قطع الغيار" فوق)</p>`;
     if(rest>0)h+=`<div class="f2"><div><label>تسجيل دفعة (المتبقي ${money(rest)})</label><input name="cola" type="number" step="any" value="${rest}"></div><div><label>الصندوق</label><select name="colf">${fundOpts()}</select></div></div><p><button type="button" class="btn" onclick="repCollect(${r.id})">تسجيل دفعة</button></p>`;
