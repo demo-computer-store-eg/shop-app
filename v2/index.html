@@ -3046,6 +3046,7 @@ window.openDraft=async id=>{
   go('pos');
 };
 window.delDraft=async id=>{if(!confirm('حذف المسودة؟'))return;await run(sb.from('sales_drafts').delete().eq('id',id));toast('اتحذفت');pDrafts()};
+
 /* purchase add (ported) */
 let BUY=[];
 async function pBuy(){
