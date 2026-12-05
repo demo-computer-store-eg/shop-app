@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m40';
+const APP_VER='v2-2026-12-05-m41';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -491,7 +491,7 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport()});
+Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock()});
 /* ---------- variants (m36) ---------- */
 async function pVars(){
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
@@ -687,6 +687,56 @@ async function pContactsImport(){
       window._ci.P=window._ci.P.concat(rowsTo.slice(0,done));
       window._ci.rows=null;
       go('contacts_import');
+    };
+  };
+}
+/* ---------- opening stock import (m41) ---------- */
+async function pOpeningStock(){
+  const its=(await run(sb.from('items').select('id,name,sku,qty,item_costs(cost)').order('name').limit(3000)))||[];
+  window._os={its:its,rows:null};
+  main(`<h1 class="pt">استيراد المخزون الافتتاحي</h1><div class="card">
+  <p class="muted">ملف CSV بأعمدة: sku (أو name), qty, cost (اختياري). المطابقة على SKU الأول وبعدين الاسم بالظبط.</p>
+  <div class="card" style="background:#fff8e1;border:1px solid #f0d48a"><b>تنبيه:</b> المخزون الافتتاحي بيظبط الكمية على المخزون مباشرة وبيسجل حركة باسم "مخزون افتتاحي" — <b>مش بيعمل فواتير شراء</b> ومش بيأثر على أرصدة الموردين. لو عايز فواتير شراء، سجّلها من شاشة الشراء.</div>
+  <div class="row" style="margin-top:10px"><input type="file" id="osf" accept=".csv,text/csv"><button class="btn" id="ospv">عرض ومراجعة</button><button class="btn g" onclick="go('items')">رجوع</button></div>
+  <div id="ost" style="margin-top:12px"></div></div>`);
+  $('#ospv').onclick=async()=>{
+    const f=$('#osf').files[0]; if(!f) return toast('اختر ملف',1);
+    const rows=parseCSV((await f.text()).replace(/^\ufeff/,''));
+    if(rows.length<2) return toast('الملف فاضي',1);
+    const hdr=rows[0].map(x=>String(x).trim().toLowerCase());
+    const idx=a=>{for(const n of a){const i=hdr.indexOf(n);if(i>=0)return i}return -1};
+    const iS=idx(['sku']), iN=idx(['name','الاسم']), iQ=idx(['qty','الكمية']), iC=idx(['cost','التكلفة']);
+    if(iQ<0) return toast('الملف لازم يكون فيه عمود qty',1);
+    if(iS<0&&iN<0) return toast('الملف لازم يكون فيه SKU أو name',1);
+    const its=window._os.its, out=[];
+    const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+    for(let k=1;k<rows.length;k++){
+      const r=rows[k]||[];
+      const sku=iS>=0?norm(r[iS]):''; const nm=iN>=0?norm(r[iN]):''; const q=num(r[iQ]); const c=(iC>=0&&String(r[iC]||'').trim()!=='')?num(r[iC]):null;
+      let it=sku?its.find(x=>norm(x.sku)===sku):null;
+      if(!it&&nm) it=its.find(x=>norm(x.name)===nm);
+      out.push({it:it,sku:sku,nm:nm,q:q,c:c,old:it?Number(it.qty||0):null,st:!it?'غير موجود':(Number(it.qty||0)===q?'نفس الكمية':'هيتظبط')});
+    }
+    window._os.rows=out;
+    const ch=out.filter(x=>x.it&&x.st==='هيتظبط'), same=out.filter(x=>x.st==='نفس الكمية'), nf=out.filter(x=>x.st==='غير موجود');
+    $('#ost').innerHTML=`<div class="tw"><table><thead><tr><th>الصنف</th><th>SKU</th><th>الكمية الحالية</th><th>الكمية الجديدة</th><th>التكلفة</th><th>الحالة</th></tr></thead><tbody>
+    ${out.slice(0,500).map(x=>`<tr><td>${esc(x.it?x.it.name:(x.nm||'-'))}</td><td class="ltr">${esc(x.sku||'')}</td><td class="ltr">${x.old==null?'-':money(x.old)}</td><td class="ltr">${money(x.q)}</td><td class="ltr">${x.c==null?'-':money(x.c)}</td><td>${x.st==='غير موجود'?'<span class="tag red">غير موجود</span>':esc(x.st)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="muted">هيتظبط ${ch.length} — نفس الكمية ${same.length} — غير موجود ${nf.length} — إجمالي ${out.length} سطر.</p>
+    ${ch.length?`<p class="row"><button class="btn" id="osgo">إرسال (تظبيط ${ch.length} صنف)</button>${isAdmin()?'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="oscost" style="width:auto"> حدّث التكلفة كمان للمنتجات اللي في الملف ليها تكلفة</label>':''}</p>`:''}`;
+    const g=$('#osgo');
+    if(g) g.onclick=async()=>{
+      g.disabled=true; let done=0, failed=0;
+      const withCost=($('#oscost')&&$('#oscost').checked);
+      for(const x of ch){
+        try{
+          await run(sb.rpc('adjust_stock',{p_item:x.it.id,p_new:x.q,p_reason:'مخزون افتتاحي'}));
+          if(withCost&&x.c!=null) await run(sb.from('item_costs').upsert({item_id:x.it.id,cost:x.c}));
+          done++;
+        }catch(e){ failed++ }
+      }
+      toast('اتظبط '+done+' صنف'+(failed?(' — فشل '+failed):''));
+      go('opening_stock_import');
     };
   };
 }
