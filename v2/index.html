@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m14';
+const APP_VER='v2-2026-12-05-m15';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -543,12 +543,31 @@ async function pAccDash(){
   $('#adj').onclick=()=>go('acc_journal');
   $('#adc').onclick=()=>go('acc_chart');
 }
+function jKey(x){
+  if(x.voucher!=null)return 'v:'+String(x.day||'')+'|'+x.voucher;
+  if(x.sale_id!=null)return 's:'+x.sale_id;
+  if(x.purchase_id!=null)return 'p:'+x.purchase_id;
+  if(x.expense_id!=null)return 'e:'+x.expense_id;
+  if(x.bill_id!=null)return 'b:'+x.bill_id;
+  if(x.transfer_id!=null)return 't:'+x.transfer_id;
+  return 'id:'+x.id;
+}
+function jTrim(raw,size){
+  size=size||1000;
+  if(!raw||!raw.length)return [];
+  if(raw.length<=size)return raw.slice();
+  const page=raw.slice(0,size),probe=raw[size],lastKey=jKey(page[size-1]);
+  if(!probe||jKey(probe)!==lastKey)return page;
+  let i=size-1;while(i>0&&jKey(page[i-1])===lastKey)i--;
+  return i>0?page.slice(0,i):page;
+}
 async function pJournal(){
-  const l=await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).limit(1000));
+  const l0=(await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type,sale_id,purchase_id,expense_id,bill_id,transfer_id,voucher').order('day',{ascending:false}).order('id',{ascending:false}).limit(1001)))||[];
+  const l=jTrim(l0,1000);
   const rows=await tbRows(null);
   const nm={};(rows||[]).forEach(r=>{nm[String(r.party_id)]=r.name});
   const tbDr=(rows||[]).reduce((s,r)=>s+Number(r.debit||0),0),tbCr=(rows||[]).reduce((s,r)=>s+Number(r.credit||0),0);
-  window._JL={l:l||[],nm,tbDr,tbCr,more:(l||[]).length>=1000};
+  window._JL={l:l,nm,tbDr,tbCr,more:l0.length>1000};
   main(`<h1 class="pt">قيد اليومية</h1><div class="card">
   <div class="row"><div><label>من</label><input type="date" id="jf1"></div><div><label>إلى</label><input type="date" id="jf2"></div><div style="flex:2 1 220px"><label>بحث (حساب أو بيان)</label><input id="jq" placeholder="اكتب اسم الحساب أو البيان"></div></div>
   <div class="row"><button class="btn" id="jgo">عرض</button><button class="btn g" id="jp">طباعة</button></div>
@@ -575,13 +594,13 @@ async function pJournal(){
     const b=$('#jmore');b.disabled=true;b.textContent='جارٍ التحميل...';
     const L=window._JL.l,last=L[L.length-1];
     try{
-      let q=sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).order('id',{ascending:false}).limit(1000);
+      let q=sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type,sale_id,purchase_id,expense_id,bill_id,transfer_id,voucher').order('day',{ascending:false}).order('id',{ascending:false}).limit(1001);
       if(last){
         const d0=String(last.day||'');
         q=d0?q.or('day.lt.'+d0+',and(day.eq.'+d0+',id.lt.'+last.id+')'):q.lt('id',last.id);
       }
-      const nx=(await run(q))||[];
-      window._JL.l=L.concat(nx);window._JL.more=nx.length>=1000;draw();
+      const raw=(await run(q))||[];const nx=jTrim(raw,1000);
+      window._JL.l=L.concat(nx);window._JL.more=raw.length>1000;draw();
     }catch(e){toast((e&&e.message)||'تعذر التحميل',1)}
     b.disabled=false;b.textContent='المزيد (قيود أقدم)';
   };
@@ -672,10 +691,10 @@ async function stmt(id,off=0,append=false){
   for(const r of rows){const net=Number(r.debit)-Number(r.credit);
     const nm=r.counter_id!=null?((PARTIES||[]).find(x=>x.old_id===r.counter_id)||{}).name||'':'';
     const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const vw=r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:rpm?['r',Number(rpm[1])]:null;
-    h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc((r.remarks||'')+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td></tr>`;
+    h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc((r.remarks||'')+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}</td>`:''}</tr>`;
     stmt.run-=net}
   stmt.html+=h;
-  modal(`<h2>كشف حساب: ${esc(p.name)}</h2><p>${esc(p.grp||'')} | موبايل: <b class="ltr">${esc(p.phone||'غير مسجل')}</b>${['العملاء','الموردون'].includes(String(p.grp||'').trim())&&isAdmin()?` <button class="btn g s" onclick="editPhone(${id})">تعديل الموبايل</button>`:''} | الرصيد الحالي: <b>${p.balance>0?'عليه '+money(p.balance):p.balance<0?'له '+money(-p.balance):'صفر'}</b></p><div class="tw" style="max-height:60vh;overflow:auto"><table><tr><th>التاريخ</th><th>البيان</th><th>مدين (عليه)</th><th>دائن (له)</th><th>الرصيد</th></tr>${stmt.html}</table></div>
+  modal(`<h2>كشف حساب: ${esc(p.name)}</h2><p>${esc(p.grp||'')} | موبايل: <b class="ltr">${esc(p.phone||'غير مسجل')}</b>${['العملاء','الموردون'].includes(String(p.grp||'').trim())&&isAdmin()?` <button class="btn g s" onclick="editPhone(${id})">تعديل الموبايل</button>`:''} | الرصيد الحالي: <b>${p.balance>0?'عليه '+money(p.balance):p.balance<0?'له '+money(-p.balance):'صفر'}</b></p><div class="tw" style="max-height:60vh;overflow:auto"><table><tr><th>التاريخ</th><th>البيان</th><th>مدين (عليه)</th><th>دائن (له)</th><th>الرصيد</th>${isAdmin()?'<th></th>':''}</tr>${stmt.html}</table></div>
   <div class="card" style="margin:8px 0"><b>تسجيل حركة على الحساب (بتتجمع كلها في نفس الكشف وتتصافى مع الرصيد)</b><div class="row"><select id="ek" class="fit"><option value="pay_in">قبضت منه / اقترضت منه (له)</option><option value="pay_out">دفعت له / أقرضته (عليه)</option><option value="buy_from">اشتريت منه بضاعة (له)</option><option value="sell_to">بعت له بضاعة (عليه)</option></select><input id="ea" type="number" step="any" placeholder="المبلغ"><select id="ef2" class="fit" title="الصندوق (للقبض والدفع)">${fundOpts()}</select><input id="en" placeholder="ملاحظة"><button class="btn" onclick="addEntry(${id})">تسجيل</button></div></div>
   <p class="row">${rows.length===N?`<button class="btn g" onclick="stmt(${id},${off+N},true)">عرض الأقدم</button>`:'<span class="muted">انتهى الكشف</span>'}<button class="btn g" onclick="printStmt(${id})">طباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
 }
@@ -705,6 +724,65 @@ async function addEntry(id){
   if(!confirm('تسجيل '+$('#ek').selectedOptions[0].text+' بمبلغ '+money(a)+' على حساب '+p.name+(cash?' - الصندوق: '+$('#ef2').selectedOptions[0].text:'')+'؟'))return;
   try{await run(sb.rpc('add_entry',{p_party:id,p_kind:k,p_amount:a,p_note:n,p_fund:cash?parseInt($('#ef2').value):null}))}catch(e){toast((e&&(e.message||e.details))||'تعذر التسجيل',1);return}
   toast('تم التسجيل');await loadParties();stmt(id);
+}
+
+/* ---------- تصحيح حركة في الدفتر: عكس أو تعديل، بسبب مكتوب، والأصل بيفضل ---------- */
+const ledOk=r=>r&&r.old_tx==null&&r.bill_id==null&&r.sale_id==null&&r.purchase_id==null&&r.expense_id==null&&r.transfer_id==null&&(r.tr_type===5||r.tr_type===6);
+async function ledLog(action,details){try{const {data:{session}}=await sb.auth.getSession();await sb.from('activity').insert({user_email:session&&session.user?session.user.email:'',action,details})}catch(e){}}
+async function ledAdj(pid,d){if(!d)return;const c=await run(sb.from('parties').select('balance').eq('old_id',pid).single());await run(sb.from('parties').update({balance:Number(c.balance)+d}).eq('old_id',pid))}
+function ledBack(){const c=window._ledCtx||{};closeModal();if(c.from==='qabz'){qabzKind(window._qk);qabzLast(c.party)}else if(c.party!=null)stmt(c.party)}
+async function ledFix(id,from){
+  if(!isAdmin())return;
+  const r=await run(sb.from('ledger').select('*').eq('id',id).single());
+  if(!ledOk(r))return toast('الحركة دي مش قابلة للتصحيح - الحركات المرتبطة بفواتير أو تحويلات أو مصروفات بتتظبط من مكانها',1);
+  window._ledCtx={party:r.party_id,from:from||'stmt'};
+  const p=(PARTIES||[]).find(x=>x.old_id===r.party_id)||{},f=(PARTIES||[]).find(x=>x.old_id===r.counter_id)||{};
+  const amt=Math.max(Number(r.debit),Number(r.credit)),kind=r.tr_type===5?'قبض':'صرف';
+  modal(`<h2>تصحيح حركة #${id}</h2>
+  <p>حساب: <b>${esc(p.name||('#'+r.party_id))}</b> | الصندوق: <b>${esc(f.name||'بدون')}</b> | ${esc(r.day)} | ${kind} <b>${money(amt)}</b>${r.remarks?' | '+esc(r.remarks):''}</p>
+  <div class="f2"><div><label>نوع التصحيح</label><select id="lfk" onchange="document.getElementById('lfaw').style.display=this.value==='edit'?'':'none'"><option value="cancel">عكس الحركة (إلغاء أثرها)</option><option value="edit">تعديل المبلغ</option></select></div><div id="lfaw" style="display:none"><label>المبلغ الصحيح</label><input id="lfa" type="number" step="any" inputmode="decimal" value="${amt}"></div></div>
+  <div><label>ملاحظة (اختياري)</label><input id="lfn" value="${esc(r.remarks||'')}"></div>
+  <div><label>سبب التصحيح (مطلوب)</label><input id="lfr" placeholder="مثال: المبلغ اتكتب غلط / الحساب غلط"></div>
+  <p class="muted">الحركة الأصلية مش بتتمسح. التصحيح بيتسجل كحركة جديدة معاكسة في نفس اليوم، والاتنين بيظهروا في كشف الحساب وسجل النشاط.</p>
+  <p class="row"><button class="btn" onclick="ledFixSave(${id})">تنفيذ التصحيح</button><button class="btn g" onclick="ledBack()">إلغاء</button></p>`);
+}
+async function ledFixSave(id){
+  const r=await run(sb.from('ledger').select('*').eq('id',id).single());
+  if(!ledOk(r))return toast('الحركة دي مش قابلة للتصحيح',1);
+  const mode=$('#lfk').value,reason=($('#lfr').value||'').trim(),note=($('#lfn').value||'').trim();
+  if(reason.length<3)return toast('اكتب سبب التصحيح',1);
+  const amt=Math.max(Number(r.debit),Number(r.credit));
+  const newA=num($('#lfa').value);
+  if(mode==='edit'&&!(newA>0))return toast('اكتب المبلغ الصحيح',1);
+  const p=(PARTIES||[]).find(x=>x.old_id===r.party_id)||{};
+  const wasIn=r.tr_type===5;                       /* قبض = فلوس دخلت */
+  const revKind=wasIn?'pay_out':'pay_in';          /* العكس */
+  const fund=r.counter_id;
+  const diff=mode==='edit'?newA-amt:0;
+  if(mode==='edit'&&diff===0&&note===(r.remarks||''))return toast('مفيش تغيير');
+  const plan=[];
+  if(mode==='cancel')plan.push({kind:revKind,amount:amt});
+  else if(diff>0)plan.push({kind:wasIn?'pay_in':'pay_out',amount:diff});
+  else if(diff<0)plan.push({kind:revKind,amount:-diff});
+  if(!plan.length&&note===(r.remarks||''))return toast('مفيش تغيير');
+  if(!confirm('تصحيح حركة #'+id+' على حساب '+p.name+'؟\n'+(plan.length?plan.map(x=>(x.kind==='pay_in'?'قبض ':'صرف ')+money(x.amount)).join(' + ')+'\n':'')+'السبب: '+reason))return;
+  try{
+    for(const step of plan){
+      const memo='تصحيح حركة #'+id+(note?' — '+note:'')+' | السبب: '+reason;
+      if(fund!=null){
+        await run(sb.rpc('add_entry',{p_party:r.party_id,p_kind:step.kind,p_amount:step.amount,p_note:memo,p_fund:fund}));
+      }else{
+        const dr=step.kind==='pay_in'?0:step.amount,cr=step.kind==='pay_in'?step.amount:0;
+        await run(sb.from('ledger').insert({day:new Date().toISOString().slice(0,10),party_id:r.party_id,debit:dr,credit:cr,remarks:memo,tr_type:step.kind==='pay_in'?5:6,counter_id:null}));
+        await ledAdj(r.party_id,dr-cr);
+      }
+    }
+    if(note!==(r.remarks||'')){
+      await run(sb.from('ledger').update({remarks:note||r.remarks}).eq('id',r.id));
+    }
+  }catch(e){toast((e&&(e.message||e.details))||'تعذر التصحيح',1);return}
+  await ledLog('FIX ledger',`تصحيح حركة #${r.id} (${p.name||r.party_id}): ${mode==='cancel'?'عكس كامل':'تعديل المبلغ'} ${money(amt)}${mode==='edit'?' ← '+money(newA):''} | السبب: ${reason}${note!==(r.remarks||'')?` | البيان: "${r.remarks||''}" ← "${note}"`:''} | الحركة الأصلية باقية`);
+  await loadParties();toast('تم التصحيح - الأصل باقي في الكشف');ledBack();
 }
 
 async function pQuote(){
