@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m42';
+const APP_VER='v2-2026-12-05-m43';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -802,6 +802,14 @@ async function pSalesImport(){
       go('sales_import');
     };
   };
+}
+/* ---------- print for the records screens (m43) ---------- */
+function recPrint(){
+  const ctx=window._rec||{}; const kind=ctx.kind||'';
+  const title=(typeof REC!=='undefined'&&REC[kind])||kind;
+  const cols=[['name','الاسم']].concat((RECF[kind]||[]).map(f=>[f.n,f.l]));
+  const L=ctx.rows||[];
+  showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>${esc(title)}</h2><table><thead><tr><th>#</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th>الحالة</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.id}</td>${cols.map(c=>`<td>${esc(String(recVal(x,c[0])))}</td>`).join('')}<td>${x.active?'مفعّل':'موقوف'}</td></tr>`).join('')||`<tr><td colspan="${cols.length+2}">مفيش سجلات</td></tr>`}</tbody></table><p style="font-size:11px;color:#555">${L.length} سجل</p>`);
 }
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
@@ -1618,7 +1626,7 @@ async function pRecords(kind){
   window._rec={kind:kind,rows:L};
   main(`<h1 class="pt">${esc(title)}</h1><div class="card"><h2>${esc(title)}</h2>
   <p class="muted">السجلات اللي بتتسجل هنا بتتحفظ في قاعدة البيانات وتظهر تاني لما تفتح الشاشة. الإضافة والتعديل للموظفين، والحذف للمدير.</p>
-  <div class="row"><input id="rq" placeholder="بحث بالاسم أو الملاحظة"><button class="btn" onclick="recForm()">+ إضافة</button></div>
+  <div class="row"><input id="rq" placeholder="بحث بالاسم أو الملاحظة"><button class="btn" onclick="recForm()">+ إضافة</button><button class="btn g" onclick="recPrint()">طباعة</button></div>
   <div class="muted" id="rcnt2"></div>
   <div class="tw"><table><thead><tr><th>#</th><th>الاسم</th><th>القيمة</th><th>ملاحظة</th><th>الحالة</th><th></th></tr></thead><tbody id="rtb"></tbody></table></div></div>`);
   const draw=()=>{
@@ -1733,7 +1741,7 @@ async function pRecords(kind){
   window._rec={kind:kind,rows:L};
   main(`<h1 class="pt">${esc(title)}</h1><div class="card"><h2>${esc(title)}</h2>
   <p class="muted">السجلات بتتحفظ في قاعدة البيانات وبتظهر تاني لما تفتح الشاشة. الإضافة والتعديل للموظفين، والحذف للمدير.</p>
-  <div class="row"><input id="rq" placeholder="بحث"><button class="btn" onclick="recForm()">+ إضافة</button></div>
+  <div class="row"><input id="rq" placeholder="بحث"><button class="btn" onclick="recForm()">+ إضافة</button><button class="btn g" onclick="recPrint()">طباعة</button></div>
   <div class="muted" id="rcnt2"></div>
   <div class="tw"><table><thead><tr><th>#</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th>الحالة</th><th></th></tr></thead><tbody id="rtb"></tbody></table></div></div>`);
   const draw=()=>{
