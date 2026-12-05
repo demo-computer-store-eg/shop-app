@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m20';
+const APP_VER='v2-2026-12-05-m21';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -408,7 +408,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw()};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw(),set_service_types:()=>pServiceTypes()};
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
@@ -1163,6 +1163,47 @@ async function sqSave(){
   const {error}=await sb.rpc('staff_add_entry',{p_party:id,p_kind:k,p_amount:a,p_note:n});
   if(error)return toast(/Could not find|schema cache/i.test(error.message||'')?'القبض والصرف لسه مش مفعّل لحسابك':((error&&(error.message||error.details))||'تعذر التسجيل'),1);
   toast('تم التسجيل على خزنة DEMO');sqKind(k);
+}
+
+/* ---------- service types (أنواع الخدمة) ---------- */
+async function pServiceTypes(){
+  let L;
+  try{L=(await run(sb.from('service_types').select('*').order('sort').order('id')))||[]}
+  catch(e){return main(`<h1 class="pt">أنواع الخدمة</h1><div class="card"><span class="tag red">تعذر تحميل أنواع الخدمة</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  main(`<h1 class="pt">أنواع الخدمة</h1><div class="card"><h2>أنواع الخدمة</h2>
+  <p class="muted">الخدمات اللي بتتسجل في شاشة الصيانة. الإضافة والتعديل للموظفين، والحذف للمدير.</p>
+  <div class="row"><button class="btn" onclick="stForm()">+ نوع خدمة</button></div>
+  <div class="tw"><table><thead><tr><th>#</th><th>الاسم</th><th>الوصف</th><th>تهمة التعبئة</th><th>الحالة</th><th></th></tr></thead><tbody>
+  ${L.length?L.map(x=>`<tr><td>${x.id}</td><td>${esc(x.name)}</td><td>${esc(x.description||'')}</td><td>${money(x.fill_fee||0)}</td><td>${x.active?'<span class="tag green">مفعّل</span>':'<span class="tag amber">موقوف</span>'}</td><td><button class="btn g s" onclick="stForm(${x.id})">تعديل</button>${isAdmin()?` <button class="btn r s" onclick="stDel(${x.id})">حذف</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">مفيش أنواع خدمة مسجلة لسه</td></tr>'}
+  </tbody></table></div></div>`);
+  window._stypes=L;
+}
+function stForm(id){
+  const x=id?(window._stypes||[]).find(v=>v.id===id):{name:'',description:'',fill_fee:0,active:true,sort:0};
+  if(!x)return toast('النوع مش موجود',1);
+  modal(`<h2>${id?'تعديل نوع خدمة #'+id:'نوع خدمة جديد'}</h2><form id="stf"><div class="f2">
+  ${fld('الاسم','name',x.name,'text','required')}
+  ${fld('تهمة التعبئة','fill_fee',x.fill_fee,'number','step="any"')}
+  ${fld('الترتيب','sort',x.sort||0,'number','step="1"')}
+  <div><label>الحالة</label><select name="active"><option value="1" ${x.active?'selected':''}>مفعّل</option><option value="0" ${!x.active?'selected':''}>موقوف</option></select></div>
+  </div><label>الوصف</label><textarea name="description">${esc(x.description||'')}</textarea>
+  <p class="row"><button class="btn">حفظ</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button></p></form>`);
+  $('#stf').onsubmit=async e=>{
+    e.preventDefault();const f=readForm(e.target);
+    const row={name:f.name,description:(f.description||'').trim()||null,fill_fee:num(f.fill_fee),sort:parseInt(f.sort)||0,active:f.active==='1'};
+    try{
+      if(id)await run(sb.from('service_types').update(row).eq('id',id));
+      else await run(sb.from('service_types').insert(row));
+    }catch(err){return toast((err&&(err.message||err.details))||'تعذر الحفظ',1)}
+    closeModal();toast('تم الحفظ');pServiceTypes();
+  };
+}
+async function stDel(id){
+  if(!isAdmin())return toast('الحذف للمدير فقط',1);
+  const x=(window._stypes||[]).find(v=>v.id===id)||{};
+  if(!confirm('حذف نوع الخدمة "'+(x.name||'')+'"؟'))return;
+  try{await run(sb.from('service_types').delete().eq('id',id))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الحذف',1)}
+  toast('تم الحذف');pServiceTypes();
 }
 
 async function pQuote(){
