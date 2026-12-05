@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m93';
+const APP_VER='v2-2026-12-05-m94';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2658,10 +2658,33 @@ async function docPdfBlob(){
   var a5=docPaper()==='A5';
   return pdfFromJpeg(jpg,cv.width,cv.height,a5?419.53:595.28,a5?595.28:841.89);
 }
+function docFileBase(){
+  var slug='document',num='';
+  try{
+    var root=document.querySelector('#docov .dc .page');
+    if(root){
+      var t=String(((root.querySelector('.meta .t')||{}).textContent)||'').toLowerCase();
+      var n=String(((root.querySelector('.meta .n')||{}).textContent)||'');
+      num=(n.match(/\d+/)||[''])[0];
+      if(root.classList.contains('rec'))slug='receipt';
+      else if(root.classList.contains('rep'))slug='maintenance-order';
+      else if(/quotation/.test(t))slug='quote';
+      else if(/credit/.test(t))slug='credit-note';
+      else if(/sale/.test(t))slug='invoice';
+      else if(/repair/.test(t))slug='maintenance-order';
+      else if(/receipt/.test(t))slug='receipt';
+      else if(/voucher/.test(t))slug='payment-voucher';
+      else if(/statement/.test(t))slug='statement';
+      else if(t.trim())slug=t.trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+    }
+  }catch(e){}
+  if(!num)num=String(Date.now()).slice(-6);
+  return slug+'-'+num;
+}
 async function pdfDoc(){
   var blob;
   try{blob=await docPdfBlob()}catch(e){return toast('\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0640PDF',1)}
-  var f=new File([blob],'document-'+Date.now()+'.pdf',{type:'application/pdf'});
+  var f=new File([blob],docFileBase()+'.pdf',{type:'application/pdf'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'PDF'});return}}catch(e){if(e&&e.name==='AbortError')return}
   var u=URL.createObjectURL(blob);
   var a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();
