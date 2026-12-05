@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m97';
+const APP_VER='v2-2026-12-05-m98';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2659,7 +2659,7 @@ async function deflateBytes(u8){
   var ab=await new Response(cs.readable).arrayBuffer();
   return new Uint8Array(ab);
 }
-function pdfImage(img,w,h,pw,ph,filter){
+function pdfImage(img,w,h,pw,ph,filter,dp){
   var enc=new TextEncoder(),parts=[],off=0,o=[];
   function push(x){var bb=(typeof x==='string')?enc.encode(x):x;parts.push(bb);off+=bb.length}
   push('%PDF-1.4\n');
@@ -2668,7 +2668,7 @@ function pdfImage(img,w,h,pw,ph,filter){
   o[3]=off;push('3 0 obj\n<</Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources <</XObject <</Im0 5 0 R>>>> /Contents 4 0 R>>\nendobj\n');
   var content='q\n'+pw+' 0 0 '+ph+' 0 0 cm\n/Im0 Do\nQ\n';
   o[4]=off;push('4 0 obj\n<</Length '+content.length+'>>\nstream\n'+content+'endstream\nendobj\n');
-  o[5]=off;push('5 0 obj\n<</Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter '+filter+' /Length '+img.length+'>>\nstream\n');
+  o[5]=off;push('5 0 obj\n<</Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter '+filter+(dp?' /DecodeParms '+dp:'')+' /Length '+img.length+'>>\nstream\n');
   push(img);push('\nendstream\nendobj\n');
   var xref=off,x='xref\n0 6\n0000000000 65535 f \n';
   for(var i=1;i<=5;i++)x+=('0000000000'+o[i]).slice(-10)+' 00000 n \n';
@@ -2687,7 +2687,7 @@ async function pdfFromCanvas(cv,pw,ph){
         for(var x=0;x<W;x++){raw[p++]=px[so];raw[p++]=px[so+1];raw[p++]=px[so+2];so+=4}
       }
       var comp=await deflateBytes(raw);
-      return pdfImage(comp,W,H,pw,ph,'/FlateDecode');
+      return pdfImage(comp,W,H,pw,ph,'/FlateDecode','<</Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns '+W+'>>');
     }catch(e){}
   }
   var jpg=b64Bytes(cv.toDataURL('image/jpeg',0.96).split(',')[1]);
