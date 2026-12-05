@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m25';
+const APP_VER='v2-2026-12-05-m26';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1298,6 +1298,95 @@ function withInv(h){
   if(!extra)return h;
   const i=h.lastIndexOf('</div>');
   return i<0?h+extra:h.slice(0,i)+extra+h.slice(i);
+}
+
+/* ---------- schema-aware records (overrides the generic engine above) ---------- */
+const RECF={
+ crm_leads:[{n:'company',l:'الشركة'},{n:'phone',l:'الموبايل'},{n:'email',l:'الإيميل'},{n:'source',l:'المصدر'},{n:'status',l:'الحالة'},{n:'owner',l:'المسؤول'},{n:'est_value',l:'القيمة المتوقعة',t:'number'}],
+ crm_followups:[{n:'lead',l:'اليؤدي'},{n:'ftype',l:'النوع'},{n:'next_date',l:'الميعاد القادم',t:'date'},{n:'done_flag',l:'تم',t:'check'}],
+ crm_campaigns:[{n:'ctype',l:'النوع'},{n:'audience',l:'الجمهور'},{n:'start_date',l:'البداية',t:'date'},{n:'end_date',l:'النهاية',t:'date'}],
+ crm_proposals:[{n:'lead',l:'اليؤدي'},{n:'amount',l:'المبلغ',t:'number'},{n:'pstatus',l:'الحالة'}],
+ crm_proposal_template:[{n:'body',l:'نص الاقتراح',t:'textarea'}],
+ hrm_payroll:[{n:'employee',l:'الموظف'},{n:'department',l:'القسم'},{n:'designation',l:'التعيين'},{n:'month_year',l:'شهر سنة'},{n:'ref_no',l:'الرقم المرجعي'},{n:'amount',l:'الإجمالي',t:'number'},{n:'pay_status',l:'حالة الدفع'}],
+ hrm_attendance:[{n:'employee',l:'الموظف'},{n:'clock_in',l:'الحضور',t:'datetime-local'},{n:'clock_out',l:'الانصراف',t:'datetime-local'},{n:'shift_name',l:'التحول'}],
+ hrm_leave:[{n:'employee',l:'الموظف'},{n:'ltype',l:'نوع الإجازة'},{n:'from_date',l:'من',t:'date'},{n:'to_date',l:'إلى',t:'date'},{n:'lstatus',l:'الحالة'}],
+ hrm_leave_type:[{n:'days',l:'عدد الأيام',t:'number'}],
+ hrm_holiday:[{n:'hdate',l:'التاريخ',t:'date'}],
+ hrm_departments:[{n:'manager',l:'المدير'}],
+ hrm_designations:[{n:'department',l:'الإدارة'}],
+ hrm_sales_targets:[{n:'employee',l:'الموظف'},{n:'month_year',l:'الشهر'},{n:'target',l:'المستهدف',t:'number'},{n:'achieved',l:'المحقق',t:'number'}],
+ ess_tasks:[{n:'tstatus',l:'الحالة'},{n:'start_date',l:'تاريخ البدء',t:'date'},{n:'end_date',l:'تاريخ الانتهاء',t:'date'},{n:'hours',l:'الساعات المقدرة',t:'number'},{n:'assigned_by',l:'عين من'},{n:'assigned_to',l:'مخصص ل'}],
+ ess_docs:[{n:'doc_type',l:'النوع'},{n:'link',l:'الرابط'}],
+ ess_memos:[{n:'to_who',l:'إلى'},{n:'body',l:'النص',t:'textarea'}],
+ ess_reminder:[{n:'remind_at',l:'التذكير',t:'datetime-local'}],
+ ess_messages:[{n:'to_who',l:'إلى'},{n:'body',l:'الرسالة',t:'textarea'}],
+ ess_kb:[{n:'kb_cat',l:'التصنيف'},{n:'body',l:'المحتوى',t:'textarea'}],
+ orders:[{n:'customer',l:'العميل'},{n:'phone',l:'الموبايل'},{n:'ostatus',l:'الحالة'},{n:'total',l:'الإجمالي',t:'number'},{n:'when_date',l:'التاريخ',t:'date'}],
+ shipments:[{n:'order_ref',l:'الفاتورة'},{n:'carrier',l:'شركة الشحن'},{n:'tracking',l:'رقم التتبع'},{n:'ostatus',l:'حالة الشحن'},{n:'when_date',l:'التاريخ',t:'date'}],
+ po:[{n:'supplier',l:'المورد'},{n:'pstatus',l:'الحالة'},{n:'total',l:'الإجمالي',t:'number'},{n:'when_date',l:'التاريخ',t:'date'}],
+ warranties:[{n:'months',l:'عدد الشهور',t:'number'},{n:'terms',l:'الشروط',t:'textarea'}],
+ discounts:[{n:'percent',l:'النسبة %',t:'number'},{n:'amount',l:'المبلغ',t:'number'}],
+ price_groups:[{n:'percent',l:'نسبة الزيادة %',t:'number'}],
+ units:[{n:'short',l:'الاختصار'}],
+ categories:[{n:'parent',l:'الأب'}],
+ brands:[{n:'country',l:'البلد'}]
+};
+function recVal(r,k){const v=r[k];if(v!==undefined&&v!==null&&v!=='')return v;const d=r.details||{};return (d[k]===undefined||d[k]===null)?'':d[k]}
+async function pRecords(kind){
+  const title=REC[kind]||kind;
+  const cols=[['name','الاسم']].concat((RECF[kind]||[]).map(f=>[f.n,f.l]));
+  let L;
+  try{L=(await run(sb.from('app_records').select('*').eq('kind',kind).order('sort').order('id')))||[]}
+  catch(e){return main(`<h1 class="pt">${esc(title)}</h1><div class="card"><span class="tag red">تعذر تحميل ${esc(title)}</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  window._rec={kind:kind,rows:L};
+  main(`<h1 class="pt">${esc(title)}</h1><div class="card"><h2>${esc(title)}</h2>
+  <p class="muted">السجلات بتتحفظ في قاعدة البيانات وبتظهر تاني لما تفتح الشاشة. الإضافة والتعديل للموظفين، والحذف للمدير.</p>
+  <div class="row"><input id="rq" placeholder="بحث"><button class="btn" onclick="recForm()">+ إضافة</button></div>
+  <div class="muted" id="rcnt2"></div>
+  <div class="tw"><table><thead><tr><th>#</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th>الحالة</th><th></th></tr></thead><tbody id="rtb"></tbody></table></div></div>`);
+  const draw=()=>{
+    const q=($('#rq').value||'').trim().toLowerCase();
+    const R=L.filter(x=>!q||cols.some(c=>String(recVal(x,c[0])).toLowerCase().includes(q))||String(x.note||'').toLowerCase().includes(q));
+    $('#rcnt2').textContent=R.length+' من '+L.length;
+    $('#rtb').innerHTML=R.length?R.map(x=>`<tr><td>${x.id}</td>${cols.map(c=>`<td>${esc(String(recVal(x,c[0])))}</td>`).join('')}<td>${x.active?'<span class="tag green">مفعّل</span>':'<span class="tag amber">موقوف</span>'}</td><td><button class="btn g s" onclick="recForm(${x.id})">تعديل</button>${isAdmin()?` <button class="btn r s" onclick="recDel(${x.id})">حذف</button>`:''}</td></tr>`).join(''):`<tr><td colspan="${cols.length+3}" class="muted">مفيش سجلات لسه</td></tr>`;
+  };
+  $('#rq').oninput=draw;draw();
+}
+function recForm(id){
+  const ctx=window._rec||{};const x=id?(ctx.rows||[]).find(v=>v.id===id):{name:'',value:'',note:'',sort:0,active:true};
+  if(!x)return toast('السجل مش موجود',1);
+  const F=RECF[ctx.kind]||[];
+  const extra=F.map(f=>{
+    const v=recVal(x,f.n);
+    if(f.t==='textarea')return `<label>${esc(f.l)}</label><textarea name="${f.n}">${esc(v)}</textarea>`;
+    if(f.t==='check')return `<div><label>${esc(f.l)}</label><select name="${f.n}"><option value="1" ${v?'selected':''}>نعم</option><option value="0" ${!v?'selected':''}>لا</option></select></div>`;
+    return fld(f.l,f.n,v,f.t||'text');
+  }).join('');
+  modal(`<h2>${id?'تعديل #'+id:'إضافة سجل'}</h2><form id="rcf"><div class="f2">
+  ${fld('الاسم','name',x.name,'text','required')}
+  ${extra}
+  <div><label>الحالة</label><select name="active"><option value="1" ${x.active?'selected':''}>مفعّل</option><option value="0" ${!x.active?'selected':''}>موقوف</option></select></div>
+  ${fld('الترتيب','sort',x.sort||0,'number','step="1"')}
+  </div><label>ملاحظة</label><textarea name="note">${esc(x.note||'')}</textarea>
+  <p class="row"><button class="btn">حفظ</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button></p></form>`);
+  $('#rcf').onsubmit=async e=>{
+    e.preventDefault();const f=readForm(e.target);
+    const det={};
+    F.forEach(q=>{let v=f[q.n];if(q.t==='check')v=(v==='1');det[q.n]=(v===undefined||v===null||v==='')?null:(q.t==='number'?num(v):v)});
+    const row={kind:ctx.kind,name:f.name,value:null,note:(f.note||'').trim()||null,sort:parseInt(f.sort)||0,active:f.active==='1',details:det};
+    try{
+      if(id)await run(sb.from('app_records').update(row).eq('id',id));
+      else await run(sb.from('app_records').insert(row));
+    }catch(err){return toast((err&&(err.message||err.details))||'تعذر الحفظ',1)}
+    closeModal();toast('تم الحفظ');pRecords(ctx.kind);
+  };
+}
+async function recDel(id){
+  if(!isAdmin())return toast('الحذف للمدير فقط',1);
+  const ctx=window._rec||{};const x=(ctx.rows||[]).find(v=>v.id===id)||{};
+  if(!confirm('حذف "'+(x.name||'')+'"؟'))return;
+  try{await run(sb.from('app_records').delete().eq('id',id))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الحذف',1)}
+  toast('تم الحذف');pRecords(ctx.kind);
 }
 
 async function pQuote(){
