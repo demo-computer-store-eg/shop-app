@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m90';
+const APP_VER='v2-2026-12-05-m91';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2628,12 +2628,18 @@ async function docShot(){
   if(!w||!h)throw new Error('no size');
   var clone=root.cloneNode(true);
   clone.style.margin='0';
-  var inner='<div xmlns="http://www.w3.org/1999/xhtml"><style>'+fc+css+'</style><div id="docov"><div class="dc" dir="rtl">'+clone.outerHTML+'</div></div></div>';
+  var wrap=document.createElement('div');
+  wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+  var stEl=document.createElement('style');stEl.textContent=fc+css;wrap.appendChild(stEl);
+  var dcv=document.createElement('div');dcv.id='docov';
+  var dcd=document.createElement('div');dcd.className='dc';dcd.dir='rtl';
+  dcd.appendChild(clone);dcv.appendChild(dcd);wrap.appendChild(dcv);
+  var inner=new XMLSerializer().serializeToString(wrap);
   var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'+inner+'</foreignObject></svg>';
   var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
   var img=new Image();
   await new Promise(function(res,rej){img.onload=res;img.onerror=function(){rej(new Error('svg render'))};img.src=url});
-  var S=2,cv=document.createElement('canvas');cv.width=w*S;cv.height=h*S;
+  var S=Math.max(1,(docPaper()==='A5'?874:1240)/w),cv=document.createElement('canvas');cv.width=Math.round(w*S);cv.height=Math.round(h*S);
   var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.drawImage(img,0,0,cv.width,cv.height);
   try{URL.revokeObjectURL(url)}catch(e){}
