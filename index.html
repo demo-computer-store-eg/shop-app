@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m110';
+const APP_VER='v2-2026-12-05-m111';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3256,7 +3256,7 @@ function trInit(after){
   if(FUNDS.length>1&&$('#tf2'))$('#tf2').selectedIndex=1;
   const ld=async()=>{
     const T=(await run(sb.from('transfers').select('*').order('id',{ascending:false}).limit(15)))||[];
-    $('#tfl').innerHTML=T.length?`<div class="tw"><table><tr><td class="hd">#</td><td class="hd">التاريخ</td><td class="hd">من</td><td class="hd">إلى</td><td class="hd">المبلغ</td><td class="hd">ملاحظة</td><td class="hd"></td></tr>${T.map(t=>`<tr><td>${t.id}</td><td style="white-space:nowrap">${esc(String(t.day||''))}</td><td>${esc(t.from_name||'')}</td><td>${esc(t.to_name||'')}</td><td class="ltr">${money(t.amount)}</td><td>${esc(t.note||'')}</td><td><button class="btn r s" onclick="delTr(${t.id})">حذف / عكس</button></td></tr>`).join('')}</table></div>`:'<p class="muted">مفيش تحويلات لسه</p>';
+    $('#tfl').innerHTML=T.length?`<div class="tw"><table><tr><td class="hd">#</td><td class="hd">التاريخ</td><td class="hd">من</td><td class="hd">إلى</td><td class="hd">المبلغ</td><td class="hd">ملاحظة</td><td class="hd">تعديل</td><td class="hd">حذف</td></tr>${T.map(t=>`<tr><td>${t.id}</td><td style="white-space:nowrap">${esc(String(t.day||''))}</td><td>${esc(t.from_name||'')}</td><td>${esc(t.to_name||'')}</td><td class="ltr">${money(t.amount)}</td><td>${esc(t.note||'')}</td><td><button class="btn g s" onclick="editTr(${t.id})">تعديل</button></td><td><button class="btn r s" onclick="delTr(${t.id})">حذف</button></td></tr>`).join('')}</table></div>`:'<p class="muted">مفيش تحويلات لسه</p>';
   };
   window._ldt=ld;ld();
   $('#tfg').onclick=async()=>{
@@ -3269,9 +3269,40 @@ function trInit(after){
   };
 }
 async function delTr(id){
-  if(!confirm('حذف التحويل وإرجاع الرصيدين؟'))return;
-  await run(sb.rpc('delete_transfer',{p_id:id}));
-  toast('تم');
+  const t=await run(sb.from('transfers').select('*').eq('id',id).maybeSingle());
+  if(!t)return toast('التحويل مش موجود',1);
+  if(!confirm('حذف تحويل '+money(t.amount)+' من '+t.from_name+' إلى '+t.to_name+'؟\nهيتشال القيدين من دفتر الحسابات، وأرصدة الصندوقين ترجع زي ما كانت قبل التحويل بالظبط.'))return;
+  try{await run(sb.rpc('transfer_remove',{p_id:id}))}catch(e){return}
+  await ledLog('DELETE transfers',`حذف تحويل #${id}: ${money(t.amount)} من ${t.from_name} إلى ${t.to_name} (يوم ${String(t.day||'')}) - القيدين اتشالوا والأرصدة رجعت`);
+  toast('تم حذف التحويل');
+  if(page==='acc_transfer')return pAccTransfer();
+  go(page||'dash');
+}
+async function editTr(id){
+  const t=await run(sb.from('transfers').select('*').eq('id',id).maybeSingle());
+  if(!t)return toast('التحويل مش موجود',1);
+  await loadFunds();
+  const opt=v=>FUNDS.map(f=>`<option value="${f.old_id}" ${String(f.old_id)===String(v)?'selected':''}>${esc(f.name)}</option>`).join('');
+  modal(`<h2>تعديل تحويل #${t.id}</h2>
+  <p class="muted">التعديل بيشيل القيدين القدام ويسجل القيدين الجداد، والأرصدة بتتظبط على الفرق.</p>
+  <div class="f2"><div><label>من</label><select id="et1">${opt(t.from_fund)}</select></div><div><label>إلى</label><select id="et2">${opt(t.to_fund)}</select></div></div>
+  <div class="f2"><div><label>المبلغ</label><input id="eta" type="number" step="any" inputmode="decimal" value="${Number(t.amount)||0}"></div><div><label>التاريخ</label><input id="etd" type="date" value="${esc(String(t.day||'').slice(0,10))}"></div></div>
+  <div><label>ملاحظة</label><input id="etn" value="${esc(t.note||'')}"></div>
+  <p class="row"><button class="btn" onclick="editTrSave(${t.id})">حفظ التعديل</button><button class="btn g" onclick="closeModal()">إلغاء</button></p>`);
+}
+async function editTrSave(id){
+  const from=parseInt($('#et1').value),to=parseInt($('#et2').value),a=num($('#eta').value),day=$('#etd').value||null,note=$('#etn').value||'';
+  if(!(a>0))return toast('اكتب المبلغ',1);
+  if(from===to)return toast('اختار صندوقين مختلفين',1);
+  const t=await run(sb.from('transfers').select('*').eq('id',id).maybeSingle());
+  if(!t)return toast('التحويل مش موجود',1);
+  const fn=(FUNDS.find(f=>String(f.old_id)===String(from))||{}).name||'',tn=(FUNDS.find(f=>String(f.old_id)===String(to))||{}).name||'';
+  if(!confirm('حفظ تعديل تحويل #'+id+'؟\nقبل: '+t.from_name+' '+money(t.amount)+'\nبعد: '+fn+' '+money(a)+'\nالقيدين القدام هيتشالوا والأرصدة هتتظبط.'))return;
+  let nid=null;
+  try{nid=await run(sb.rpc('transfer_edit',{p_id:id,p_from:from,p_to:to,p_amount:a,p_day:day,p_note:note}))}catch(e){return}
+  await ledLog('EDIT transfers',`تعديل تحويل #${id} (${money(t.amount)} من ${t.from_name} إلى ${t.to_name}) بقى تحويل #${nid} (${money(a)} من ${fn} إلى ${tn})`);
+  toast('تم تعديل التحويل #'+nid);
+  closeModalAll();
   if(page==='acc_transfer')return pAccTransfer();
   go(page||'dash');
 }
