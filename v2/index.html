@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m4';
+const APP_VER='v2-2026-12-05-m5';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -513,6 +513,19 @@ const sel=(l,n,opts,v='')=>`<div><label>${l}</label><select name="${n}">${opts.m
 const ERR=e=>e&&e.message?e.message:String(e);
 async function run(p){const r=await p;if(r.error){toast(ERR(r.error),1);throw r.error}return r.data}
 function autoRefresh(fn,ms){const id=setInterval(()=>{if($('#modal').style.display!=='flex')fn()},ms);timers.push({pg:1,id});}
+var QSRC=[];
+function qSum(){var sub=QC.reduce(function(s,l){return s+(+l.qty||0)*(+l.price||0)},0);var d=Math.max(0,num(($('[name=qdisc]')||{}).value));d=Math.min(d,sub);return{sub:sub,disc:d,tot:Math.max(0,sub-d)}}
+function qDraw(){
+  var b=$('#qcb');if(!b)return;
+  b.innerHTML=QC.length?QC.map(function(l,i){
+    return '<tr><td>'+esc(l.name)+'</td>'
+    +'<td><input type="number" min="1" value="'+l.qty+'" onchange="QC['+i+'].qty=Math.max(1,parseInt(this.value)||1);qDraw()"></td>'
+    +'<td><input type="number" step="any" value="'+l.price+'" onchange="QC['+i+'].price=num(this.value);qDraw()"></td>'
+    +'<td class="ltr">'+money((+l.qty||0)*(+l.price||0))+'</td>'
+    +'<td><button class="btn g s" onclick="QC.splice('+i+',1);qDraw()">✕</button></td></tr>'}).join('')
+    :'<tr><td colspan="5" class="muted">لسه مفيش بنود - ابحث فوق واضغط على الصنف، أو استخدم "بند حر"</td></tr>';
+  var t=qSum(),el=$('#qtt');if(el)el.textContent=money(t.tot);
+}
 async function pQuote(){
   QSRC=await run(sb.from('items').select('id,name,model,serial,sku,qty,price,category').order('name').limit(3000));
   if(!QED)QC=[];
