@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m27';
+const APP_VER='v2-2026-12-05-m28';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2960,9 +2960,9 @@ async function pCashFlow(){
     const cur=use.reduce((s,id)=>s+(bal[String(id)]||0),0);
     const open=cur-(din-dout), close=open+din-dout;
     window._cfL={L,din,dout,open,close,a,b};
-    let run=open;
-    const body=L.map(x=>{run+=Number(x.debit||0)-Number(x.credit||0);
-      return `<tr><td class="ltr">${fd(x.day)}</td><td>${esc(nm[String(x.party_id)]||('#'+x.party_id))}</td><td>${esc(x.remarks||'')}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td class="ltr">${money(run)}</td></tr>`}).join('');
+    let rbal=open;
+    const body=L.map(x=>{rbal+=Number(x.debit||0)-Number(x.credit||0);
+      return `<tr><td class="ltr">${fd(x.day)}</td><td>${esc(nm[String(x.party_id)]||('#'+x.party_id))}</td><td>${esc(x.remarks||'')}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td class="ltr">${money(rbal)}</td></tr>`}).join('');
     $('#cfo').innerHTML=`<div class="grid">
       <div class="stat"><span>رصيد أول الفترة</span><b>${money(open)}</b></div>
       <div class="stat"><span>داخل</span><b>${money(din)}</b></div>
