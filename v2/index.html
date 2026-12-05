@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m98';
+const APP_VER='v2-2026-12-05-m99';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3134,6 +3134,83 @@ async function pAccSettings(){
   $('#nfb').onclick=async()=>{const n=prompt('اسم الصندوق الجديد');if(!n)return;await run(sb.rpc('new_fund',{p_name:n}));toast('تمت الإضافة');pAccSettings()};
 }
 
+/* ---------- POS quick actions: expenses + shift details (m99) ---------- */
+async function posExpAdd(){
+  await loadFunds();await loadEcats();
+  modal(`<h2>إضافة مصاريف</h2>
+  <form id="pef"><div class="f2">
+    ${fld('التاريخ','day',ymd(new Date()),'date',isAdmin()?'':'readonly')}
+    ${sel('النوع','category',ecatList())}
+    ${fld('المبلغ','amount','','number','step="any" required')}
+    ${fld('ملاحظة','note')}
+    <div><label>مدفوع من صندوق</label><select name="fund">${isAdmin()?'<option value="">بدون (لا يؤثر على صندوق)</option>'+fundOpts():'<option value="82">DEMO (الدرج)</option>'}</select></div>
+  </div>
+  <p><button class="btn">حفظ المصروف</button> <button type="button" class="btn g" onclick="closeModal()">إلغاء</button></p></form>`);
+  const f=$('#pef');
+  if(f)f.onsubmit=async e=>{
+    e.preventDefault();
+    const v=readForm(e.target);
+    const amt=num(v.amount);
+    if(!(amt>0))return toast('اكتب مبلغ صحيح',1);
+    const btn=e.target.querySelector('button[type=submit],button:not([type])');
+    if(btn)btn.disabled=true;
+    try{
+      await run(sb.rpc('add_expense',{p_day:v.day,p_cat:v.category,p_amount:amt,p_note:v.note,p_fund:v.fund?parseInt(v.fund):null}));
+    }catch(err){
+      if(btn)btn.disabled=false;
+      return toast('تعذر حفظ المصروف: '+((err&&(err.message||err.details))||''),1);
+    }
+    closeModal();toast('تم تسجيل المصروف');
+  };
+}
+async function posShift(){
+  const today=ymd(new Date());
+  modal(`<h2>تفاصيل الوردية</h2><p class="muted">الوردية الحالية: النهاردة ${fd(today)} — من أول اليوم لحد دلوقتي.</p><p class="muted" id="shload">بيتم التحميل...</p><div id="shbody"></div>`);
+  let S=[],E=[],D=null,errS='',errD='';
+  try{S=(await run(sb.from('sales').select('id,created_at,total,paid,method,user_email').gte('created_at',today+'T00:00:00').lte('created_at',today+'T23:59:59').order('created_at',{ascending:false}).limit(1000)))||[]}catch(e){errS=String((e&&(e.message||e.details))||e)}
+  try{E=(await run(sb.from('expenses').select('id,day,amount,category,note,user_email').eq('day',today).order('id',{ascending:false}).limit(1000)))||[]}catch(e){}
+  try{D=await run(sb.rpc('drawer_info'))}catch(e){errD=String((e&&(e.message||e.details))||e)}
+  const load=$('#shload');if(load)load.remove();
+  const box=$('#shbody');if(!box)return;
+  const n=S.length;
+  const total=S.reduce((a,x)=>a+Number(x.total||0),0);
+  const paid=S.reduce((a,x)=>a+Number(x.paid||0),0);
+  const cash=S.filter(x=>/نقد|كاش|cash/i.test(String(x.method||''))).reduce((a,x)=>a+Number(x.total||0),0);
+  const other=total-cash;
+  const exp=E.reduce((a,x)=>a+Number(x.amount||0),0);
+  const nExp=E.length;
+  let dRows=[],bal=null,din=0,dout=0,dOpen=null;
+  if(D){
+    bal=Number(D.balance||0);
+    dRows=(D.rows||[]).filter(r=>String(r.day||'').slice(0,10)===today);
+    din=dRows.reduce((a,r)=>a+Number(r.debit||0),0);
+    dout=dRows.reduce((a,r)=>a+Number(r.credit||0),0);
+    dOpen=bal-din+dout;
+  }
+  const mine=String((me&&(me.email||me.name))||'');
+  box.innerHTML=`<div class="grid">
+    <div class="stat"><span>عدد الفواتير</span><b class="ltr">${n}</b></div>
+    <div class="stat"><span>إجمالي المبيعات</span><b class="ltr">${money(total)}</b></div>
+    <div class="stat"><span>مدفوع من الفواتير</span><b class="ltr">${money(paid)}</b></div>
+    <div class="stat"><span>مبيعات نقدية</span><b class="ltr">${money(cash)}</b></div>
+    <div class="stat"><span>مصاريف (${nExp})</span><b class="ltr">${money(exp)}</b></div>
+    <div class="stat"><span>الصافي (مبيعات - مصاريف)</span><b class="ltr">${money(total-exp)}</b></div>
+  </div>
+  ${errS?`<p class="muted">تعذر قراءة الفواتير: ${esc(errS)}</p>`:''}
+  <h3>حركة الدرج النهاردة</h3>
+  ${D?`<div class="grid">
+    <div class="stat"><span>رصيد أول اليوم</span><b class="ltr">${money(dOpen)}</b></div>
+    <div class="stat"><span>داخل الدرج</span><b class="ltr">${money(din)}</b></div>
+    <div class="stat"><span>خارج من الدرج</span><b class="ltr">${money(dout)}</b></div>
+    <div class="stat"><span>الرصيد الحالي في الدرج</span><b class="ltr">${money(bal)}</b></div>
+  </div>
+  <div class="tw"><table><thead><tr><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد بعدها</th></tr></thead><tbody>
+    ${dRows.length?dRows.map(r=>`<tr><td>${esc(r.remarks||'')}</td><td class="ltr">${Number(r.debit||0)?money(r.debit):''}</td><td class="ltr">${Number(r.credit||0)?money(r.credit):''}</td><td class="ltr">${money(r.bal)}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">مفيش حركة على الدرج النهاردة</td></tr>'}
+  </tbody></table></div>`:`<p class="muted">تعذر قراءة رصيد الدرج: ${esc(errD||'غير متاح')}</p>`}
+  ${E.length?`<h3>مصاريف الوردية</h3><div class="tw"><table><thead><tr><th>النوع</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>${E.slice(0,12).map(x=>`<tr><td>${esc(x.category||'')}</td><td class="ltr">${money(x.amount)}</td><td>${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <p class="muted">المستخدم: ${esc(mine||'—')}</p>
+  <p><button class="btn g" onclick="closeModal()">إغلاق</button></p>`;
+}
 /* ================= POS cashier + drafts (Sokrat shape, our data/RPCs) ================= */
 async function pPOS(){
   await loadFunds();
@@ -3144,8 +3221,8 @@ async function pPOS(){
   const defFund=()=>FUNDS.find(f=>f.is_default)||FUNDS[0];
   main(`<div class="postop"><h1 class="pt" style="margin:0">نقطة بيع</h1><span class="mut">${fd(new Date())}</span><span class="sp"></span>
     <button class="btn g s" id="posRecent">آخر العمليات</button>
-    <button class="btn g s" onclick="toast('إضافة المصاريف هتتفعل مع شاشة المصاريف',0)">إضافة المصاريف</button>
-    <button class="btn g s" onclick="toast('الورديات هتتفعل مع تقرير المناوبة',0)">تفاصيل الوردية</button></div>
+    <button class="btn g s" onclick="posExpAdd()">إضافة المصاريف</button>
+    <button class="btn g s" onclick="posShift()">تفاصيل الوردية</button></div>
   <div class="posbody">
    <div class="poscart card">
     <div class="f2"><div><label>العميل</label><input id="pcust" list="cl" autocomplete="off" placeholder="عميل نقدي" value="${esc(pre.customer||'')}"><datalist id="cl">${CL.map(c=>`<option value="${esc(c.name)}" label="${esc(c.phone||'')}">`).join('')}</datalist></div>${fld('الموبايل','pph',pre.phone||'')}</div>
