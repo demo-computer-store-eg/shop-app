@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m83';
+const APP_VER='v2-2026-12-05-m84';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2588,6 +2588,9 @@ async function shareDoc(){
   const u=URL.createObjectURL(blob);const dc=document.querySelector('#docov .dc');
   if(dc)dc.innerHTML='<p style="text-align:center;font-size:14px">اضغط مطولا على الصورة ثم اختر "حفظ" أو "مشاركة" أو "طباعة"</p><img src="'+u+'" style="width:100%;max-width:760px;display:block;margin:auto;border:1px solid #ccc">';
 }
+function docPaper(){try{return localStorage.getItem('demo_paper_'+((me&&me.id)||''))==='A5'?'A5':'A4'}catch(e){return 'A4'}}
+function applyPaper(){const p=docPaper(),st=document.getElementById('docpg');if(!st)return;st.textContent='@page{size:'+p+'}'+(p==='A5'?'#docov .dc .page{zoom:.7048}':'')}
+function setPaper(v){try{localStorage.setItem('demo_paper_'+((me&&me.id)||''),v==='A5'?'A5':'A4')}catch(e){}applyPaper()}
 function showDoc(html){
   closeDoc();
   const dx=window._docX||'';window._docX='';
@@ -2596,8 +2599,8 @@ function showDoc(html){
   let css='';d.querySelectorAll('style').forEach(e=>{css+=e.textContent;e.remove()});
   css=css.replace(/@media print\{[^}]*\}\}?/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>'#docov .dc '+(x.trim()==='body'?'':x.trim())).join(',')+'{');
   const o=document.createElement('div');o.id='docov';
-  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+dx+'</div><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
-  document.body.appendChild(o);document.body.classList.add('hasdoc');o.scrollTop=0;if(!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))setTimeout(()=>window.print(),500);
+  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
+  document.body.appendChild(o);document.body.classList.add('hasdoc');o.scrollTop=0;try{const sel=document.getElementById('dpaper');if(sel)sel.value=docPaper();applyPaper()}catch(e){}if(!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))setTimeout(()=>window.print(),500);
 }
 /* ---------- print / sale document (A4, colour) ---------- */
 const SALE_CSS=`@page{size:210mm 297mm;margin:0}
@@ -2838,7 +2841,7 @@ async function salePngBlob(){
   if(!root)throw new Error('no sale doc');
   const imgs=[...root.querySelectorAll('img')];
   await Promise.all(imgs.map(im=>(im.complete&&im.naturalWidth)?null:(im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=r;im.onerror=r}))));
-  const cv=renderDocToCanvas(root,1240);
+  const cv=renderDocToCanvas(root,docPaper()==='A5'?874:1240);
   return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
 
