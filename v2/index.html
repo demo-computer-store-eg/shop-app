@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m91';
+const APP_VER='v2-2026-12-05-m92';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2363,7 +2363,7 @@ function quoteDocHTML(q){
 /* ---------- side drawer / الأقسام ---------- */
 var DRAWER=[
  {h:'الأقسام',rows:[
-  {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1},{t:'قائمة مرتجع المبيعات',p:'ret_s'}]},
+   {t:'المبيعات',sub:[{t:'كل المبيعات',p:'sales'},{t:'إضافة بيع',p:'sell'},{t:'نقطة بيع',b:1},{t:'قائمة مرتجع المبيعات',p:'ret_s'}]},
   {t:'المشتريات',sub:[{t:'قائمة المشتريات',p:'purch'},{t:'أضف مشتريات',p:'buy'},{t:'قائمة مرتجع المشتريات',p:'ret_p'}]},
   {t:'المخزون',sub:[{t:'قائمة المنتجات',p:'inv'},{t:'أضف منتجًا',p:'inv'},{t:'استيراد المنتجات',b:1},{t:'استيراد المخزون الافتتاحي',b:1},{t:'الجرد',p:'count'},{t:'المخزون التالف',b:1}]},
   {t:'الأصناف',sub:[{t:'الأصناف',p:'inv'},{t:'العلامات التجارية',b:1}]},
@@ -2595,54 +2595,35 @@ async function docToPng(){
   }
   return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
-var _fontCss=null;
-async function docFontCss(){
-  if(_fontCss!=null)return _fontCss;
-  var out='',rules=[];
-  try{
-    for(var i=0;i<document.styleSheets.length;i++){
-      var rr=null;try{rr=document.styleSheets[i].cssRules}catch(e){continue}
-      if(!rr)continue;
-      for(var j=0;j<rr.length;j++){var r=rr[j];try{if(r.type===5&&/Noto|Cairo/i.test(r.cssText))rules.push(r)}catch(e){}}
-    }
-    for(var k=0;k<rules.length;k++){
-      var f=rules[k];
-      try{
-        var src=String(f.style.src||''),m=src.match(/url\(["']?([^"')]+)["']?\)/);
-        if(!m)continue;
-        var resp=await fetch(m[1]),b=await resp.blob();
-        var b64=await new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1])};fr.readAsDataURL(b)});
-        out+='@font-face{font-family:'+f.style.fontFamily+';font-style:'+(f.style.fontStyle||'normal')+';font-weight:'+(f.style.fontWeight||'400')+';src:url(data:'+(b.type||'font/woff2')+';base64,'+b64+')'+(f.style.unicodeRange?';unicode-range:'+f.style.unicodeRange:'')+';}';
-      }catch(e){}
-    }
-  }catch(e){}
-  _fontCss=out;return out;
+var _h2c=null;
+function loadH2C(){
+  return new Promise(function(res,rej){
+    if(window.html2canvas)return res(window.html2canvas);
+    if(_h2c)return _h2c.then(res,rej);
+    _h2c=new Promise(function(r2,j2){
+      var s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+      s.onload=function(){r2(window.html2canvas)};
+      s.onerror=function(){_h2c=null;j2(new Error('cdn'))};
+      document.head.appendChild(s);
+      setTimeout(function(){if(!window.html2canvas){_h2c=null;j2(new Error('timeout'))}},9000);
+    });
+    _h2c.then(res,rej);
+  });
 }
 async function docShot(){
   var root=document.querySelector('#docov .dc .page')||document.querySelector('#docov .dc');
   if(!root)throw new Error('no doc');
-  var fc=await docFontCss();
-  var css='';
-  [].slice.call(document.querySelectorAll('#docov > style')).forEach(function(st){css+=st.textContent+'\n'});
-  var w=Math.round(root.offsetWidth),h=Math.round(root.offsetHeight);
-  if(!w||!h)throw new Error('no size');
-  var clone=root.cloneNode(true);
-  clone.style.margin='0';
-  var wrap=document.createElement('div');
-  wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
-  var stEl=document.createElement('style');stEl.textContent=fc+css;wrap.appendChild(stEl);
-  var dcv=document.createElement('div');dcv.id='docov';
-  var dcd=document.createElement('div');dcd.className='dc';dcd.dir='rtl';
-  dcd.appendChild(clone);dcv.appendChild(dcd);wrap.appendChild(dcv);
-  var inner=new XMLSerializer().serializeToString(wrap);
-  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'+inner+'</foreignObject></svg>';
-  var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
-  var img=new Image();
-  await new Promise(function(res,rej){img.onload=res;img.onerror=function(){rej(new Error('svg render'))};img.src=url});
-  var S=Math.max(1,(docPaper()==='A5'?874:1240)/w),cv=document.createElement('canvas');cv.width=Math.round(w*S);cv.height=Math.round(h*S);
-  var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.drawImage(img,0,0,cv.width,cv.height);
-  try{URL.revokeObjectURL(url)}catch(e){}
+  var h2c=await loadH2C();
+  var z=root.style.zoom;
+  root.style.zoom='1';
+  await new Promise(function(r){setTimeout(r,150)});
+  var w=Math.round(root.offsetWidth)||794,h=Math.round(root.offsetHeight)||1122;
+  var scale=Math.max(1,(docPaper()==='A5'?874:1240)/w);
+  var cv;
+  try{
+    cv=await h2c(root,{scale:scale,backgroundColor:'#ffffff',useCORS:true,logging:false,width:w,height:h,windowWidth:document.documentElement.clientWidth,scrollX:0,scrollY:0});
+  }finally{root.style.zoom=z}
   return await new Promise(function(r){cv.toBlob(r,'image/png')});
 }
 async function shareDoc(){
