@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m81';
+const APP_VER='v2-2026-12-05-m82';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1183,6 +1183,18 @@ async function pDash(){
    card('مصروف',totE);
  };
  $('#fgo').onclick=()=>drawCards().catch(e=>{});
+ if(isAdmin()){
+  const pn=document.createElement('div');pn.className='card';pn.id='accp';pn.style.marginTop='14px';
+  pn.innerHTML='<h2>أرصدة الحسابات</h2><div class="mut">جاري التحميل...</div>';
+  const cdEl=$('#cd');if(cdEl&&cdEl.parentNode)cdEl.parentNode.insertBefore(pn,$('#ch'));
+  (async()=>{try{
+   const rows=await tbRows(null);const funds=rows.filter(r=>r.grp==='الصناديق');
+   const tot=funds.reduce((a,r)=>a+Number(r.bal),0);
+   pn.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">أرصدة الحسابات</h2><span><a href="#acc_dashboard" onclick="go(\'acc_dashboard\');return false">لوحة الحسابات الكاملة ›</a> &nbsp; <a href="#acc_balances" onclick="go(\'acc_balances\');return false">أرصدة الحسابات ›</a></span></div>'
+    +'<div class="cards" style="margin-top:10px">'+(funds.map(f=>'<div class="dcard"><div class="t">'+esc(f.name)+'</div><div class="v">'+money(f.bal)+'</div></div>').join('')||'<p class="muted">مفيش حسابات دفع</p>')+'</div>'
+    +'<p style="margin:10px 0 0">إجمالي حسابات الدفع: <b>'+money(tot)+'</b></p>';
+  }catch(e){pn.innerHTML='<h2>أرصدة الحسابات</h2><span class="tag red">تعذر التحميل</span>'}})();
+ }
  drawCards().catch(e=>{});
  const f12=new Date();f12.setDate(1);f12.setMonth(f12.getMonth()-11);f12.setHours(0,0,0,0);
  const [cs,co]=await Promise.all([
@@ -2331,7 +2343,6 @@ function quoteDocHTML(q){
    +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
    +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(tot)+'</b></div>'
    +'</div></div></div>'
-   +'<div style="margin-top:auto;padding:5mm 14mm 9mm;direction:rtl"><div style="border-top:1px solid #cfd6e2;padding-top:4mm;text-align:center;font-family:\'Noto Sans Arabic\',sans-serif;font-size:10.5px;line-height:1.9;color:#6b7788"><div>هذا بيان أسعار وليس فاتورة بيع</div><div>الأسعار سارية لغاية '+esc(untilTxt)+'</div></div></div>'
    +'</div>';
 }
 
