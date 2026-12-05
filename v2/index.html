@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m43';
+const APP_VER='v2-2026-12-05-m44';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -491,7 +491,7 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport()});
+Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport(),transfers:()=>{ensureRecKeys();pRecords('transfers')},transfer_add:()=>{ensureRecKeys();pRecords('transfers')},crm_contact_login:()=>{ensureRecKeys();pRecords('crm_contact_login')},crm_reports:()=>pCrmReports()});
 /* ---------- variants (m36) ---------- */
 async function pVars(){
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
@@ -810,6 +810,46 @@ function recPrint(){
   const cols=[['name','الاسم']].concat((RECF[kind]||[]).map(f=>[f.n,f.l]));
   const L=ctx.rows||[];
   showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>${esc(title)}</h2><table><thead><tr><th>#</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th>الحالة</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.id}</td>${cols.map(c=>`<td>${esc(String(recVal(x,c[0])))}</td>`).join('')}<td>${x.active?'مفعّل':'موقوف'}</td></tr>`).join('')||`<tr><td colspan="${cols.length+2}">مفيش سجلات</td></tr>`}</tbody></table><p style="font-size:11px;color:#555">${L.length} سجل</p>`);
+}
+/* ---------- closing the last shaped keys (m44) ---------- */
+function ensureRecKeys(){
+  if(REC.transfers) return;
+  Object.assign(REC,{transfers:'قائمة تحويلات المخزون',transfer_add:'إضافة تحويل مخزون',crm_contact_login:'تسجيل دخول جهات الاتصال'});
+  Object.assign(RECF,{
+    transfers:[{n:'from_loc',l:'من'},{n:'to_loc',l:'إلى'},{n:'qty',l:'الكمية',t:'number'},{n:'when_date',l:'التاريخ',t:'date'}],
+    crm_contact_login:[{n:'email',l:'الإيميل'},{n:'login_status',l:'الحالة'}]
+  });
+}
+async function pCrmReports(){
+  const m=await recAll();
+  const leads=m.crm_leads||[], fu=m.crm_followups||[], ca=m.crm_campaigns||[], pr=m.crm_proposals||[];
+  const today=ymd(new Date());
+  const by={};
+  leads.forEach(l=>{const s=String(recD(l,'status')||'بدون حالة');by[s]=(by[s]||0)+1});
+  const openFu=fu.filter(f=>!recD(f,'done_flag'));
+  const dueFu=openFu.filter(f=>{const d=String(recD(f,'next_date')||'').slice(0,10);return d&&d<=today});
+  const val=leads.reduce((s,l)=>s+Number(recD(l,'est_value')||0),0);
+  const prop=pr.reduce((s,p)=>s+Number(recD(p,'amount')||0),0);
+  const rows=Object.keys(by).map(k=>({k:k,n:by[k]})).sort((a,b)=>b.n-a.n);
+  window._cr={rows:rows,leads:leads.length,openFu:openFu.length,dueFu:dueFu.length,ca:ca.length,val:val,prop:prop};
+  main(`<h1 class="pt">تقارير CRM</h1><div class="card">
+  <div class="cards">
+    <div class="dcard"><div class="t">اليؤدي</div><div class="v ltr">${leads.length}</div></div>
+    <div class="dcard"><div class="t">متابعات مفتوحة</div><div class="v ltr">${openFu.length}</div></div>
+    <div class="dcard"><div class="t">مستحقة النهاردة</div><div class="v ltr">${dueFu.length}</div></div>
+    <div class="dcard"><div class="t">قيمة الفرص</div><div class="v ltr">${money(val)}</div></div>
+    <div class="dcard"><div class="t">عروض أسعار</div><div class="v ltr">${money(prop)}</div></div>
+    <div class="dcard"><div class="t">الحملات</div><div class="v ltr">${ca.length}</div></div>
+  </div>
+  <div class="row"><button class="btn g" onclick="crmRepPrint()">طباعة</button><button class="btn g" onclick="go('crm_leads')">اليؤدي</button></div>
+  <h2 style="margin-top:14px">اليؤدي حسب الحالة</h2>
+  <div class="tw"><table><thead><tr><th>الحالة</th><th>العدد</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${esc(x.k)}</td><td class="ltr">${x.n}</td></tr>`).join('')||'<tr><td colspan="2" class="muted">مفيش يؤدي مسجل — ضيفه من شاشة اليؤدي.</td></tr>'}
+  </tbody></table></div></div>`);
+}
+function crmRepPrint(){
+  const c=window._cr||{}; const rows=c.rows||[];
+  showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>تقارير CRM</h2><table><tbody><tr><td>اليؤدي</td><td>${c.leads||0}</td></tr><tr><td>متابعات مفتوحة</td><td>${c.openFu||0}</td></tr><tr><td>مستحقة النهاردة</td><td>${c.dueFu||0}</td></tr><tr><td>قيمة الفرص</td><td>${money(c.val||0)}</td></tr><tr><td>عروض أسعار</td><td>${money(c.prop||0)}</td></tr><tr><td>الحملات</td><td>${c.ca||0}</td></tr></tbody></table><h2 style="margin-top:14px">اليؤدي حسب الحالة</h2><table><thead><tr><th>الحالة</th><th>العدد</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td></tr>`).join('')||'<tr><td colspan="2">مفيش بيانات</td></tr>'}</tbody></table>`);
 }
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
