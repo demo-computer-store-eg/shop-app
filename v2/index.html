@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m82';
+const APP_VER='v2-2026-12-05-m83';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -446,7 +446,7 @@ async function boot(){
 /* ---------- shell ---------- */
 function shell(){
  $('#app').innerHTML=`
- <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center;position:absolute;right:96px;top:4px"><img src="${LOGO}" alt="DEMO" style="height:56px;width:56px;object-fit:cover;border-radius:50%;display:block"></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
+ <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center;position:absolute;right:96px;top:4px"><a href="#dash" title="الرئيسية" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();go('dash')" style="display:block;line-height:0;cursor:pointer"><img src="${LOGO}" alt="DEMO" style="height:56px;width:56px;object-fit:cover;border-radius:50%;display:block"></a></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
  <div id="scrim"></div>
 <div id="side">${TREE.map((s,i)=>{
    if(s.page)return `<div class="sec" data-i="${i}"><h3 data-p="${s.page}"><a class="plink" data-p="${s.page}" href="#${s.page}"><span class="ic">${s.ic}</span>${s.t}</a></h3></div>`;
