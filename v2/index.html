@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m80';
+const APP_VER='v2-2026-12-05-m81';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2276,7 +2276,7 @@ async function qDel(id){
     if(chk.data&&chk.data.length)throw new Error('الحذف ما اتنفذش (صلاحيات)');
     toast('اتحذف عرض السعر #'+id);
   }catch(e){toast('مشكلة في الحذف: '+ERR(e),1)}
-  if(QED&&String(QED.id)===String(id)){QED=null;QC=[]}
+  if(window.QED&&String(window.QED.id)===String(id)){window.QED=null;window.QC=[]}
   go('q_list');
 }
 async function qCancel(id){
