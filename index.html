@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m125';
+const APP_VER='v2-2026-12-05-m126';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -485,7 +485,7 @@ async function stmtDoc(id){
   if(partRows.length){S.push('<h2>قطع صيانة (مشتريات من المورد)</h2>');
     S.push(`<table class="lines"><thead><tr><th class="c" style="width:30px">#</th><th class="c" style="width:80px">التاريخ</th><th>القطعة</th><th class="c" style="width:70px">صيانة</th><th class="c" style="width:90px">المبلغ</th></tr></thead><tbody>
       ${partRows.map((r,i)=>{const m=String(r.remarks||'').match(/^قطع صيانة #(\d+).*\[ق(\d+)\]/);const info=(PN||{})[m?Number(m[2]):-1]||{};const d=info.note||'';const dev=info.device||'';
-        return `<tr><td class="c">${i+1}</td><td class="c n">${docEsc(String(r.day||'').slice(0,10))}</td><td>${docEsc(d||info.problem||dev||'من غير وصف')}${d&&dev?' <span class="mut">('+docEsc(dev)+')</span>':''}</td><td class="c">${m?'#'+m[1]:''}</td><td class="c n">${docNum(Number(r.credit||0)-Number(r.debit||0))}</td></tr>`}).join('')}
+        return `<tr><td class="c">${i+1}</td><td class="c n">${docEsc(String(r.day||'').slice(0,10))}</td><td>${docEsc(d||info.problem||dev||'من غير وصف')}${d&&dev&&d.toLowerCase().indexOf(dev.toLowerCase())<0?' <span class="mut">('+docEsc(dev)+')</span>':''}</td><td class="c">${m?'#'+m[1]:''}</td><td class="c n">${docNum(Number(r.credit||0)-Number(r.debit||0))}</td></tr>`}).join('')}
       </tbody><tr class="sum"><td colspan="4">إجمالي قطع الصيانة (${partRows.length})</td><td class="c n">${docNum(partRows.reduce((s,r)=>s+Number(r.credit||0)-Number(r.debit||0),0))}</td></tr></table>`);}
   if(pays.length){S.push('<h2>المدفوعات والحركات المالية</h2>');
     S.push(`<table class="pay"><thead><tr><th class="c" style="width:30px">#</th><th class="c" style="width:86px">التاريخ</th><th>البيان</th><th class="c" style="width:86px">الصندوق</th><th class="c" style="width:80px">مدين</th><th class="c" style="width:80px">دائن</th></tr></thead><tbody>
@@ -4672,17 +4672,21 @@ function rptRange(a,b){return `<div class="row"><div><label>من</label><input t
 /* ---------- تقرير الضرائب ---------- */
 async function pRptTax(){
   main(rptCard('تقرير الضرائب','نظامنا بيشتغل من غير ضريبة على الفواتير (زي البرنامج القديم بالظبط) — العمود هنا بيظهر صفر لكل فاتورة، والإجمالي هو إجمالي الفواتير نفسه.',
-    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
-  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
-    const S=(await run(sb.from('sales').select('id,created_at,customer,total').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    `${rptRange(RPT_FROM(),RPT_TO())}<div class="row" style="margin-top:8px"><div><label>بحث</label>${srchInput('tq','رقم الفاتورة / العميل')}</div></div><div id="rb"></div>`));
+  const paint=()=>{const A=window._rtAll||{};const q=$('#tq')?$('#tq').value:'';
+    const S=(A.S||[]).filter(x=>srchHit(q,['#'+x.id,String(x.id),x.customer,x.total]));
     const tot=S.reduce((s,x)=>s+Number(x.total||0),0);
-    window._rt={S,a,b,tot};
+    window._rt={S,a:A.a,b:A.b,tot,q};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الفواتير</span><b>${S.length}</b></div><div class="stat"><span>إجمالي الفواتير</span><b>${money(tot)}</b></div><div class="stat"><span>الضريبة</span><b>0</b></div></div>
     <div class="tw"><table><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الضريبة</th><th>المجموع</th></tr></thead><tbody>
-    ${S.slice(0,400).map(x=>`<tr class="click" onclick="saleView(${x.id})"><td class="ltr">${fdt(x.created_at)}</td><td><u>#${x.id}</u></td><td>${esc(x.customer||'')}</td><td class="ltr">0</td><td class="ltr">${money(x.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش فواتير في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td class="ltr">0</td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>`};
+    ${S.slice(0,400).map(x=>`<tr class="click" onclick="saleView(${x.id})"><td class="ltr">${fdt(x.created_at)}</td><td><u>#${x.id}</u></td><td>${esc(x.customer||'')}</td><td class="ltr">0</td><td class="ltr">${money(x.total)}</td></tr>`).join('')||`<tr><td colspan="5" class="muted">${q?'مفيش فاتورة مطابقة للبحث':'مفيش فواتير في الفترة دي'}</td></tr>`}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td class="ltr">0</td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>${q?`<p class="muted">بحث: ${esc(q)} — ${S.length} فاتورة من ${(A.S||[]).length}، والإجمالي للمطابق بس.</p>`:''}`};
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const S=(await run(sb.from('sales').select('id,created_at,customer,total').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    window._rtAll={S,a,b};paint()};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
-  $('#rp').onclick=()=>{const T=window._rt;if(!T)return;printTbl('تقرير الضرائب',T.a+' إلى '+T.b+' — الإجمالي '+money(T.tot)+' · الضريبة 0','<td class="hd">التاريخ</td><td class="hd">الفاتورة</td><td class="hd">العميل</td><td class="hd">الضريبة</td><td class="hd">المجموع</td>',T.S.map(x=>`<tr><td>${fdt(x.created_at)}</td><td>#${x.id}</td><td>${esc(x.customer||'')}</td><td>0</td><td>${money(x.total)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>0</td><td>${money(T.tot)}</td></tr>`)};
+  $('#tq').oninput=paint;
+  $('#rp').onclick=()=>{const T=window._rt;if(!T)return;printTbl('تقرير الضرائب',T.a+' إلى '+T.b+(T.q?' — بحث: '+esc(T.q):'')+' — الإجمالي '+money(T.tot)+' · الضريبة 0','<td class="hd">التاريخ</td><td class="hd">الفاتورة</td><td class="hd">العميل</td><td class="hd">الضريبة</td><td class="hd">المجموع</td>',T.S.map(x=>`<tr><td>${fdt(x.created_at)}</td><td>#${x.id}</td><td>${esc(x.customer||'')}</td><td>0</td><td>${money(x.total)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>0</td><td>${money(T.tot)}</td></tr>`)};
   draw();
 }
 
@@ -4840,56 +4844,69 @@ async function pRptStock(){
 /* ---------- تقرير المخزون التالف ---------- */
 async function pRptDamaged(){
   main(rptCard('تقرير المخزون التالف','كل حركة هنا خصمت من المخزون فعلاً. الحركة اللي اتتراجع عنها بتظهر ملغية.',
-    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
-  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
-    const L=(await run(sb.from('stock_moves').select('*').ilike('reason','%تالف%').gte('ts',a+'T00:00:00').lte('ts',b+'T23:59:59').order('id',{ascending:false}).limit(1000)))||[];
-    const undone={};L.forEach(x=>{const m=/تراجع عن تالف #(\d+)/.exec(x.reason||'');if(m)undone[m[1]]=1});
+    `${rptRange(RPT_FROM(),RPT_TO())}<div class="row" style="margin-top:8px"><div><label>بحث</label>${srchInput('dq','الصنف / السبب / المستخدم')}</div></div><div id="rb"></div>`));
+  const paint=()=>{const A=window._rdAll||{};const q=$('#dq')?$('#dq').value:'';
+    const L0=A.L||[];
+    const undone={};L0.forEach(x=>{const m=/تراجع عن تالف #(\d+)/.exec(x.reason||'');if(m)undone[m[1]]=1});
     const isU=x=>/^تراجع عن تالف/.test(x.reason||'');
+    const L=L0.filter(x=>srchHit(q,[x.item_name,'#'+x.item_id,x.reason,String(x.user_email||'').split('@')[0]]));
     const live=L.filter(x=>!isU(x)&&!undone[String(x.id)]);
     const tot=live.reduce((s,x)=>s-Math.min(0,Number(x.delta)||0),0);
-    window._rd={L,live,tot,a,b};
+    window._rd={L,live,tot,a:A.a,b:A.b,q};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الحركات</span><b>${L.length}</b></div><div class="stat"><span>وحدات تالفة (بعد التراجع)</span><b>${money(tot)}</b></div><div class="stat"><span>ملغية</span><b>${L.length-live.length}</b></div></div>
     <div class="tw"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>بواسطة</th></tr></thead><tbody>
-    ${L.map(x=>`<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}${undone[String(x.id)]?' <span class="tag amber">ملغي</span>':''}${isU(x)?' <span class="tag green">تراجع</span>':''}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش تالف في الفترة دي</td></tr>'}
-    </tbody></table></div>`};
+    ${L.map(x=>`<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}${undone[String(x.id)]?' <span class="tag amber">ملغي</span>':''}${isU(x)?' <span class="tag green">تراجع</span>':''}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td></tr>`).join('')||`<tr><td colspan="5" class="muted">${q?'مفيش حركة مطابقة للبحث':'مفيش تالف في الفترة دي'}</td></tr>`}
+    </tbody></table></div>${q?`<p class="muted">بحث: ${esc(q)} — ${L.length} حركة من ${L0.length}، والوحدات التالفة للمطابق بس.</p>`:''}`};
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const L=(await run(sb.from('stock_moves').select('*').ilike('reason','%تالف%').gte('ts',a+'T00:00:00').lte('ts',b+'T23:59:59').order('id',{ascending:false}).limit(1000)))||[];
+    window._rdAll={L,a,b};paint()};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
-  $('#rp').onclick=()=>{const R=window._rd;if(!R)return;printTbl('تقرير المخزون التالف',R.a+' إلى '+R.b+' — وحدات تالفة '+money(R.tot),'<td class="hd">التاريخ</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">السبب</td>',R.L.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc(x.item_name||'')}</td><td>${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td>${money(R.tot)}</td><td></td></tr>`)};
+  $('#dq').oninput=paint;
+  $('#rp').onclick=()=>{const R=window._rd;if(!R)return;printTbl('تقرير المخزون التالف',R.a+' إلى '+R.b+(R.q?' — بحث: '+esc(R.q):'')+' — وحدات تالفة '+money(R.tot),'<td class="hd">التاريخ</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">السبب</td>',R.L.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc(x.item_name||'')}</td><td>${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td>${money(R.tot)}</td><td></td></tr>`)};
   draw();
 }
 
 /* ---------- تقرير المشتريات ---------- */
 async function pRptPurchases(){
   main(rptCard('تقرير المشتريات','فواتير الشراء في الفترة مع المدفوع والمتبقي.',
-    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
-  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
-    const P=(await run(sb.from('purchases').select('*').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    `${rptRange(RPT_FROM(),RPT_TO())}<div class="row" style="margin-top:8px"><div><label>بحث</label>${srchInput('puq2','رقم الفاتورة / المورد / طريقة الدفع')}</div></div><div id="rb"></div>`));
+  const paint=()=>{const A=window._rp2All||{};const q=$('#puq2')?$('#puq2').value:'';
+    const P=(A.P||[]).filter(x=>srchHit(q,['ج'+x.id,String(x.id),x.supplier,x.method,x.total,x.paid]));
     const tot=P.reduce((s,x)=>s+Number(x.total||0),0),paid=P.reduce((s,x)=>s+Number(x.paid||0),0);
-    window._rp2={P,a,b,tot,paid};
+    window._rp2={P,a:A.a,b:A.b,tot,paid,q};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الفواتير</span><b>${P.length}</b></div><div class="stat"><span>الإجمالي</span><b>${money(tot)}</b></div><div class="stat"><span>المدفوع</span><b>${money(paid)}</b></div><div class="stat"><span>المتبقي</span><b>${money(tot-paid)}</b></div></div>
     <p class="muted">التحقق: ${money(tot)} = ${money(paid)} + ${money(tot-paid)}</p>
     <div class="tw"><table><thead><tr><th>المرجع</th><th>التاريخ</th><th>المورد</th><th>طريقة الدفع</th><th>الإجمالي</th><th>المدفوع</th></tr></thead><tbody>
-    ${P.slice(0,400).map(x=>`<tr class="click" onclick="purView(${x.id})"><td>ج${x.id}</td><td class="ltr">${fdt(x.created_at)}</td><td>${esc(x.supplier||'')}</td><td>${esc(x.method||'')}</td><td class="ltr">${money(x.total)}</td><td class="ltr">${money(x.paid)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">مفيش مشتريات في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td class="ltr">${money(paid)}</td></tr></tbody></table></div>`};
+    ${P.slice(0,400).map(x=>`<tr class="click" onclick="purView(${x.id})"><td>ج${x.id}</td><td class="ltr">${fdt(x.created_at)}</td><td>${esc(x.supplier||'')}</td><td>${esc(x.method||'')}</td><td class="ltr">${money(x.total)}</td><td class="ltr">${money(x.paid)}</td></tr>`).join('')||`<tr><td colspan="6" class="muted">${q?'مفيش فاتورة مطابقة للبحث':'مفيش مشتريات في الفترة دي'}</td></tr>`}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td class="ltr">${money(paid)}</td></tr></tbody></table></div>${q?`<p class="muted">بحث: ${esc(q)} — ${P.length} فاتورة من ${(A.P||[]).length}، والأرقام فوق للمطابق بس.</p>`:''}`};
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const P=(await run(sb.from('purchases').select('*').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    window._rp2All={P,a,b};paint()};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
-  $('#rp').onclick=()=>{const R=window._rp2;if(!R)return;printTbl('تقرير المشتريات',R.a+' إلى '+R.b+' — الإجمالي '+money(R.tot)+' · المدفوع '+money(R.paid),'<td class="hd">المرجع</td><td class="hd">التاريخ</td><td class="hd">المورد</td><td class="hd">الإجمالي</td><td class="hd">المدفوع</td>',R.P.map(x=>`<tr><td>ج${x.id}</td><td>${fdt(x.created_at)}</td><td>${esc(x.supplier||'')}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(R.tot)}</td><td>${money(R.paid)}</td></tr>`)};
+  $('#puq2').oninput=paint;
+  $('#rp').onclick=()=>{const R=window._rp2;if(!R)return;printTbl('تقرير المشتريات',R.a+' إلى '+R.b+(R.q?' — بحث: '+esc(R.q):'')+' — الإجمالي '+money(R.tot)+' · المدفوع '+money(R.paid),'<td class="hd">المرجع</td><td class="hd">التاريخ</td><td class="hd">المورد</td><td class="hd">الإجمالي</td><td class="hd">المدفوع</td>',R.P.map(x=>`<tr><td>ج${x.id}</td><td>${fdt(x.created_at)}</td><td>${esc(x.supplier||'')}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(R.tot)}</td><td>${money(R.paid)}</td></tr>`)};
   draw();
 }
 
 /* ---------- تقرير المبيعات ---------- */
 async function pRptSales(){
   main(rptCard('تقرير المبيعات','فواتير البيع في الفترة مع المدفوع والمتبقي.',
-    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
-  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
-    const S=(await run(sb.from('sales').select('*').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    `${rptRange(RPT_FROM(),RPT_TO())}<div class="row" style="margin-top:8px"><div><label>بحث</label>${srchInput('slq','رقم الفاتورة / العميل / طريقة الدفع')}</div></div><div id="rb"></div>`));
+  const paint=()=>{const A=window._rslAll||{};const q=$('#slq')?$('#slq').value:'';
+    const S=(A.S||[]).filter(x=>srchHit(q,['#'+x.id,String(x.id),x.customer,x.method,x.total,x.paid]));
     const tot=S.reduce((s,x)=>s+Number(x.total||0),0),paid=S.reduce((s,x)=>s+Number(x.paid||0),0);
-    window._rsl={S,a,b,tot,paid};
+    window._rsl={S,a:A.a,b:A.b,tot,paid,q};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الفواتير</span><b>${S.length}</b></div><div class="stat"><span>الإجمالي</span><b>${money(tot)}</b></div><div class="stat"><span>المدفوع</span><b>${money(paid)}</b></div><div class="stat"><span>المتبقي</span><b>${money(tot-paid)}</b></div></div>
     <p class="muted">التحقق: ${money(tot)} = ${money(paid)} + ${money(tot-paid)}</p>
     <div class="tw"><table><thead><tr><th>المرجع</th><th>التاريخ</th><th>العميل</th><th>طريقة الدفع</th><th>الإجمالي</th><th>المدفوع</th></tr></thead><tbody>
-    ${S.slice(0,400).map(x=>`<tr class="click" onclick="saleView(${x.id})"><td>#${x.id}</td><td class="ltr">${fdt(x.created_at)}</td><td>${esc(x.customer||'')}</td><td>${esc(x.method||'')}</td><td class="ltr">${money(x.total)}</td><td class="ltr">${money(x.paid)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">مفيش مبيعات في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td class="ltr">${money(paid)}</td></tr></tbody></table></div>`};
+    ${S.slice(0,400).map(x=>`<tr class="click" onclick="saleView(${x.id})"><td>#${x.id}</td><td class="ltr">${fdt(x.created_at)}</td><td>${esc(x.customer||'')}</td><td>${esc(x.method||'')}</td><td class="ltr">${money(x.total)}</td><td class="ltr">${money(x.paid)}</td></tr>`).join('')||`<tr><td colspan="6" class="muted">${q?'مفيش فاتورة مطابقة للبحث':'مفيش مبيعات في الفترة دي'}</td></tr>`}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td class="ltr">${money(paid)}</td></tr></tbody></table></div>${q?`<p class="muted">بحث: ${esc(q)} — ${S.length} فاتورة من ${(A.S||[]).length}، والأرقام فوق للمطابق بس.</p>`:''}`};
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const S=(await run(sb.from('sales').select('*').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    window._rslAll={S,a,b};paint()};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
-  $('#rp').onclick=()=>{const R=window._rsl;if(!R)return;printTbl('تقرير المبيعات',R.a+' إلى '+R.b+' — الإجمالي '+money(R.tot)+' · المدفوع '+money(R.paid),'<td class="hd">المرجع</td><td class="hd">التاريخ</td><td class="hd">العميل</td><td class="hd">الإجمالي</td><td class="hd">المدفوع</td>',R.S.map(x=>`<tr><td>#${x.id}</td><td>${fdt(x.created_at)}</td><td>${esc(x.customer||'')}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(R.tot)}</td><td>${money(R.paid)}</td></tr>`)};
+  $('#slq').oninput=paint;
+  $('#rp').onclick=()=>{const R=window._rsl;if(!R)return;printTbl('تقرير المبيعات',R.a+' إلى '+R.b+(R.q?' — بحث: '+esc(R.q):'')+' — الإجمالي '+money(R.tot)+' · المدفوع '+money(R.paid),'<td class="hd">المرجع</td><td class="hd">التاريخ</td><td class="hd">العميل</td><td class="hd">الإجمالي</td><td class="hd">المدفوع</td>',R.S.map(x=>`<tr><td>#${x.id}</td><td>${fdt(x.created_at)}</td><td>${esc(x.customer||'')}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(R.tot)}</td><td>${money(R.paid)}</td></tr>`)};
   draw();
 }
 
