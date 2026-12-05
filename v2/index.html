@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m11';
+const APP_VER='v2-2026-12-05-m12';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -809,7 +809,7 @@ async function pRetNew(){
     const psel=document.querySelector('[name=party]'),fsel=document.querySelector('[name=fund]');
     const pname=party?((psel&&psel.selectedOptions[0]&&psel.selectedOptions[0].text)||('#'+party)):(isS?'عميل نقدي':'مورد نقدي');
     const fname=(fund!=null)?((fsel&&fsel.selectedOptions[0]&&fsel.selectedOptions[0].text)||('#'+fund)):'—';
-    const settleTxt=settle==='cash'?('نقدي من صندوق '+fname):(settle==='account'?('على حساب '+pname):'بدون رد فلوس');
+    const settleTxt=settle==='cash'?('نقدي من '+fname):(settle==='account'?('على حساب '+pname):'بدون رد فلوس');
     const stockTxt=isS?'المخزون هيرجع للمخزن تاني':'المخزون هينقص من المخزن';
     if(!confirm('تأكيد إشعار المرتجع\n\nالحساب: '+pname+'\nالإجمالي: '+money(tot)+'\nالتسوية: '+settleTxt+'\n'+stockTxt+'\n\nنكمل؟'))return;
     const errBox=document.getElementById('rerr');if(errBox){errBox.style.display='none';errBox.textContent=''}
