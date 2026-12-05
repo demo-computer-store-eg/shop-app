@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m128';
+const APP_VER='v2-2026-12-05-m129';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2673,17 +2673,30 @@ async function pQuote(){
   };
 }
 async function pQuotes(){
-  var qs=await run(sb.from('quotes').select('*,quote_lines(*)').order('id',{ascending:false}).limit(200));
-  var rows=qs.map(function(q){
-    var st=q.status==='invoiced'?'<span class="tag">اتحول لفاتورة'+(q.sale_id?' #'+q.sale_id:'')+'</span>':(q.status==='cancelled'?'<span class="tag red">ملغي</span>':'<span class="tag">مفتوح</span>');
-    var act='<button class="btn g s" onclick="printQuote('+q.id+')">طباعة</button> <button class="btn g s" onclick="qEdit('+q.id+')">تعديل</button>';
-    if(isAdmin())act+=' <button class="btn g s" style="color:#c0392b" onclick="qDel('+q.id+')">حذف</button>';
-    if(q.status==='open')act+=' <button class="btn g s" onclick="qConv('+q.id+')">تحويل لفاتورة</button> <button class="btn g s" onclick="qCancel('+q.id+')">إلغاء</button>';
-    return '<tr><td>'+q.id+'</td><td>'+esc(q.customer||'')+'</td><td class="muted">'+fd(q.qdate||q.created_at)+'</td><td class="ltr">'+money(q.total)+'</td><td>'+st+'</td><td>'+act+'</td></tr>';
-  }).join('');
+  var qs=(await run(sb.from('quotes').select('*,quote_lines(*)').order('id',{ascending:false}).limit(200)))||[];
+  window._QTS=qs;
   main('<div class="card"><h2>قائمة بيان الاسعار</h2><p><button class="btn" onclick="go(\'q_add\')">+ عرض سعر جديد</button></p>'
-  +'<div class="tw"><table><thead><tr><th>#</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>'
-  +(rows||'<tr><td colspan="6" class="muted">مفيش عروض أسعار لسه</td></tr>')+'</tbody></table></div></div>');
+   +'<div class="row"><div><label>من</label><input type="date" id="qt1"></div><div><label>إلى</label><input type="date" id="qt2"></div>'
+   +'<div style="flex:1 1 200px"><label>بحث</label>'+srchInput('qtq','رقم العرض / العميل')+'</div>'
+   +'<button class="btn g" id="qtp" style="margin-top:20px">طباعة القائمة</button></div>'
+   +'<div id="qtb" style="margin-top:10px"></div></div>');
+  const paint=()=>{const a=$('#qt1').value,b=$('#qt2').value,q=$('#qtq').value;
+    const L=(window._QTS||[]).filter(x=>{const d=String(x.qdate||x.created_at||'').slice(0,10);return (!a||d>=a)&&(!b||d<=b)})
+      .filter(x=>srchHit(q,[String(x.id),'#'+x.id,x.customer,x.total,x.status]));
+    window._QTV=L;
+    const rows=L.map(function(q){
+      var st=q.status==='invoiced'?'<span class="tag">اتحول لفاتورة'+(q.sale_id?' #'+q.sale_id:'')+'</span>':(q.status==='cancelled'?'<span class="tag red">ملغي</span>':'<span class="tag">مفتوح</span>');
+      var act='<button class="btn g s" onclick="printQuote('+q.id+')">طباعة</button> <button class="btn g s" onclick="qEdit('+q.id+')">تعديل</button>';
+      if(isAdmin())act+=' <button class="btn g s" style="color:#c0392b" onclick="qDel('+q.id+')">حذف</button>';
+      if(q.status==='open')act+=' <button class="btn g s" onclick="qConv('+q.id+')">تحويل لفاتورة</button> <button class="btn g s" onclick="qCancel('+q.id+')">إلغاء</button>';
+      return '<tr><td>'+q.id+'</td><td>'+esc(q.customer||'')+'</td><td class="muted">'+fd(q.qdate||q.created_at)+'</td><td class="ltr">'+money(q.total)+'</td><td>'+st+'</td><td>'+act+'</td></tr>';
+    }).join('');
+    $('#qtb').innerHTML=`<p class="muted">${L.length} عرض من ${(window._QTS||[]).length}${q?' · بحث: '+esc(q):''}${(a||b)?' · '+esc(a||'البداية')+' إلى '+esc(b||'النهاردة'):''}</p>`
+     +'<div class="tw"><table><thead><tr><th>#</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>'
+     +(rows||'<tr><td colspan="6" class="muted">مفيش عروض أسعار مطابقة</td></tr>')+'</tbody></table></div>'};
+  ['qt1','qt2','qtq'].forEach(i=>{$('#'+i).oninput=paint;$('#'+i).onchange=paint});
+  $('#qtp').onclick=()=>{const L=window._QTV||[];printTbl('قائمة بيان الاسعار','عدد العروض '+L.length,'<td class="hd">#</td><td class="hd">العميل</td><td class="hd">التاريخ</td><td class="hd">الإجمالي</td><td class="hd">الحالة</td>',L.map(q=>`<tr><td>${q.id}</td><td>${esc(q.customer||'')}</td><td>${fd(q.qdate||q.created_at)}</td><td>${money(q.total)}</td><td>${q.status==='invoiced'?'اتحول لفاتورة':q.status==='cancelled'?'ملغي':'مفتوح'}</td></tr>`).join(''),`<tr class="tot"><td colspan="3">الإجمالي</td><td>${money(L.reduce((s,q)=>s+Number(q.total||0),0))}</td><td></td></tr>`)};
+  paint();
 }
 async function qEdit(id){
   var q=await run(sb.from('quotes').select('*,quote_lines(*)').eq('id',id).single());
@@ -2806,12 +2819,23 @@ var RET={kind:'sale',lines:[]};
 async function pRet(kind){
   const isS=kind==='sale';
   const notes=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('kind',kind).order('id',{ascending:false}).limit(200));
+  window._RET=notes||[];
   main(`<div class="card"><h2>${isS?'مرتجع مبيعات':'مرتجع مشتريات'}</h2>
   <p><button class="btn" onclick="retNew('${kind}')">+ إشعار مرتجع جديد</button></p>
   <p class="muted">${isS?'المخزون بيرجع تاني، والفلوس تترد للعميل من الصندوق أو تتخصم من حسابه، والتسجيل في مردودات مبيعات.':'المخزون بينقص، والفلوس تخرج للمورد من الصندوق أو تتخصم من حسابه، والتسجيل في مردودات مشتريات.'}</p>
-  <div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>${isS?'العميل':'المورد'}</th><th>الإجمالي</th><th>التسوية</th><th>ملاحظة</th><th></th></tr></thead><tbody>${
-    notes.length?notes.map(n=>`<tr><td class="ltr">${n.id}</td><td>${fdt(n.created_at)}</td><td>${esc(n.party_name||'-')}</td><td class="ltr">${money(n.total)}</td><td>${n.settle==='cash'?'نقدي':'على الحساب'}</td><td>${esc(n.note||'')}</td><td><button class="btn g s" onclick="printCN(${n.id})">إشعار</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">لا يوجد مرتجعات بعد</td></tr>'
-  }</tbody></table></div></div>`);
+  <div class="row"><div><label>من</label><input type="date" id="rt1"></div><div><label>إلى</label><input type="date" id="rt2"></div>
+  <div style="flex:1 1 200px"><label>بحث</label>${srchInput('rtq',isS?'رقم الإشعار / العميل / الملاحظة':'رقم الإشعار / المورد / الملاحظة')}</div>
+  <button class="btn g" id="rtp" style="margin-top:20px">طباعة</button></div>
+  <div id="rtb" style="margin-top:10px"></div></div>`);
+  const paint=()=>{const a=$('#rt1').value,b=$('#rt2').value,q=$('#rtq').value;
+    const L=(window._RET||[]).filter(n=>{const d=String(n.created_at||'').slice(0,10);return (!a||d>=a)&&(!b||d<=b)})
+      .filter(n=>srchHit(q,[String(n.id),'#'+n.id,n.party_name,n.note,n.total]));
+    window._RTV=L;
+    $('#rtb').innerHTML=`<p class="muted">${L.length} إشعار من ${(window._RET||[]).length}${q?' · بحث: '+esc(q):''}${(a||b)?' · '+esc(a||'البداية')+' إلى '+esc(b||'النهاردة'):''}</p>
+    <div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>${isS?'العميل':'المورد'}</th><th>الإجمالي</th><th>التسوية</th><th>ملاحظة</th><th></th></tr></thead><tbody>${L.length?L.map(n=>`<tr><td class="ltr">${n.id}</td><td>${fdt(n.created_at)}</td><td>${esc(n.party_name||'-')}</td><td class="ltr">${money(n.total)}</td><td>${n.settle==='cash'?'نقدي':'على الحساب'}</td><td>${esc(n.note||'')}</td><td><button class="btn g s" onclick="printCN(${n.id})">إشعار</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">مفيش مرتجعات مطابقة</td></tr>'}</tbody></table></div>`};
+  ['rt1','rt2','rtq'].forEach(i=>{$('#'+i).oninput=paint;$('#'+i).onchange=paint});
+  $('#rtp').onclick=()=>{const L=window._RTV||[];printTbl(isS?'مرتجع مبيعات':'مرتجع مشتريات','عدد الإشعارات '+L.length,'<td class="hd">#</td><td class="hd">التاريخ</td><td class="hd">'+(isS?'العميل':'المورد')+'</td><td class="hd">الإجمالي</td><td class="hd">التسوية</td>',L.map(n=>`<tr><td>${n.id}</td><td>${fdt(n.created_at)}</td><td>${esc(n.party_name||'')}</td><td>${money(n.total)}</td><td>${n.settle==='cash'?'نقدي':'على الحساب'}</td></tr>`).join(''),`<tr class="tot"><td colspan="3">الإجمالي</td><td>${money(L.reduce((s,n)=>s+Number(n.total||0),0))}</td><td></td></tr>`)};
+  paint();
 }
 function retNew(kind){RET={kind:kind,lines:[]};go('ret_new')}
 async function pRetNew(){
