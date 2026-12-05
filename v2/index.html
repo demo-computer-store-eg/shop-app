@@ -310,7 +310,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>{const n=parseFloat(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));return isNaN(n)?0:n};
 const money=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-let me=null,page='',timers=[],cart=[],EDS=null;
+let me=null,page='',timers=[],cart=[],EDS=null,EDP=null;
+const SHOW_REP_IN_SALES=false;
 function clearTimers(){timers.forEach(t=>clearInterval(t.id||t));timers=[]}
 const isAdmin=()=>me&&me.role==='admin';
 function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'err':'';t.style.display='block';clearTimeout(t._x);t._x=setTimeout(()=>t.style.display='none',3200)}
