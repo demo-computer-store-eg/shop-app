@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m35';
+const APP_VER='v2-2026-12-05-m36';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -491,7 +491,55 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels()});
+Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars()});
+/* ---------- variants (m36) ---------- */
+async function pVars(){
+  const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
+  const its=(await run(sb.from('items').select('id,name').order('name').limit(3000)))||[];
+  const nm={}; its.forEach(i=>nm[i.id]=i.name);
+  window._vr={V:V,nm:nm,its:its,q:''};
+  main(`<h1 class="pt">التباينات</h1><div class="card">
+  <p class="muted">التباين = خاصية بتتكرر على المنتج (اللون، المقاس، السعة). اكتب الاسم والقيم مفصولة بفاصلة.</p>
+  <div class="row"><div style="flex:2 1 200px"><label>اسم التباين</label><input id="vn" placeholder="مثال: اللون"></div>
+  <div style="flex:2 1 220px"><label>القيم (مفصولة بفاصلة)</label><input id="vv" placeholder="أسود, أبيض, رمادي"></div>
+  <div style="flex:2 1 220px"><label>المنتج (اختياري)</label><select id="vp"><option value="">— لكل المنتجات —</option>${its.slice(0,800).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></div></div>
+  <p class="row"><button class="btn" id="vsave">إضافة</button><button class="btn g" onclick="varsExport()">تصدير</button><button class="btn g" onclick="varsPrint()">طباعة</button><button class="btn g" onclick="go('items')">رجوع</button></p>
+  <div style="margin-top:10px"><input id="vq" placeholder="بحث في التباينات"></div>
+  <div id="vt" style="margin-top:10px"></div></div>`);
+  const draw=()=>{
+    const q=(window._vr.q||'').toLowerCase();
+    const L=window._vr.V.filter(v=>!q||[v.name,v.vals,window._vr.nm[v.item_id]||''].join(' ').toLowerCase().includes(q));
+    $('#vt').innerHTML=`<div class="tw"><table><thead><tr><th>التباين</th><th>القيم</th><th>المنتج</th><th>الخيارات</th></tr></thead><tbody>
+    ${L.map(v=>`<tr><td>${esc(v.name||'')}</td><td>${String(v.vals||'').split(',').map(x=>`<span class="tag">${esc(x.trim())}</span>`).join(' ')}</td><td>${esc(window._vr.nm[v.item_id]||'كل المنتجات')}</td><td>${isAdmin()?`<button class="btn r s" onclick="varsDel(${v.id})">حذف</button>`:'<span class="muted">—</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش تباينات مسجلة لسه</td></tr>'}
+    </tbody></table></div><p class="muted">${L.length} تباين</p>`;
+  };
+  window.varsDraw=draw; draw();
+  $('#vq').oninput=e=>{window._vr.q=e.target.value;draw()};
+  $('#vsave').onclick=async()=>{
+    const n=($('#vn').value||'').trim(); const v=($('#vv').value||'').trim(); const pid=$('#vp').value||null;
+    if(!n) return toast('اكتب اسم التباين',1);
+    if(!v) return toast('اكتب القيم',1);
+    try{ await run(sb.from('item_variants').insert({name:n,vals:v,item_id:pid})) }catch(e){ return toast((e&&(e.message||e.details))||'تعذر الحفظ',1) }
+    toast('تمت إضافة التباين'); go('variants');
+  };
+}
+async function varsDel(id){
+  if(!isAdmin()) return toast('الحذف للأدمن فقط',1);
+  if(!confirm('حذف التباين؟')) return;
+  try{ await run(sb.from('item_variants').delete().eq('id',id)) }catch(e){ return toast('تعذر الحذف',1) }
+  window._vr.V=window._vr.V.filter(v=>v.id!==id); window.varsDraw(); toast('اتحذف');
+}
+function varsExport(){
+  const L=(window._vr&&window._vr.V)||[]; const nm=(window._vr&&window._vr.nm)||{};
+  const rows=[['variant','values','product']].concat(L.map(v=>[String(v.name||''),String(v.vals||''),String(nm[v.item_id]||'كل المنتجات')]));
+  const csv=rows.map(r=>r.map(x=>/[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x).join(',')).join('\n');
+  const b=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='variants-'+ymd(new Date())+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+function varsPrint(){
+  const L=(window._vr&&window._vr.V)||[]; const nm=(window._vr&&window._vr.nm)||{};
+  showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>التباينات</h2><table><thead><tr><th>التباين</th><th>القيم</th><th>المنتج</th></tr></thead><tbody>${L.map(v=>`<tr><td>${esc(v.name||'')}</td><td>${esc(v.vals||'')}</td><td>${esc(nm[v.item_id]||'كل المنتجات')}</td></tr>`).join('')||'<tr><td colspan="3">مفيش تباينات</td></tr>'}</tbody></table>`);
+}
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
