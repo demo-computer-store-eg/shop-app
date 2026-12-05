@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m101';
+const APP_VER='v2-2026-12-05-m102';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -341,7 +341,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>{const n=parseFloat(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));return isNaN(n)?0:n};
 const money=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-let me=null,page='',timers=[],cart=[],EDS=null,EDP=null;
+let me=null,page='',timers=[],cart=[],EDS=null,EDP=null,forceHome=false;
 const SHOW_REP_IN_SALES=false;
 function clearTimers(){timers.forEach(t=>clearInterval(t.id||t));timers=[]}
 const isAdmin=()=>me&&me.role==='admin';
@@ -419,7 +419,7 @@ function showLogin(signup){
   else{let em=f.email.trim();if(!em.includes('@')){const r=await sb.rpc('login_email',{u:em});em=r.data||'x@invalid.local'}
    const {error}=await sb.auth.signInWithPassword({email:em,password:f.password});if(error)return toast('اسم المستخدم أو كلمة السر غير صحيحة',1);
    if(f.rem){localStorage.removeItem('demo_nr')}else{localStorage.setItem('demo_nr','1')}sessionStorage.setItem('demo_ok','1')}
-  boot()}
+  forceHome=true;boot()}
 }
 function closeUserMenu(){const m=$('#umenu');if(m)m.remove()}
 window.userMenu=function(ev){ev.stopPropagation();if($('#umenu'))return closeUserMenu();
@@ -1018,6 +1018,7 @@ function go(p,fromHash){
   }catch(e){}
 }
 function bootRoute(){
+  if(forceHome){forceHome=false;return go('dash',true)}
   let h='';
   try{h=decodeURIComponent((location.hash||'').slice(1)).trim()}catch(e){h=(location.hash||'').slice(1)}
   if(routeOk(h))return go(h,true);
