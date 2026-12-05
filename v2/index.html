@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m12';
+const APP_VER='v2-2026-12-05-m13';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -548,11 +548,12 @@ async function pJournal(){
   const rows=await tbRows(null);
   const nm={};(rows||[]).forEach(r=>{nm[String(r.party_id)]=r.name});
   const tbDr=(rows||[]).reduce((s,r)=>s+Number(r.debit||0),0),tbCr=(rows||[]).reduce((s,r)=>s+Number(r.credit||0),0);
-  window._JL={l:l||[],nm,tbDr,tbCr};
+  window._JL={l:l||[],nm,tbDr,tbCr,more:(l||[]).length>=1000};
   main(`<h1 class="pt">قيد اليومية</h1><div class="card">
   <div class="row"><div><label>من</label><input type="date" id="jf1"></div><div><label>إلى</label><input type="date" id="jf2"></div><div style="flex:2 1 220px"><label>بحث (حساب أو بيان)</label><input id="jq" placeholder="اكتب اسم الحساب أو البيان"></div></div>
   <div class="row"><button class="btn" id="jgo">عرض</button><button class="btn g" id="jp">طباعة</button></div>
-  <div id="jr" style="margin-top:12px"></div></div>`);
+  <div id="jr" style="margin-top:12px"></div>
+  <div style="margin-top:10px"><button class="btn g" id="jmore" style="display:none">المزيد (قيود أقدم)</button></div></div>`);
   const draw=()=>{
     const f1=$('#jf1').value,f2=$('#jf2').value,q=($('#jq').value||'').trim().toLowerCase();
     let L=window._JL.l.slice();
@@ -563,11 +564,26 @@ async function pJournal(){
     window._JD={L,d,c};
     const trunc=window._JL.l.length>=1000;
     const tbd=Number(window._JL.tbDr||0),tbc=Number(window._JL.tbCr||0);
-    $('#jr').innerHTML=`<p class="muted">المعروض: ${L.length} قيد${trunc?' (آخر 1000 قيد في الدفتر — استخدم التاريخ لتضييق الفترة)':''} · مدين ${money(d)} · دائن ${money(c)}</p>
+    $('#jr').innerHTML=`<p class="muted">المعروض: ${L.length} قيد${window._JL.more?' (أحدث 1000 قيد — اضغط «المزيد» لتحميل الأقدم)':''} · مدين ${money(d)} · دائن ${money(c)}</p>
     <p class="muted">الدفتر كله: مدين ${money(tbd)} · دائن ${money(tbc)} · ${Math.abs(tbd-tbc)>0.004?'<b>فرق '+money(tbd-tbc)+' جنيه — مستندات مسجلة ناحية واحدة</b>':'متوازن'}</p>
     <div class="tw"><table><tr><td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">البيان</td></tr>
     ${L.slice(0,400).map(x=>`<tr><td class="ltr" style="white-space:nowrap">${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
     <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td class="ltr">${money(d)}</td><td class="ltr">${money(c)}</td><td></td></tr></table></div>`;
+    $('#jmore').style.display=window._JL.more?'inline-block':'none';
+  };
+  $('#jmore').onclick=async()=>{
+    const b=$('#jmore');b.disabled=true;b.textContent='جارٍ التحميل...';
+    const L=window._JL.l,last=L[L.length-1];
+    try{
+      let q=sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).order('id',{ascending:false}).limit(1000);
+      if(last){
+        const d0=String(last.day||'');
+        q=d0?q.or('day.lt.'+d0+',and(day.eq.'+d0+',id.lt.'+last.id+')'):q.lt('id',last.id);
+      }
+      const nx=(await run(q))||[];
+      window._JL.l=L.concat(nx);window._JL.more=nx.length>=1000;draw();
+    }catch(e){toast((e&&e.message)||'تعذر التحميل',1)}
+    b.disabled=false;b.textContent='المزيد (قيود أقدم)';
   };
   $('#jgo').onclick=draw;
   $('#jp').onclick=()=>{
