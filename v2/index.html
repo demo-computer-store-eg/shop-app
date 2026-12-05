@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m73';
+const APP_VER='v2-2026-12-05-m74';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -345,6 +345,35 @@ const SHOW_REP_IN_SALES=false;
 function clearTimers(){timers.forEach(t=>clearInterval(t.id||t));timers=[]}
 const isAdmin=()=>me&&me.role==='admin';
 function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'err':'';t.style.display='block';clearTimeout(t._x);t._x=setTimeout(()=>t.style.display='none',3200)}
+/* ---------- shared scan add + beep (m74) ---------- */
+let _ac=null;
+async function ac(){try{if(!_ac)_ac=new (window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended'){try{await _ac.resume()}catch(e){}}
+ if(_ac.state!=='running'){await new Promise(r=>setTimeout(r,120));try{await _ac.resume()}catch(e){}}
+ return _ac}catch(e){return null}}
+function tone(a,freq,dur,peak,at){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=freq;
+ const t0=a.currentTime+at;g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(peak,t0+0.012);
+ g.gain.setValueAtTime(peak,Math.max(t0+0.014,t0+dur-0.035));g.gain.linearRampToValueAtTime(0.0001,t0+dur);
+ o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+0.02)}
+async function beep(ok){const a=await ac();if(!a||a.state!=='running')return;try{
+ if(ok){tone(a,1180,0.09,0.33,0);tone(a,1560,0.09,0.33,0.10)}
+ else{tone(a,400,0.24,0.34,0)}}catch(e){}}
+window.beep=beep;
+function scanFind(items,q){const s=String(q||'').trim().toLowerCase();if(!s)return null;
+ return items.find(i=>String(i.sku||'').trim().toLowerCase()===s)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===s)||items.find(i=>String(i.no)===s)||items.find(i=>String(i.old_id||'').trim().toLowerCase()===s)||items.find(i=>String(i.serial||'').trim().toLowerCase()===s)||null}
+function scanBind(inp,cfg){
+ if(!inp||inp._scan)return;inp._scan=1;
+ ['pointerdown','keydown'].forEach(ev=>inp.addEventListener(ev,()=>{ac()},{once:true}));
+ let tmr=null;
+ const tryAdd=async it=>{
+  if(!cfg.allowZero&&!(it.qty>0)){beep(false);toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);return}
+  const ok=await cfg.addLine(it);
+  if(ok===false)return;
+  beep(true);inp.value='';if(cfg.clear)cfg.clear();toast('اتضاف للفاتورة: '+it.name+' — كود '+String(it.sku||it.no||''),0);
+ };
+ inp.addEventListener('input',()=>{clearTimeout(tmr);const q=inp.value.trim();if(!q)return;tmr=setTimeout(()=>{const ex=scanFind(cfg.items(),q);if(ex)tryAdd(ex)},380)});
+ inp.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const q=inp.value.trim();if(!q)return;const ex=scanFind(cfg.items(),q)||(cfg.firstMatch?cfg.firstMatch(q):null);if(!ex)return toast('مفيش صنف بالكود ده',1);tryAdd(ex)});
+}
+window.scanBind=scanBind;
 function readForm(f){const o={};new FormData(f).forEach((v,k)=>o[k]=typeof v==='string'?v.trim():v);return o}
 
 /* ---------- menu tree: Sokrat order, no cuts (مجموعات العملاء removed per his decision) ---------- */
@@ -2075,7 +2104,7 @@ async function pQuote(){
   +'<p class="muted">بيان سعر للعميل قبل البيع. مفيش أي تأثير على المخزون ولا الصناديق ولا الحسابات.</p>'
   +'<div class="f2"><div><label>اسم العميل</label><input name="qcust" list="qcl" autocomplete="off" placeholder="اكتب الاسم أو الموبايل - لو جديد مفيش مشكلة"><datalist id="qcl"></datalist><div id="qclr"></div></div>'+fld('الموبايل','qph')+'</div>'
   +'<div class="f2"><div><label>صلاحية العرض (أيام)</label><input name="qdays" type="number" min="1" value="'+(ed?ed.valid_days:7)+'"></div><div><label>خصم (جنيه)</label><input name="qdisc" type="number" step="any" value="'+(ed?ed.discount:0)+'" oninput="qDraw()"></div></div>'
-  +'<h3 style="margin:14px 0 6px">البنود</h3><input id="qsq" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off"><div id="qsr" style="margin:8px 0"></div>'
+  +'<h3 style="margin:14px 0 6px">البنود</h3><input id="qsq" name="quote_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="qsr" style="margin:8px 0"></div>'
   +'<div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:110px">السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="qcb"></tbody></table></div>'
   +'<p><button class="btn g s" onclick="qAddFree()">+ بند حر (صنف أو خدمة غير مسجلة)</button></p>'
   +fld('ملاحظة','qnote')
@@ -2107,6 +2136,7 @@ async function pQuote(){
       };
     });
   };
+  scanBind($('#qsq'),{items:()=>QSRC,allowZero:true,addLine:function(it){var ex=QC.filter(function(l){return String(l.item_id)===String(it.id)})[0];if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:it.id,name:it.name,qty:1,price:Number(it.price)||0});qDraw();$('#qsr').innerHTML='';return true},firstMatch:function(q){return QSRC.filter(function(i){return [i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().indexOf(q)>=0})[0]}});
   window.qAddFree=function(){
     var n=prompt('اسم البند (صنف مش مسجل في البرنامج أو خدمة)');if(!n)return;
     var p=num(prompt('السعر','0'));QC.push({item_id:null,name:n,qty:1,price:p});qDraw();
@@ -2265,7 +2295,7 @@ async function pRetNew(){
   <div><label>التسوية</label><select name="settle" onchange="document.getElementById('rfw').style.display=this.value==='cash'?'':'none'"><option value="cash">${isS?'نقدي للعميل':'نقدي للمورد'} من الصندوق</option><option value="account">على الحساب</option></select></div></div>
   <div id="rfw"><label>الصندوق</label><select name="fund">${fundOpts()}</select></div>
   <h3 style="margin:14px 0 6px">الأصناف المرتجعة</h3>
-  <input id="rq" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off"><div id="rr" style="margin:8px 0"></div>
+  <input id="rq" name="ret_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="rr" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:90px">الكمية</th><th style="width:110px">السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="rb"></tbody></table></div>
   <p><button class="btn g s" onclick="retFree()">+ بند حر (خدمة / صنف غير مسجل)</button></p>
   ${fld('ملاحظة','note')}
@@ -2284,6 +2314,7 @@ async function pRetNew(){
     box.innerHTML=res.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | كود ${esc(String(i.sku||i.no||''))} | ${money(i.price)} | ${i.qty>0?'متاح '+i.qty:'<span style="color:#c62828">بدون مخزون</span>'}</button>`).join('')||'<span class="muted">لا نتائج</span>';
     box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.id);const ex=RET.lines.find(l=>l.item_id===it.id);if(ex)ex.qty++;else RET.lines.push({item_id:it.id,name:it.name,qty:1,price:it.price});document.getElementById('rq').value='';box.innerHTML='';draw()});
   };
+  scanBind(document.getElementById('rq'),{items:()=>items,allowZero:true,addLine:it=>{const ex=RET.lines.find(l=>l.item_id===it.id);if(ex)ex.qty++;else RET.lines.push({item_id:it.id,name:it.name,qty:1,price:it.price});draw();document.getElementById('rr').innerHTML='';return true},firstMatch:q=>items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q))[0]});
   document.getElementById('rgo').onclick=async()=>{
     if(!RET.lines.length)return toast('المرتجع فارغ',1);
     const pv=document.querySelector('[name=party]').value;
@@ -2378,28 +2409,15 @@ async function pSell(){
   window._dc=drawC;drawC();
   if(EDS){const s=EDS;$('[name=cust]').value=s.customer||'';$('[name=ph]').value=s.phone||'';if($('[name=addr]'))$('[name=addr]').value=s.address||'';$('[name=note]').value=(s.note||'').replace(/\s*\(معدلة من فاتورة #\d+\)\s*$/,'');const ps=s.sale_pays||[];if(ps.length){$('[name=meth]').value=String(ps[0].fund_id);$('[name=paid]').value=ps[0].amount;ps.slice(1).forEach(q=>xp.push({fund:q.fund_id,amt:q.amount}));drawX()}else{$('[name=meth]').value='credit'}if($('[name=ship]')){$('[name=ship]').value=Number(s._ship||0)||'';drawC()}}
   window.addFree=()=>{const n=prompt('اسم البند');if(!n)return;const p=num(prompt('السعر'));cart.push({name:n,qty:1,price:p});drawC()};
-  const findExact=q=>{const s=String(q||'').trim().toLowerCase();if(!s)return null;
-    return items.find(i=>String(i.sku||'').trim().toLowerCase()===s)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===s)||items.find(i=>String(i.no)===s)||items.find(i=>String(i.old_id||'')===s)||items.find(i=>String(i.serial||'').trim().toLowerCase()===s)||null};
-  let _ac=null;
-  const ac=async()=>{try{if(!_ac)_ac=new (window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended'){try{await _ac.resume()}catch(e){}}
-    if(_ac.state!=='running'){await new Promise(r=>setTimeout(r,120));try{await _ac.resume()}catch(e){}}
-    return _ac}catch(e){return null}};
-  const tone=(a,freq,dur,peak,at)=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=freq;
-    const t0=a.currentTime+at;g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(peak,t0+0.012);
-    g.gain.setValueAtTime(peak,Math.max(t0+0.014,t0+dur-0.035));g.gain.linearRampToValueAtTime(0.0001,t0+dur);
-    o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+0.02)};
-  const beep=async ok=>{const a=await ac();if(!a||a.state!=='running')return;try{
-    if(ok){tone(a,1180,0.09,0.33,0);tone(a,1560,0.09,0.33,0.10)}
-    else{tone(a,400,0.24,0.34,0)}}catch(e){}};
-  const addLine=it=>{if(!(it.qty>0)){beep(false);toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);return false}
-    const ln=cart.find(l=>l.item_id===it.id);if(ln)ln.qty=Math.min(ln.qty+1,it.qty);else cart.push({item_id:it.id,name:it.name,serials:it.serial?[it.serial]:[],qty:1,max:it.qty,price:it.price});
-    drawC();$('#sq').value='';$('#sr').innerHTML='';beep(true);toast('اتضاف للفاتورة: '+it.name+' — كود '+String(it.sku||it.no||''),0);return true};
-  ['pointerdown','keydown'].forEach(ev=>$('#sq').addEventListener(ev,()=>ac(),{once:true}));
+  const addLine=it=>{const ln=cart.find(l=>l.item_id===it.id);
+    if(ln){if(ln.qty>=it.qty){beep(false);toast('وصلت للحد المتاح من الصنف ده',1);return false}ln.qty=Math.min(ln.qty+1,it.qty)}
+    else cart.push({item_id:it.id,name:it.name,serials:it.serial?[it.serial]:[],qty:1,max:it.qty,price:it.price});
+    drawC();$('#sr').innerHTML='';return true};
+  scanBind($('#sq'),{items:()=>items,addLine,firstMatch:q=>{const s=q.toLowerCase();return items.find(i=>String(i.name||'').trim().toLowerCase()===s)||items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(s))[0]}});
   $('#sq').oninput=()=>{const q=$('#sq').value.trim().toLowerCase();if(!q){$('#sr').innerHTML='';return}
     const L=items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q)).slice(0,10);
     $('#sr').innerHTML=L.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | كود ${esc(String(i.sku||i.no||''))} | ${money(i.price)} | ${i.qty>0?'متاح '+i.qty:'<span style="color:#c62828">بدون مخزون</span>'}${i.serial?' | '+esc(i.serial):''}</button>`).join('')||'<span class="muted">لا نتائج</span>';
-    $('#sr').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);if(!(i.qty>0))return toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);const ex=cart.find(l=>l.item_id===i.id);if(ex)ex.qty=Math.min(ex.qty+1,i.qty);else cart.push({item_id:i.id,name:i.name,serials:i.serial?[i.serial]:[],qty:1,max:i.qty,price:i.price});$('#sq').value='';$('#sr').innerHTML='';drawC()});clearTimeout(window._sqT);window._sqT=setTimeout(()=>{const ex2=findExact($('#sq').value);if(ex2)addLine(ex2)},380)};
-  $('#sq').onkeydown=ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const q=$('#sq').value.trim().toLowerCase();if(!q)return;const ex=items.find(i=>String(i.sku||'').trim().toLowerCase()===q)||items.find(i=>String(i.no)===q)||items.find(i=>String(i.old_id||'')===q)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===q)||items.find(i=>String(i.serial||'').trim().toLowerCase()===q)||items.find(i=>String(i.name||'').trim().toLowerCase()===q);const it=ex||items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q))[0];if(!it)return toast('مفيش صنف بالكود ده',1);if(!(it.qty>0))return toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);addLine(it);$('#sq').value='';$('#sr').innerHTML='';drawC()};
+    $('#sr').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);if(!(i.qty>0))return toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);const ex=cart.find(l=>l.item_id===i.id);if(ex)ex.qty=Math.min(ex.qty+1,i.qty);else cart.push({item_id:i.id,name:i.name,serials:i.serial?[i.serial]:[],qty:1,max:i.qty,price:i.price});$('#sq').value='';$('#sr').innerHTML='';drawC()})};
   $('#go').onclick=async()=>{if(!cart.length)return toast('الفاتورة فارغة',1);const shp=Math.max(0,num((($('[name=ship]')||{}).value)));const tot=cart.reduce((s,l)=>s+l.qty*l.price,0)+shp;const f={cust:$('[name=cust]').value,ph:$('[name=ph]').value,meth:$('[name=meth]').value,paid:($('[name=paid]')||{value:''}).value,note:$('[name=note]').value};
     const cred=f.meth==='credit';let paid=f.paid===''?tot:num(f.paid);if(cred&&f.paid==='')paid=0;
     let pays=null;const ex=xp.filter(x=>num(x.amt)>0);
@@ -2827,7 +2845,7 @@ async function pAccSettings(){
 /* ================= POS cashier + drafts (Sokrat shape, our data/RPCs) ================= */
 async function pPOS(){
   await loadFunds();
-  const items=await run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').gt('qty',0).order('name').limit(3000));
+  const items=await run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').order('name').limit(3000));
   let CL=[];try{const r=await sb.rpc('customer_list');CL=r.data||[]}catch(e){}
   const pre=window._posPre||{};window._posPre=null;
   cart=pre.cart||[];
@@ -2854,7 +2872,7 @@ async function pPOS(){
     </div>
    </div>
    <div class="posprods">
-    <input id="pq" placeholder="بحث بالاسم / الموديل / السيريال / SKU — Enter يضيف أول نتيجة" autocomplete="off">
+    <input id="pq" name="pos_scan_qz7" placeholder="بحث بالاسم / الموديل / السيريال / SKU — Enter يضيف أول نتيجة" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false">
     <div class="pgrid" id="pgrid"></div>
    </div>
   </div>`);
@@ -2871,22 +2889,22 @@ async function pPOS(){
   window._posDraw=draw;
   const grid=q=>{
     const v=(q||'').trim().toLowerCase();
-    const L=(v?items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(v)):items).slice(0,60);
+    const L=(v?items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(v)):items).filter(i=>i.qty>0).slice(0,60);
     $('#pgrid').innerHTML=L.map(i=>`<button class="ptile" data-id="${i.id}"><b>${esc(i.name)}</b><span class="ltr">${money(i.price)}</span><span class="mut">متاح ${i.qty}</span></button>`).join('')||'<span class="mut">لا نتائج</span>';
     $('#pgrid').querySelectorAll('.ptile').forEach(b=>b.onclick=()=>addItem(items.find(x=>x.id==b.dataset.id)));
   };
   const addItem=i=>{
-    if(!i)return;
+    if(!i)return false;
+    if(!(i.qty>0)){beep(false);toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);return false}
     const ex=cart.find(l=>l.item_id===i.id);
-    if(ex){if(ex.qty<i.qty)ex.qty++;else return toast('المتاح من الصنف ده '+i.qty,1)}
+    if(ex){if(ex.qty<i.qty)ex.qty++;else{beep(false);toast('المتاح من الصنف ده '+i.qty,1);return false}}
     else{let ser='';if(i.serial){ser=(prompt('السيريال (اختياري)',i.serial||'')||'').trim()}
       cart.push({item_id:i.id,name:i.name,serials:ser?[ser]:[],qty:1,price:Number(i.price),max:i.qty})}
-    draw();
+    draw();return true;
   };
   $('#pq').oninput=()=>grid($('#pq').value);
-  $('#pq').onkeydown=ev=>{if(ev.key!=='Enter'){return}ev.preventDefault();const q=$('#pq').value.trim().toLowerCase();if(!q)return;
-    const ex=items.find(i=>String(i.sku||'').trim().toLowerCase()===q)||items.find(i=>String(i.no)===q)||items.find(i=>String(i.old_id||'')===q)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===q)||items.find(i=>String(i.serial||'').trim().toLowerCase()===q)||items.filter(i=>[i.name,i.model].join(' ').toLowerCase().includes(q))[0];
-    if(ex){addItem(ex);$('#pq').value='';grid('')}};
+  scanBind($('#pq'),{items:()=>items,addLine:i=>addItem(i),clear:()=>grid(''),firstMatch:q=>items.filter(i=>[i.name,i.model].join(' ').toLowerCase().includes(q))[0]});
+
   const tot=()=>cart.reduce((s,l)=>s+l.qty*l.price,0)+Math.max(0,num(($('#pship')||{}).value));
   const resolveParty=async(cred,paid,t)=>{
     const nm0=$('#pcust').value.trim(),mm=CL.find(c=>c.name.trim()===nm0);
@@ -2962,7 +2980,7 @@ async function pBuy(){
   BUY=BUY||[];
   main(`<div class="card"><h2>${EDP?'تعديل فاتورة شراء #'+EDP.id:'فاتورة شراء جديدة'}</h2>${EDP?'<p class="muted">عند الحفظ تتلغي الفاتورة القديمة (المخزون والصناديق وحساب المورد يرجعوا) وتتسجل فاتورة بالتعديلات بنفس التاريخ. لو جزء من الكمية اتباع مش هينفع التعديل.</p>':''}
   <div class="f2"><div><label>المورد</label><input name="sup" list="bl" autocomplete="off" placeholder="اختر من الحسابات أو اكتب اسم"><datalist id="bl">${CL.map(c=>`<option value="${esc(c.name)}" label="${c.grp&&c.grp.trim()!=='العملاء'?esc(c.name+' ('+c.grp.trim()+')'):esc(c.name)}">`).join('')}</datalist></div>${fld('الموبايل','ph')}</div>
-  <h3 style="margin:14px 0 6px">الأصناف</h3><input id="bq" placeholder="ابحث عن صنف موجود (اسم / موديل / سيريال) ثم اضغط عليه" autocomplete="off"><div id="br" style="margin:8px 0"></div>
+  <h3 style="margin:14px 0 6px">الأصناف</h3><input id="bq" name="buy_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="br" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:120px">سعر الشراء للوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>
   <p><button class="btn g s" id="bnew">+ صنف جديد (غير مسجل في المخزون)</button></p>
   <h3 style="margin:14px 0 6px;border-top:1px solid #ddd;padding-top:12px">الدفع</h3>
@@ -2977,6 +2995,7 @@ async function pBuy(){
     const L=items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q)).slice(0,10);
     $('#br').innerHTML=L.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | بالمخزون ${i.qty}${i.serial?' | '+esc(i.serial):''}</button>`).join('')||'<span class="muted">لا نتائج - استخدم "صنف جديد"</span>';
     $('#br').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);const ex=BUY.find(l=>l.item_id===i.id);if(ex)ex.qty++;else BUY.push({item_id:i.id,name:i.name,serial:i.serial,qty:1,cost:0});$('#bq').value='';$('#br').innerHTML='';draw()})};
+  scanBind($('#bq'),{items:()=>items,allowZero:true,addLine:i=>{const ex=BUY.find(l=>l.item_id===i.id);if(ex)ex.qty++;else BUY.push({item_id:i.id,name:i.name,serial:i.serial,qty:1,cost:0});draw();$('#br').innerHTML='';return true},firstMatch:q=>items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q))[0]});
   $('#bnew').onclick=()=>{const n=prompt('اسم الصنف الجديد');if(!n)return;const c=num(prompt('سعر الشراء للوحدة'));const p=num(prompt('سعر البيع'));const q=parseInt(prompt('الكمية','1'))||1;const sr=prompt('السيريال (اتركه فاضي لو مفيش)')||'';BUY.push({name:n,serial:sr,price:p,qty:q,cost:c,isnew:true});draw()};
   $('#bgo').onclick=async()=>{if(!BUY.length)return toast('الفاتورة فارغة',1);const tot=BUY.reduce((s,l)=>s+l.qty*l.cost,0);
     const f={sup:$('[name=sup]').value,meth:$('[name=meth]').value,paid:$('[name=paid]').value,note:$('[name=note]').value,ph:$('[name=ph]').value.trim()};
