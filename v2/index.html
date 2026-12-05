@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m62';
+const APP_VER='v2-2026-12-05-m63';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -363,7 +363,7 @@ const TITLES={dash:'لوحة التحكم'};TREE.forEach(s=>(s.items||[]).forEac
 
 /* ---------- auth ---------- */
 function showLogin(signup){
- $('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:8px"><img src="${LOGO}" alt="DEMO" style="height:156px;width:156px;object-fit:cover;border-radius:50%;display:inline-block"></div><p class="sub">النسخة الجديدة — v2</p><form id="lf">
+ $('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:8px"><img src="${LOGO}" alt="DEMO" style="height:156px;width:156px;object-fit:cover;border-radius:50%;display:inline-block"></div><form id="lf">
  ${signup?'<label>الاسم</label><input name="name" required>':''}
  <label>اسم المستخدم أو الإيميل</label><input name="email" required>
  <label>كلمة السر</label><input name="password" type="password" required>
@@ -394,7 +394,7 @@ async function boot(){
 /* ---------- shell ---------- */
 function shell(){
  $('#app').innerHTML=`
- <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center"><img src="${LOGO}" alt="DEMO" style="height:44px;width:44px;object-fit:cover;border-radius:50%;display:block"></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="uname">${esc(me.name||me.email||'')}</span></div>
+ <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center"><img src="${LOGO}" alt="DEMO" style="height:50px;width:50px;object-fit:cover;border-radius:50%;display:block"></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="uname">${esc(me.name||me.email||'')}</span></div>
  <div id="scrim"></div>
 <div id="side">${TREE.map((s,i)=>{
    if(s.page)return `<div class="sec" data-i="${i}"><h3 data-p="${s.page}"><span class="ic">${s.ic}</span>${s.t}</h3></div>`;
