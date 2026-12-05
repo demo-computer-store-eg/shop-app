@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m32';
+const APP_VER='v2-2026-12-05-m33';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2058,10 +2058,18 @@ async function cancelPur(id){if(!confirm('إلغاء فاتورة الشراء �
 const paysTxt=s=>(s.sale_pays&&s.sale_pays.length>1)?'<p style="font-size:12px">'+s.sale_pays.map(p=>esc(p.fund_name||'')+': '+money(p.amount)).join(' + ')+'</p>':'';
 async function saleView(id){
   const s=await run(sb.from('sales').select('*,sale_lines(*),sale_pays(*)').eq('id',id).single());
+  let _rep=null;try{const rr=await sb.from('sale_reps').select('*').eq('sale_id',id).maybeSingle();_rep=rr&&rr.data?rr.data.rep:null}catch(e){}
   modal(`<h2>فاتورة #${s.id}</h2><p>${fdt(s.created_at)} | ${esc(s.customer)} ${esc(s.phone)} | ${esc(s.method)} | ${esc(s.user_email)}</p><table><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>${s.sale_lines.map(l=>`<tr><td>${esc(l.name)} ${l.serial?'<br><span class="ltr muted">S/N: '+esc(l.serial)+'</span>':''}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${money(l.qty*l.price)}</td></tr>`).join('')}</table>
   <h3>الإجمالي ${money(s.total)} | المدفوع ${money(s.paid)} | المتبقي ${money(s.total-s.paid)}</h3>${s.sale_pays&&s.sale_pays.length?'<p>الدفعات: '+s.sale_pays.map(p=>esc(p.fund_name||'')+' '+money(p.amount)).join(' + ')+'</p>':''}${s.note?'<p>'+esc(s.note)+'</p>':''}
+  <div class="card" style="margin:10px 0;padding:10px"><label>مندوب المبيعات</label><div class="row" style="margin:0"><input id="repin" value="${esc(_rep||'')}" placeholder="اسم المندوب" style="flex:1 1 200px"><button class="btn s" id="repsave" onclick="saleRepSave(${s.id})">حفظ</button>${_rep?`<button class="btn r s" id="repdel" onclick="saleRepDel(${s.id})">مسح</button>`:''}</div></div>
   <p class="row">${s.total>s.paid?`<button class="btn" onclick="payForm(${s.id},${s.total-s.paid})">تسجيل دفعة</button>`:''}<button class="btn g" onclick="printSale(${s.id})">طباعة</button>${isAdmin()?`<button class="btn" onclick="editSale(${s.id})">تعديل الفاتورة</button><button class="btn r" onclick="cancelSale(${s.id})">إلغاء الفاتورة (ترجيع للمخزون)</button>`:(me&&s.user_email&&s.user_email===me.email?`<button class="btn" onclick="editSale(${s.id})">تعديل الفاتورة</button>`:'')}<button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
 }
+async function saleRepSave(id){const v=($('#repin')||{}).value;const rep=String(v||'').trim();if(!rep)return toast('اكتب اسم المندوب',1);
+  try{await run(sb.from('sale_reps').upsert({sale_id:id,rep:rep}))}catch(e){return}
+  toast('تم حفظ المندوب');saleView(id)}
+async function saleRepDel(id){if(!confirm('مسح مندوب الفاتورة دي؟ الفاتورة نفسها مش هتتغير.'))return;
+  try{await run(sb.from('sale_reps').delete().eq('sale_id',id))}catch(e){return}
+  toast('تم مسح المندوب');saleView(id)}
 async function payForm(id,rem){await loadFunds();modal(`<h2>تسجيل دفعة على فاتورة #${id}</h2><div class="f2">${fld('المبلغ','pa',rem,'number','step="any"')}<div><label>الدفع إلى</label><select id="pf2">${fundOpts()}</select></div></div><p class="row"><button class="btn" id="pgo">تسجيل</button><button class="btn g" onclick="closeModal()">إلغاء</button></p>`);
   $('#pgo').onclick=async()=>{await run(sb.rpc('add_payment',{p_sale:id,p_amount:num($('[name=pa]').value),p_fund:parseInt($('#pf2').value)}));closeModal();toast('تم');pSales()}}
 async function cancelSale(id){if(!confirm('إلغاء الفاتورة وإرجاع الأصناف للمخزون؟'))return;await run(sb.rpc('cancel_sale',{p_sale:id}));closeModal();toast('تم الإلغاء');pSales()}
