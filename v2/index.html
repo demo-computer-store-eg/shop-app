@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m89';
+const APP_VER='v2-2026-12-05-m90';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2354,7 +2354,7 @@ function quoteDocHTML(q){
    +'<div class="totals">'
    +'<div class="tr"><span>Subtotal</span><span class="num">'+money2(sub)+'</span></div>'
    +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
-   +(hasV?'<div class="tr"><span>Total / الإجمالي</span><span class="num">'+money2(cc.net)+'</span></div><div class="tr"><span>VAT 14% / الضريبة</span><span class="num">'+money2(cc.vat)+'</span></div>':'')
+   +(hasV?'<div class="tr"><span>Total</span><span class="num">'+money2(cc.net)+'</span></div><div class="tr"><span>VAT (14%)</span><span class="num">'+money2(cc.vat)+'</span></div>':'')
    +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(tot)+'</b></div>'
    +'</div></div></div>'
    +'</div>';
@@ -2595,8 +2595,52 @@ async function docToPng(){
   }
   return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
+var _fontCss=null;
+async function docFontCss(){
+  if(_fontCss!=null)return _fontCss;
+  var out='',rules=[];
+  try{
+    for(var i=0;i<document.styleSheets.length;i++){
+      var rr=null;try{rr=document.styleSheets[i].cssRules}catch(e){continue}
+      if(!rr)continue;
+      for(var j=0;j<rr.length;j++){var r=rr[j];try{if(r.type===5&&/Noto|Cairo/i.test(r.cssText))rules.push(r)}catch(e){}}
+    }
+    for(var k=0;k<rules.length;k++){
+      var f=rules[k];
+      try{
+        var src=String(f.style.src||''),m=src.match(/url\(["']?([^"')]+)["']?\)/);
+        if(!m)continue;
+        var resp=await fetch(m[1]),b=await resp.blob();
+        var b64=await new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1])};fr.readAsDataURL(b)});
+        out+='@font-face{font-family:'+f.style.fontFamily+';font-style:'+(f.style.fontStyle||'normal')+';font-weight:'+(f.style.fontWeight||'400')+';src:url(data:'+(b.type||'font/woff2')+';base64,'+b64+')'+(f.style.unicodeRange?';unicode-range:'+f.style.unicodeRange:'')+';}';
+      }catch(e){}
+    }
+  }catch(e){}
+  _fontCss=out;return out;
+}
+async function docShot(){
+  var root=document.querySelector('#docov .dc .page')||document.querySelector('#docov .dc');
+  if(!root)throw new Error('no doc');
+  var fc=await docFontCss();
+  var css='';
+  [].slice.call(document.querySelectorAll('#docov > style')).forEach(function(st){css+=st.textContent+'\n'});
+  var w=Math.round(root.offsetWidth),h=Math.round(root.offsetHeight);
+  if(!w||!h)throw new Error('no size');
+  var clone=root.cloneNode(true);
+  clone.style.margin='0';
+  var inner='<div xmlns="http://www.w3.org/1999/xhtml"><style>'+fc+css+'</style><div id="docov"><div class="dc" dir="rtl">'+clone.outerHTML+'</div></div></div>';
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'+inner+'</foreignObject></svg>';
+  var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  var img=new Image();
+  await new Promise(function(res,rej){img.onload=res;img.onerror=function(){rej(new Error('svg render'))};img.src=url});
+  var S=2,cv=document.createElement('canvas');cv.width=w*S;cv.height=h*S;
+  var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.drawImage(img,0,0,cv.width,cv.height);
+  try{URL.revokeObjectURL(url)}catch(e){}
+  return await new Promise(function(r){cv.toBlob(r,'image/png')});
+}
 async function shareDoc(){
-  let blob;try{blob=window._saleShare?await window._saleShare():await docToPng()}catch(e){return toast('تعذر تجهيز الصورة',1)}
+  let blob;try{blob=await docShot()}catch(e1){try{blob=window._saleShare?await window._saleShare():await docToPng()}catch(e){return toast('\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0635\u0648\u0631\u0629',1)}}
   const f=new File([blob],(window._saleShare?'sale-order-':'invoice-')+Date.now()+'.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sale Order DEMO'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(blob);const dc=document.querySelector('#docov .dc');
