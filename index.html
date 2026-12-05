@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m129';
+const APP_VER='v2-2026-12-05-m130';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -720,7 +720,7 @@ function calcKeys(e){
 }
 document.addEventListener('keydown',calcKeys,true);
 /* bigger tap area for the icon on phones, without moving the top bar */
-(function(){var st=document.createElement('style');st.textContent='#calcbtn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:36px;padding:0;margin:0;border:0;background:none;color:#fff;opacity:.9;line-height:1}#calcbtn svg{display:block;width:20px;height:20px}@media (max-width:560px){#calcbtn{width:40px;height:50px;margin:-7px;border-radius:8px}}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.textContent='#topbar .bell{display:inline-flex;align-items:center;justify-content:center;width:26px;height:36px;padding:0;margin:0;border:0;background:none;color:#fff;opacity:.9;line-height:1}#topbar .bell svg{display:block;width:20px;height:20px}@media (max-width:560px){#topbar .bell{width:40px;height:50px;margin:-7px;border-radius:8px}}';document.head.appendChild(st)})();
 ;
 async function logout(){await sb.auth.signOut();me=null;showLogin()}
 async function boot(){
@@ -739,7 +739,7 @@ async function boot(){
 /* ---------- shell ---------- */
 function shell(){
  $('#app').innerHTML=`
- <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center;position:absolute;right:96px;top:4px"><a href="#dash" title="الرئيسية" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();go('dash')" style="display:block;line-height:0;cursor:pointer"><img src="${LOGO}" alt="DEMO" style="height:56px;width:56px;object-fit:cover;border-radius:50%;display:block"></a></span><span class="sp"></span><button class="bell" type="button" id="calcbtn" title="آلة حاسبة" aria-label="آلة حاسبة" onclick="calcOpen()" style="cursor:pointer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4.2" y="2.6" width="15.6" height="18.8" rx="2.6"/><rect x="7" y="5.6" width="10" height="3.4" rx="0.9" fill="currentColor" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="8.2" cy="13.1" r="1.15"/><circle cx="12" cy="13.1" r="1.15"/><circle cx="15.8" cy="13.1" r="1.15"/><circle cx="8.2" cy="17.2" r="1.15"/><circle cx="12" cy="17.2" r="1.15"/><circle cx="15.8" cy="17.2" r="1.15"/></g></svg></button><button class="bell" title="الإشعارات">🔔</button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
+ <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center;position:absolute;right:96px;top:4px"><a href="#dash" title="الرئيسية" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();go('dash')" style="display:block;line-height:0;cursor:pointer"><img src="${LOGO}" alt="DEMO" style="height:56px;width:56px;object-fit:cover;border-radius:50%;display:block"></a></span><span class="sp"></span><button class="bell" type="button" id="calcbtn" title="آلة حاسبة" aria-label="آلة حاسبة" onclick="calcOpen()" style="cursor:pointer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4.2" y="2.6" width="15.6" height="18.8" rx="2.6"/><rect x="7" y="5.6" width="10" height="3.4" rx="0.9" fill="currentColor" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="8.2" cy="13.1" r="1.15"/><circle cx="12" cy="13.1" r="1.15"/><circle cx="15.8" cy="13.1" r="1.15"/><circle cx="8.2" cy="17.2" r="1.15"/><circle cx="12" cy="17.2" r="1.15"/><circle cx="15.8" cy="17.2" r="1.15"/></g></svg></button><button class="bell" type="button" title="الإشعارات" aria-label="الإشعارات" style="cursor:pointer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.6a6 6 0 1 0-12 0c0 6.2-2.4 7.4-2.4 7.4h16.8S18 14.8 18 8.6"/><path d="M13.7 19.6a2 2 0 0 1-3.4 0"/></svg></button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
  <div id="scrim"></div>
 <div id="side">${TREE.map((s,i)=>{
    if(s.page)return `<div class="sec" data-i="${i}"><h3 data-p="${s.page}"><a class="plink" data-p="${s.page}" href="#${s.page}"><span class="ic">${s.ic}</span>${s.t}</a></h3></div>`;
@@ -761,10 +761,10 @@ function shell(){
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it a.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
 const PORTED={favs:()=>pFavs(),items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{if(!window._keepEd){EDP=null;BUY=[]}window._keepEd=0;pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{if(!window._keepEd){EDS=null;cart=[]}window._keepEd=0;pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{if(!window._qKeep){window.QED=null;window.QC=[]}window._qKeep=0;pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pTopPurchases(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{if(!window._qKeep){window.QED=null;window.QC=[]}window._qKeep=0;pQuote()},sell:()=>{if(!window._keepEd){EDS=null;cart=[]}window._keepEd=0;pSell()},buy:()=>{if(!window._keepEd){EDP=null;BUY=[]}window._keepEd=0;pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw(),set_service_types:()=>pServiceTypes(),suppliers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['الموردون','موردين','الموردين','موردون'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}}),customers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['العملاء','عملاء','العميل'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}})};
 /* ---------- Update Price (m35) ---------- */
-async function pUpdPrice(){
+async function pUpdPrice(){const _t=NAVSEQ;
   const its=(await run(sb.from('items').select('id,no,name,sku,price').order('name').limit(3000)))||[];
   window._upItems=its;
-  main(`<h1 class="pt">Update Price</h1><div class="card">
+  mainT(_t,`<h1 class="pt">Update Price</h1><div class="card">
   <p class="muted">الخطوات: 1) نزّل أسعار المنتجات الحالية. 2) عدّل عمود price في الملف. 3) ارفع الملف. 4) راجع وأرسل.</p>
   <div class="row"><button class="btn g" onclick="upExport()">تصدير أسعار المنتجات</button></div>
   <div style="margin-top:12px"><label>ملف الأسعار (CSV)</label><input type="file" id="upf" accept=".csv,text/csv"></div>
@@ -812,10 +812,10 @@ async function upExport(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='prices-'+ymd(new Date())+'.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
 /* ---------- labels (m35) ---------- */
-async function pLabels(){
+async function pLabels(){const _t=NAVSEQ;
   const its=(await run(sb.from('items').select('id,name,sku,price').order('name').limit(3000)))||[];
   window._lbItems=its; window._lb=window._lb||[];
-  main(`<h1 class="pt">طباعة الملصقات</h1><div class="card">
+  mainT(_t,`<h1 class="pt">طباعة الملصقات</h1><div class="card">
   <div class="row"><div style="flex:2 1 260px"><label>المنتج</label><input id="lq" placeholder="ابحث بالاسم أو SKU" autocomplete="off"></div><div><label>عدد الملصقات</label><input id="ln" type="number" min="1" value="1"></div><div><label>تاريخ التعبئة</label><input id="ld" type="date" value="${ymd(new Date())}"></div></div>
   <div id="lr" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>المنتج</th><th style="width:110px">عدد الملصقات</th><th>السعر</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
@@ -842,12 +842,12 @@ function lblPrint(){
 }
 Object.assign(PORTED,{stock_count:()=>pCount(),serials:()=>pSer(),acc_balances:()=>pBal(),drawings:()=>isAdmin()?pDrw():pStaffBal(),backup:()=>pBk(),my_account:()=>pMe(),rep_add:()=>repForm(),update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport(),transfers:()=>{ensureRecKeys();pRecords('transfers')},transfer_add:()=>{ensureRecKeys();pRecords('transfers')},crm_contact_login:()=>{ensureRecKeys();pRecords('crm_contact_login')},crm_reports:()=>pCrmReports()});
 /* ---------- variants (m36) ---------- */
-async function pVars(){
+async function pVars(){const _t=NAVSEQ;
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
   const its=(await run(sb.from('items').select('id,name').order('name').limit(3000)))||[];
   const nm={}; its.forEach(i=>nm[i.id]=i.name);
   window._vr={V:V,nm:nm,its:its,q:''};
-  main(`<h1 class="pt">التباينات</h1><div class="card">
+  mainT(_t,`<h1 class="pt">التباينات</h1><div class="card">
   <p class="muted">التباين = خاصية بتتكرر على المنتج (اللون، المقاس، السعة). اكتب الاسم والقيم مفصولة بفاصلة.</p>
   <div class="row"><div style="flex:2 1 200px"><label>اسم التباين</label><input id="vn" placeholder="مثال: اللون"></div>
   <div style="flex:2 1 220px"><label>القيم (مفصولة بفاصلة)</label><input id="vv" placeholder="أسود, أبيض, رمادي"></div>
@@ -900,13 +900,13 @@ function lkDl(){
   if(!(window._lkC||[]).length) window._lkC=CATS.slice();
   return `<datalist id="dlCat">${(window._lkC||[]).map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist><datalist id="dlBr">${(window._lkB||[]).map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>`;
 }
-async function pCats(){
+async function pCats(){const _t=NAVSEQ;
   const items=(await run(sb.from('items').select('id,name,category,qty,price,item_costs(cost)').order('name').limit(3000)))||[];
   const m={};
   items.forEach(i=>{ const k=String(i.category||'').trim()||'بدون قسم'; if(!m[k])m[k]={n:0,q:0,v:0}; m[k].n++; m[k].q+=Number(i.qty||0); m[k].v+=Number(i.qty||0)*Number((i.item_costs&&i.item_costs.cost)||0) });
   const L=Object.keys(m).map(k=>({k:k,...m[k]})).sort((a,b)=>b.n-a.n);
   window._catL=L;
-  main(`<h1 class="pt">الأصناف</h1><div class="card">
+  mainT(_t,`<h1 class="pt">الأصناف</h1><div class="card">
   <p class="muted">الأصناف بتتجمع من المنتجات نفسها — كل صنف بعدد منتجاته وكميته وقيمته بمتوسط التكلفة.</p>
   <div class="row"><div style="flex:2 1 220px"><input id="cq" placeholder="بحث في الأصناف"></div><button class="btn g" onclick="catsPrint()">طباعة</button><button class="btn g" onclick="go('items')">رجوع</button></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody id="ctb"></tbody></table></div>
@@ -921,13 +921,13 @@ function catsPrint(){
   const A=window._catL||[];
   showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>الأصناف</h2><table><thead><tr><th>الصنف</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody>${A.map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${money(x.q)}</td><td>${money(x.v)}</td></tr>`).join('')}</tbody></table>`);
 }
-async function pBrands(){
+async function pBrands(){const _t=NAVSEQ;
   const items=(await run(sb.from('items').select('id,name,brand,qty,price,item_costs(cost)').order('name').limit(3000)))||[];
   const m={};
   items.forEach(i=>{ const k=String(i.brand||'').trim()||'بدون ماركة'; if(!m[k])m[k]={n:0,q:0,v:0}; m[k].n++; m[k].q+=Number(i.qty||0); m[k].v+=Number(i.qty||0)*Number((i.item_costs&&i.item_costs.cost)||0) });
   const L=Object.keys(m).map(k=>({k:k,...m[k]})).sort((a,b)=>b.n-a.n);
   window._brL=L;
-  main(`<h1 class="pt">العلامات التجارية</h1><div class="card">
+  mainT(_t,`<h1 class="pt">العلامات التجارية</h1><div class="card">
   <p class="muted">العلامات بتتجمع من المنتجات نفسها — كل علامة بعدد منتجاتها وكميتها وقيمتها بمتوسط التكلفة.</p>
   <div class="row"><div style="flex:2 1 220px"><input id="bq" placeholder="بحث في العلامات"></div><button class="btn g" onclick="brandsPrint()">طباعة</button><button class="btn g" onclick="go('items')">رجوع</button></div>
   <div class="tw"><table><thead><tr><th>العلامة التجارية</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody id="btb"></tbody></table></div>
@@ -948,7 +948,7 @@ async function recAll(){
   const m={}; R.forEach(r=>{ (m[r.kind]=m[r.kind]||[]).push(r) }); return m;
 }
 function recD(r,k){ const v=(r&&r.details)||{}; return (v[k]===undefined||v[k]===null)?'':v[k] }
-async function pCrmDash(){
+async function pCrmDash(){const _t=NAVSEQ;
   const m=await recAll();
   const leads=m.crm_leads||[], fu=m.crm_followups||[], pr=m.crm_proposals||[];
   const today=ymd(new Date());
@@ -957,7 +957,7 @@ async function pCrmDash(){
   const prop=pr.reduce((s,p)=>s+Number(recD(p,'amount')||0),0);
   const cards=[['يؤدي',leads.length],['متابعات اليوم',due.length],['عروض أسعار',pr.length],['قيمة الفرص المتوقعة',money(val)]];
   const L=fu.slice().sort((a,b)=>String(recD(a,'next_date')||'').localeCompare(String(recD(b,'next_date')||''))).slice(0,20);
-  main(`<h1 class="pt">لوحة Crm</h1>
+  mainT(_t,`<h1 class="pt">لوحة Crm</h1>
   <div class="cards">${cards.map(c=>`<div class="dcard"><div class="t">${esc(c[0])}</div><div class="v ltr">${esc(String(c[1]))}</div></div>`).join('')}</div>
   <div class="card"><h2>المتابعات القادمة</h2>
   <div class="tw"><table><thead><tr><th>المتابعة</th><th>الميعاد</th><th>النوع</th><th>تم؟</th></tr></thead><tbody>
@@ -966,7 +966,7 @@ async function pCrmDash(){
   <p class="muted">قيمة العروض ${money(prop)} — كل الأرقام من السجلات المسجلة فعلاً.</p>
   <p class="row"><button class="btn g" onclick="go('crm_leads')">اليؤدي</button><button class="btn g" onclick="go('crm_followups')">المتابعات</button></p></div>`);
 }
-async function pHrmDash(){
+async function pHrmDash(){const _t=NAVSEQ;
   const m=await recAll();
   const dep=m.hrm_departments||[], des=m.hrm_designations||[], lt=m.hrm_leave_type||[], pay=m.hrm_payroll||[], lv=m.hrm_leave||[], att=m.hrm_attendance||[];
   const mon=ymd(new Date()).slice(0,7);
@@ -974,7 +974,7 @@ async function pHrmDash(){
   const total=thisMonth.reduce((s,p)=>s+Number(recD(p,'amount')||0),0);
   const cards=[['الإدارات',dep.length],['التسميات',des.length],['أنواع الإجازة',lt.length],['كشوف رواتب '+mon,thisMonth.length],['إجمالي الرواتب',money(total)],['حضور مسجل',att.length]];
   const L=pay.slice().sort((a,b)=>String(recD(b,'month_year')||'').localeCompare(String(recD(a,'month_year')||''))).slice(0,20);
-  main(`<h1 class="pt">لوحة HRM</h1>
+  mainT(_t,`<h1 class="pt">لوحة HRM</h1>
   <div class="cards">${cards.map(c=>`<div class="dcard"><div class="t">${esc(c[0])}</div><div class="v ltr">${esc(String(c[1]))}</div></div>`).join('')}</div>
   <div class="card"><h2>آخر كشوف الرواتب</h2>
   <div class="tw"><table><thead><tr><th>الموظف</th><th>الشهر</th><th>القسم</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>
@@ -984,10 +984,10 @@ async function pHrmDash(){
   <p class="row"><button class="btn g" onclick="go('hrm_payroll')">كشف رواتب</button><button class="btn g" onclick="go('hrm_departments')">الإدارات</button></p></div>`);
 }
 /* ---------- contacts import (m40) ---------- */
-async function pContactsImport(){
+async function pContactsImport(){const _t=NAVSEQ;
   const P=(await run(sb.from('parties').select('old_id,name,phone,grp,kind,balance').limit(3000)))||[];
   window._ci={P:P,rows:null};
-  main(`<h1 class="pt">استيراد جهات الاتصال</h1><div class="card">
+  mainT(_t,`<h1 class="pt">استيراد جهات الاتصال</h1><div class="card">
   <p class="muted">الملف CSV بأعمدة: name (أو الاسم), phone (الموبايل), type (النوع: عميل / مورد), notes (العنوان أو ملاحظات). عمود الاسم إلزامي. مفيش أي حاجة بتتكتب قبل ما تضغط إرسال، وبتشوف المراجعة الأول.</p>
   <div class="row"><input type="file" id="cif" accept=".csv,text/csv"><button class="btn" id="cipv">عرض ومراجعة</button><button class="btn g" onclick="go('customers')">رجوع</button></div>
   <div id="cit" style="margin-top:12px"></div></div>`);
@@ -1040,10 +1040,10 @@ async function pContactsImport(){
   };
 }
 /* ---------- opening stock import (m41) ---------- */
-async function pOpeningStock(){
+async function pOpeningStock(){const _t=NAVSEQ;
   const its=(await run(sb.from('items').select('id,name,sku,qty,price,category,condition,is_service,item_costs(cost)').order('name').limit(3000)))||[];
   window._os={its:its,rows:null};
-  main(`<h1 class="pt">استيراد المخزون الافتتاحي</h1><div class="card">
+  mainT(_t,`<h1 class="pt">استيراد المخزون الافتتاحي</h1><div class="card">
   <p class="muted">ملف CSV بأعمدة: sku (أو name), qty, cost (اختياري). المطابقة على SKU الأول وبعدين الاسم بالظبط.</p>
   <div class="card" style="background:#fff8e1;border:1px solid #f0d48a"><b>تنبيه:</b> المخزون الافتتاحي بيظبط الكمية على المخزون مباشرة وبيسجل حركة باسم "مخزون افتتاحي" — <b>مش بيعمل فواتير شراء</b> ومش بيأثر على أرصدة الموردين. لو عايز فواتير شراء، سجّلها من شاشة الشراء.<br><b>قاعدة:</b> أي صنف يطلع له مخزون من غير تكلفة لازم تتظبط تكلفته قبل ما تبيع منه، وإلا الربح يطلع غلط.</div>
   <div class="row" style="margin-top:10px"><input type="file" id="osf" accept=".csv,text/csv"><button class="btn" id="ospv">عرض ومراجعة</button><button class="btn g" onclick="go('items')">رجوع</button></div>
@@ -1102,11 +1102,11 @@ async function pOpeningStock(){
   };
 }
 /* ---------- sales import (m42) ---------- */
-async function pSalesImport(){
+async function pSalesImport(){const _t=NAVSEQ;
   const its=(await run(sb.from('items').select('id,name,sku,price').order('name').limit(3000)))||[];
   const P=(await run(sb.from('parties').select('old_id,name,grp,phone').limit(3000)))||[];
   window._si={its:its,P:P,groups:null};
-  main(`<h1 class="pt">استيراد المبيعات</h1><div class="card">
+  mainT(_t,`<h1 class="pt">استيراد المبيعات</h1><div class="card">
   <div class="card" style="background:#fff3f3;border:1px solid #f3b6b6"><b>قبل ما تبدأ:</b> الاستيراد ده بيعمل فواتير بيع حقيقية — بتخصم من المخزون وبتسجل في الحسابات. متشغّلهوش على بياناتك غير بعد ما تراجع كل سطر. الشاشة مش بترحّل أي حاجة قبل ما تأكد.</div>
   <p class="muted">ملف CSV بأعمدة: invoice (رقم الفاتورة), date, customer (اسم العميل), item (اسم الصنف أو SKU), qty, price. لو رقم الفاتورة فاضي، كل سطر بيتعامل كفاتورة لوحده.</p>
   <div class="row"><input type="file" id="sif" accept=".csv,text/csv"><button class="btn" id="sipv">عرض ومراجعة</button><button class="btn g" onclick="go('sales')">رجوع</button></div>
@@ -1181,7 +1181,7 @@ function ensureRecKeys(){
     crm_contact_login:[{n:'email',l:'الإيميل'},{n:'login_status',l:'الحالة'}]
   });
 }
-async function pCrmReports(){
+async function pCrmReports(){const _t=NAVSEQ;
   const m=await recAll();
   const leads=m.crm_leads||[], fu=m.crm_followups||[], ca=m.crm_campaigns||[], pr=m.crm_proposals||[];
   const today=ymd(new Date());
@@ -1193,7 +1193,7 @@ async function pCrmReports(){
   const prop=pr.reduce((s,p)=>s+Number(recD(p,'amount')||0),0);
   const rows=Object.keys(by).map(k=>({k:k,n:by[k]})).sort((a,b)=>b.n-a.n);
   window._cr={rows:rows,leads:leads.length,openFu:openFu.length,dueFu:dueFu.length,ca:ca.length,val:val,prop:prop};
-  main(`<h1 class="pt">تقارير CRM</h1><div class="card">
+  mainT(_t,`<h1 class="pt">تقارير CRM</h1><div class="card">
   <div class="cards">
     <div class="dcard"><div class="t">اليؤدي</div><div class="v ltr">${leads.length}</div></div>
     <div class="dcard"><div class="t">متابعات مفتوحة</div><div class="v ltr">${openFu.length}</div></div>
@@ -1287,9 +1287,10 @@ async function pTopPurchases(){
       `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(P.T.qty)}</td><td>${money(P.T.cost)}</td><td>${P.T.qty?money(P.T.cost/P.T.qty):'0'}</td><td>${P.T.docs}</td><td></td></tr>`)};
   await draw();
 }
+let NAVSEQ=0;
 function goRaw(p){
  if(!isAdmin()&&STAFF_OK.indexOf(p)<0)p='dash';
- page=p;setDocTitle(p);clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
+ page=p;NAVSEQ++;setDocTitle(p);clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side a[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
  const sec=document.querySelector(`#side .sec>h3[data-p="${p}"]`);if(sec)sec.style.color='#fff';
  if(p==='dash')return pDash();
@@ -1326,6 +1327,7 @@ function bootRoute(){
   go(isAdmin()?'dash':'sale_add',true);
 }
 window.addEventListener('hashchange',()=>{try{bootRoute()}catch(e){}});
+function mainT(t,h){if(t!==NAVSEQ)return;main(h)}
 function main(h){MDRILL.length=0;$('#main').innerHTML=h;try{pageFavBtn()}catch(e){}try{const cl=function(el){const c=el.cloneNode(true);c.querySelectorAll('button,input,select,svg').forEach(function(x){x.remove()});return c.textContent.replace(/\s+/g,' ').trim()};let t='';const h=$('#main').querySelector('h1.pt');if(h)t=cl(h);if(!t){const h2=$('#main').querySelector('h2');if(h2)t=cl(h2)}setDocTitle(page,t)}catch(e){}}
 
 /* ---------- stub for screens not built yet ---------- */
@@ -1589,12 +1591,12 @@ function qDraw(){
 }
 
 /* ---------- payment accounts: dashboard + journal ---------- */
-async function pAccDash(){
+async function pAccDash(){const _t=NAVSEQ;
   const rows=await tbRows(null);
   const funds=rows.filter(r=>r.grp==='الصناديق');
   const tot=funds.reduce((s,r)=>s+Number(r.bal),0);
   const tbDiff=rows.reduce((s,r)=>s+Number(r.debit)-Number(r.credit),0);
-  main(`<h1 class="pt">لوحة الحسابات</h1>
+  mainT(_t,`<h1 class="pt">لوحة الحسابات</h1>
   <div class="card"><h2>حسابات الدفع (الخزائن)</h2>
   <p class="muted">كل صندوق / فيزا / محفظة ورصيده من الدفاتر. نفس الأرصدة دي هي اللي بتظهر في "الخزائن" جوه الميزانية العمومية.</p>
   <div class="cards">${funds.map(f=>`<div class="card" style="margin:0"><div class="mut">${esc(f.name)}</div><div style="font-size:22px;font-weight:700;margin:4px 0">${money(f.bal)}</div><div class="mut">مدين ${money(f.debit)} · دائن ${money(f.credit)}</div></div>`).join('')||'<p class="muted">مفيش حسابات دفع مسجلة</p>'}</div>
@@ -1622,14 +1624,14 @@ function jTrim(raw,size){
   let i=size-1;while(i>0&&jKey(page[i-1])===lastKey)i--;
   return i>0?page.slice(0,i):page;
 }
-async function pJournal(){
+async function pJournal(){const _t=NAVSEQ;
   const l0=(await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type,sale_id,purchase_id,expense_id,bill_id,transfer_id,voucher').order('day',{ascending:false}).order('id',{ascending:false}).limit(1001)))||[];
   const l=jTrim(l0,1000);
   const rows=await tbRows(null);
   const nm={};(rows||[]).forEach(r=>{nm[String(r.party_id)]=r.name});
   const tbDr=(rows||[]).reduce((s,r)=>s+Number(r.debit||0),0),tbCr=(rows||[]).reduce((s,r)=>s+Number(r.credit||0),0);
   window._JL={l:l,nm,tbDr,tbCr,more:l0.length>1000};
-  main(`<h1 class="pt">قيد اليومية</h1><div class="card">
+  mainT(_t,`<h1 class="pt">قيد اليومية</h1><div class="card">
   <div class="row"><div><label>من</label><input type="date" id="jf1"></div><div><label>إلى</label><input type="date" id="jf2"></div><div style="flex:2 1 220px"><label>بحث (حساب أو بيان)</label><input id="jq" placeholder="اكتب اسم الحساب أو البيان"></div></div>
   <div class="row"><button class="btn" id="jgo">عرض</button><button class="btn g" id="jp">طباعة</button></div>
   <div id="jr" style="margin-top:12px"></div>
@@ -1678,11 +1680,11 @@ async function pJournal(){
   draw();
 }
 /* ---------- قبض وصرف + كشف حساب ---------- */
-async function pBal(){
+async function pBal(){const _t=NAVSEQ;
   if(!PARTIES)await loadParties();
   if(!FUNDS.length)await loadFunds();
   const grps=[...new Set((PARTIES||[]).map(p=>p.grp||'أخرى'))].sort();
-  main(`<h1 class="pt">قبض وصرف</h1><div class="card">
+  mainT(_t,`<h1 class="pt">قبض وصرف</h1><div class="card">
   <p class="muted">اضغط قبض أو صرف، وبعدين اختار الحساب على طول - من غير ما تدور عليه في القائمة الأول.</p>
   <div class="row" style="gap:8px"><button class="btn" style="flex:1;background:var(--green);font-size:18px;padding:14px" onclick="qabzKind('pay_in')">قبض<small style="display:block;font-size:12px;font-weight:normal">استلام مبلغ من حساب (له)</small></button><button class="btn r" style="flex:1;font-size:18px;padding:14px" onclick="qabzKind('pay_out')">صرف<small style="display:block;font-size:12px;font-weight:normal">دفع مبلغ لحساب (عليه)</small></button></div>
   <div id="qbf"></div>
@@ -2003,13 +2005,13 @@ async function ledFixSave(id){
 const RSTAT=['استلام','جاري الفحص','في انتظار موافقة العميل','في انتظار قطعة غيار','جاري الإصلاح','جاهز للتسليم','تم التسليم','مرفوض','ملغي'];
 const SERV=['Cleaning','Upgrade','Motherboard Repair','Keyboard','Housing','Screen','Windows / Software','Free Service','Other'];
 const rcol=s=>({'تم التسليم':'green','جاهز للتسليم':'blue','ملغي':'red','مرفوض':'red'}[s]||'amber');
-async function pRep(){
+async function pRep(){const _t=NAVSEQ;
   await loadFunds();
   if(isAdmin()&&!PARTIES)await loadParties();
   if(!isAdmin()&&!window._cl){try{window._sl=await run(sb.rpc('supplier_list'));window._cl=await run(sb.rpc('customer_list'))}catch(e){window._sl=[];window._cl=[]}}
   const reps=(await run(sb.from('repairs').select('*').order('id',{ascending:false}).limit(1000)))||[];
   window._reps=reps;
-  main(`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><input id="q" placeholder="بحث (اسم / موبايل / جهاز / رقم)"><select id="qs" class="fit"><option value="">الكل (${reps.length})</option><option value="open">المفتوحة (${reps.filter(r=>!['تم التسليم','ملغي','مرفوض'].includes(r.status)).length})</option>${RSTAT.map(s=>`<option>${s} (${reps.filter(r=>r.status===s).length})</option>`).join('')}</select><select id="qc" class="fit"><option value="">كل العملاء</option>${[...new Set(reps.map(r=>String(r.customer||'').trim()).filter(Boolean))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
+  mainT(_t,`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><input id="q" placeholder="بحث (اسم / موبايل / جهاز / رقم)"><select id="qs" class="fit"><option value="">الكل (${reps.length})</option><option value="open">المفتوحة (${reps.filter(r=>!['تم التسليم','ملغي','مرفوض'].includes(r.status)).length})</option>${RSTAT.map(s=>`<option>${s} (${reps.filter(r=>r.status===s).length})</option>`).join('')}</select><select id="qc" class="fit"><option value="">كل العملاء</option>${[...new Set(reps.map(r=>String(r.customer||'').trim()).filter(Boolean))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
   const draw=()=>{const q=$('#q').value.trim().toLowerCase(),s=$('#qs').value,c=$('#qc').value;
     const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&(!c||String(r.customer||'').trim()===c)&&(!q||[r.id,r.customer,r.phone,r.device,r.serial].join(' ').toLowerCase().includes(q))).slice(0,300);
     $('#rcnt').textContent=L.length+' جهاز';
@@ -2246,9 +2248,9 @@ async function pSer(){
 }
 
 /* ---------- الجرد ---------- */
-async function pCount(){
+async function pCount(){const _t=NAVSEQ;
   const items=(await run(sb.from('items').select('id,no,name,model,serial,category,qty').order('category').order('name').limit(3000)))||[];
-  main(`<h1 class="pt">الجرد</h1><div class="card"><h2>الكمية الفعلية</h2><p class="muted">اكتب الكمية الفعلية الموجودة. الأصناف اللي ما اتغيرتش سيبها فاضية. بعدها اضغط اعتماد.</p>
+  mainT(_t,`<h1 class="pt">الجرد</h1><div class="card"><h2>الكمية الفعلية</h2><p class="muted">اكتب الكمية الفعلية الموجودة. الأصناف اللي ما اتغيرتش سيبها فاضية. بعدها اضغط اعتماد.</p>
   <div class="row"><input id="q" placeholder="بحث"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="ap">اعتماد الفروق</button>${hzBox()}</div>
   <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>السيريال</th><th>بالنظام</th><th>الفعلي</th><th>الفرق</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
   window._cnt=window._cnt||{};
@@ -2308,9 +2310,9 @@ async function pBk(){
 }
 
 /* ---------- staff (pStaff) ---------- */
-async function pStaff(){
+async function pStaff(){const _t=NAVSEQ;
   const L=(await run(sb.from('profiles').select('*').order('created_at')))||[];
-  main(`<h1 class="pt">الموظفين</h1><div class="card"><h2>الموظفين</h2><p class="muted">الموظف الجديد يسجل حساب من صفحة الدخول (موظف جديد؟ سجل حساب) وبعدها توافق عليه من هنا.</p><div class="tw"><table><tr><th>الاسم</th><th>اسم الدخول</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th></tr>${L.map(p=>`<tr><td>${esc(p.name)}</td><td class="ltr">${esc(p.username||'')}</td><td class="ltr">${esc(p.email)}</td><td>${p.id===me.id?'مدير':`<select onchange="setProf('${p.id}',{role:this.value})"><option value="staff" ${p.role==='staff'?'selected':''}>موظف</option><option value="admin" ${p.role==='admin'?'selected':''}>مدير</option></select>`}</td><td>${p.id===me.id?'<span class="tag green">نشط</span>':`<button class="btn s ${p.active?'g':''}" onclick="setProf('${p.id}',{active:${!p.active}})">${p.active?'إيقاف':'تفعيل'}</button>`} ${p.active?'':'<span class="tag amber">بانتظار الموافقة</span>'}</td></tr>`).join('')}</table></div></div>`);
+  mainT(_t,`<h1 class="pt">الموظفين</h1><div class="card"><h2>الموظفين</h2><p class="muted">الموظف الجديد يسجل حساب من صفحة الدخول (موظف جديد؟ سجل حساب) وبعدها توافق عليه من هنا.</p><div class="tw"><table><tr><th>الاسم</th><th>اسم الدخول</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th></tr>${L.map(p=>`<tr><td>${esc(p.name)}</td><td class="ltr">${esc(p.username||'')}</td><td class="ltr">${esc(p.email)}</td><td>${p.id===me.id?'مدير':`<select onchange="setProf('${p.id}',{role:this.value})"><option value="staff" ${p.role==='staff'?'selected':''}>موظف</option><option value="admin" ${p.role==='admin'?'selected':''}>مدير</option></select>`}</td><td>${p.id===me.id?'<span class="tag green">نشط</span>':`<button class="btn s ${p.active?'g':''}" onclick="setProf('${p.id}',{active:${!p.active}})">${p.active?'إيقاف':'تفعيل'}</button>`} ${p.active?'':'<span class="tag amber">بانتظار الموافقة</span>'}</td></tr>`).join('')}</table></div></div>`);
 }
 async function setProf(id,o){
   try{await run(sb.from('profiles').update(o).eq('id',id))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الحفظ',1)}
@@ -2324,11 +2326,11 @@ async function pMe(){
 }
 
 /* ---------- cash drawer (pDrw) ---------- */
-async function pDrw(){
+async function pDrw(){const _t=NAVSEQ;
   let r;
-  try{r=await run(sb.rpc('drawer_info'))}catch(e){return main(`<h1 class="pt">رصيد DEMO</h1><div class="card"><span class="tag red">تعذر قراءة رصيد الدرج</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  try{r=await run(sb.rpc('drawer_info'))}catch(e){return mainT(_t,`<h1 class="pt">رصيد DEMO</h1><div class="card"><span class="tag red">تعذر قراءة رصيد الدرج</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
   const b=Number(r.balance);
-  main(`<h1 class="pt">رصيد DEMO</h1><div class="card"><h2>رصيد ${esc(r.name||'DEMO')}</h2><div class="grid"><div class="stat"><span>الرصيد الحالي في الدرج</span><b>${money(b)}</b></div></div><p class="muted">للعرض فقط. قارن الرقم ده بالفلوس الموجودة فعلا في الدرج.</p>
+  mainT(_t,`<h1 class="pt">رصيد DEMO</h1><div class="card"><h2>رصيد ${esc(r.name||'DEMO')}</h2><div class="grid"><div class="stat"><span>الرصيد الحالي في الدرج</span><b>${money(b)}</b></div></div><p class="muted">للعرض فقط. قارن الرقم ده بالفلوس الموجودة فعلا في الدرج.</p>
   <h3>آخر الحركات</h3><div class="tw"><table><tr><th>التاريخ</th><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد بعدها</th></tr>${(r.rows||[]).map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.remarks||'')}</td><td>${x.debit>0?money(x.debit):''}</td><td>${x.credit>0?money(x.credit):''}</td><td>${money(x.bal)}</td></tr>`).join('')}</table></div></div>`);
 }
 
@@ -2345,11 +2347,11 @@ const STAFF_OK=['dash','favs',
  'customers','suppliers','contacts_import','my_account'];
 
 /* ---------- staff cash screen (pStaffBal) ---------- */
-async function pStaffBal(){
+async function pStaffBal(){const _t=NAVSEQ;
   let cl,sl;
-  try{[cl,sl]=await Promise.all([run(sb.rpc('customer_list')),run(sb.rpc('supplier_list'))])}catch(e){return main(`<h1 class="pt">قبض وصرف</h1><div class="card"><span class="tag red">تعذر تحميل الحسابات</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  try{[cl,sl]=await Promise.all([run(sb.rpc('customer_list')),run(sb.rpc('supplier_list'))])}catch(e){return mainT(_t,`<h1 class="pt">قبض وصرف</h1><div class="card"><span class="tag red">تعذر تحميل الحسابات</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
   window._sp=(cl||[]).map(x=>({old_id:x.old_id,name:x.name,phone:x.phone,grp:x.grp||'العملاء'})).concat((sl||[]).map(x=>({old_id:x.old_id,name:x.name,phone:x.phone,grp:'الموردون'})));
-  main(`<h1 class="pt">قبض وصرف</h1><div class="card"><h2>قبض وصرف</h2><p class="muted">اضغط قبض أو صرف، وبعدين اختار الحساب. بيتسجل على خزنة DEMO.</p>
+  mainT(_t,`<h1 class="pt">قبض وصرف</h1><div class="card"><h2>قبض وصرف</h2><p class="muted">اضغط قبض أو صرف، وبعدين اختار الحساب. بيتسجل على خزنة DEMO.</p>
   <div class="row" style="gap:8px"><button class="btn" style="flex:1;background:var(--green);font-size:18px;padding:14px" onclick="sqKind('pay_in')">قبض<small style="display:block;font-size:12px;font-weight:normal">استلام مبلغ من حساب</small></button><button class="btn r" style="flex:1;font-size:18px;padding:14px" onclick="sqKind('pay_out')">صرف<small style="display:block;font-size:12px;font-weight:normal">دفع مبلغ لحساب</small></button></div><div id="qbf"></div></div>`);
 }
 function sqKind(k){
@@ -2387,11 +2389,11 @@ async function sqSave(){
 }
 
 /* ---------- service types (أنواع الخدمة) ---------- */
-async function pServiceTypes(){
+async function pServiceTypes(){const _t=NAVSEQ;
   let L;
   try{L=(await run(sb.from('service_types').select('*').order('sort').order('id')))||[]}
-  catch(e){return main(`<h1 class="pt">أنواع الخدمة</h1><div class="card"><span class="tag red">تعذر تحميل أنواع الخدمة</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
-  main(`<h1 class="pt">أنواع الخدمة</h1><div class="card"><h2>أنواع الخدمة</h2>
+  catch(e){return mainT(_t,`<h1 class="pt">أنواع الخدمة</h1><div class="card"><span class="tag red">تعذر تحميل أنواع الخدمة</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  mainT(_t,`<h1 class="pt">أنواع الخدمة</h1><div class="card"><h2>أنواع الخدمة</h2>
   <p class="muted">الخدمات اللي بتتسجل في شاشة الصيانة. الإضافة والتعديل للموظفين، والحذف للمدير.</p>
   <div class="row"><button class="btn" onclick="stForm()">+ نوع خدمة</button></div>
   <div class="tw"><table><thead><tr><th>#</th><th>الاسم</th><th>الوصف</th><th>تهمة التعبئة</th><th>الحالة</th><th></th></tr></thead><tbody>
@@ -2436,13 +2438,13 @@ const REC={
  hrm_leave_type:'نوع الإجازة', hrm_departments:'الإدارات', hrm_designations:'تسميات', hrm_holiday:'يوم الاجازة', hrm_leave:'غادر', hrm_attendance:'الحضور', hrm_payroll:'كشف رواتب', hrm_sales_targets:'Sales Targets', hrm_settings:'إعدادات HRM',
  ess_tasks:'المهام', ess_docs:'الوثائق', ess_memos:'المذكرات', ess_reminder:'تذكير', ess_messages:'الرسائل', ess_kb:'قاعدة المعرفة', ess_settings:'إعدادات'
 };
-async function pRecords(kind){
+async function pRecords(kind){const _t=NAVSEQ;
   const title=REC[kind]||kind;
   let L;
   try{L=(await run(sb.from('app_records').select('*').eq('kind',kind).order('sort').order('id')))||[]}
-  catch(e){return main(`<h1 class="pt">${esc(title)}</h1><div class="card"><span class="tag red">تعذر تحميل ${esc(title)}</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  catch(e){return mainT(_t,`<h1 class="pt">${esc(title)}</h1><div class="card"><span class="tag red">تعذر تحميل ${esc(title)}</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
   window._rec={kind:kind,rows:L};
-  main(`<h1 class="pt">${esc(title)}</h1><div class="card"><h2>${esc(title)}</h2>
+  mainT(_t,`<h1 class="pt">${esc(title)}</h1><div class="card"><h2>${esc(title)}</h2>
   <p class="muted">السجلات اللي بتتسجل هنا بتتحفظ في قاعدة البيانات وتظهر تاني لما تفتح الشاشة. الإضافة والتعديل للموظفين، والحذف للمدير.</p>
   <div class="row"><input id="rq" placeholder="بحث بالاسم أو الملاحظة"><button class="btn" onclick="recForm()">+ إضافة</button><button class="btn g" onclick="recPrint()">طباعة</button></div>
   <div class="muted" id="rcnt2"></div>
@@ -2607,11 +2609,11 @@ async function recDel(id){
   toast('تم الحذف');pRecords(ctx.kind);
 }
 
-async function pQuote(){
+async function pQuote(){const _t=NAVSEQ;
   QSRC=await run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').order('name').limit(3000));
   if(!QED)QC=[];
   var ed=QED;
-  main('<div class="card"><h2>'+(ed?'تعديل عرض سعر #'+ed.id:'عرض سعر جديد')+'</h2>'
+  mainT(_t,'<div class="card"><h2>'+(ed?'تعديل عرض سعر #'+ed.id:'عرض سعر جديد')+'</h2>'
   +'<p class="muted">بيان سعر للعميل قبل البيع. مفيش أي تأثير على المخزون ولا الصناديق ولا الحسابات.</p>'
   +'<div class="f2"><div><label>اسم العميل</label><input name="qcust" list="qcl" autocomplete="off" placeholder="اكتب الاسم أو الموبايل - لو جديد مفيش مشكلة"><datalist id="qcl"></datalist><div id="qclr"></div></div>'+fld('الموبايل','qph')+'</div>'
   +'<div class="f2"><div><label>صلاحية العرض (أيام)</label><input name="qdays" type="number" min="1" value="'+(ed?ed.valid_days:7)+'"></div><div><label>خصم (جنيه)</label><input name="qdisc" type="number" step="any" value="'+(ed?ed.discount:0)+'" oninput="qDraw()"></div></div>'
@@ -2672,10 +2674,10 @@ async function pQuote(){
     }catch(e){$('#qgo').disabled=false;toast('مشكلة في '+step+': '+ERR(e),1)}
   };
 }
-async function pQuotes(){
+async function pQuotes(){const _t=NAVSEQ;
   var qs=(await run(sb.from('quotes').select('*,quote_lines(*)').order('id',{ascending:false}).limit(200)))||[];
   window._QTS=qs;
-  main('<div class="card"><h2>قائمة بيان الاسعار</h2><p><button class="btn" onclick="go(\'q_add\')">+ عرض سعر جديد</button></p>'
+  mainT(_t,'<div class="card"><h2>قائمة بيان الاسعار</h2><p><button class="btn" onclick="go(\'q_add\')">+ عرض سعر جديد</button></p>'
    +'<div class="row"><div><label>من</label><input type="date" id="qt1"></div><div><label>إلى</label><input type="date" id="qt2"></div>'
    +'<div style="flex:1 1 200px"><label>بحث</label>'+srchInput('qtq','رقم العرض / العميل')+'</div>'
    +'<button class="btn g" id="qtp" style="margin-top:20px">طباعة القائمة</button></div>'
@@ -2816,11 +2818,11 @@ function drwTr(){drwClose();modal('<h3 style="margin-top:0">تحويل بين ا
 
 /* ---------- returns (credit notes) ---------- */
 var RET={kind:'sale',lines:[]};
-async function pRet(kind){
+async function pRet(kind){const _t=NAVSEQ;
   const isS=kind==='sale';
   const notes=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('kind',kind).order('id',{ascending:false}).limit(200));
   window._RET=notes||[];
-  main(`<div class="card"><h2>${isS?'مرتجع مبيعات':'مرتجع مشتريات'}</h2>
+  mainT(_t,`<div class="card"><h2>${isS?'مرتجع مبيعات':'مرتجع مشتريات'}</h2>
   <p><button class="btn" onclick="retNew('${kind}')">+ إشعار مرتجع جديد</button></p>
   <p class="muted">${isS?'المخزون بيرجع تاني، والفلوس تترد للعميل من الصندوق أو تتخصم من حسابه، والتسجيل في مردودات مبيعات.':'المخزون بينقص، والفلوس تخرج للمورد من الصندوق أو تتخصم من حسابه، والتسجيل في مردودات مشتريات.'}</p>
   <div class="row"><div><label>من</label><input type="date" id="rt1"></div><div><label>إلى</label><input type="date" id="rt2"></div>
@@ -2838,13 +2840,13 @@ async function pRet(kind){
   paint();
 }
 function retNew(kind){RET={kind:kind,lines:[]};go('ret_new')}
-async function pRetNew(){
+async function pRetNew(){const _t=NAVSEQ;
   const kind=RET.kind,isS=kind==='sale';
   await loadFunds();
   const items=await run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').order('name').limit(3000));
   let PL=[];
   try{PL=(await run(sb.from('parties').select('old_id,name,grp,balance').eq('grp',isS?'العملاء':'الموردون').order('name')))||[]}catch(e){PL=[]}
-  main(`<div class="card"><h2>${isS?'إشعار مرتجع مبيعات':'إشعار مرتجع مشتريات'}</h2>
+  mainT(_t,`<div class="card"><h2>${isS?'إشعار مرتجع مبيعات':'إشعار مرتجع مشتريات'}</h2>
   <div class="f2"><div><label>${isS?'العميل':'المورد'}</label><select name="party"><option value="">— اختر —</option>${PL.map(p=>`<option value="${p.old_id}">${esc(p.name)}${p.balance?(' — '+money(p.balance)):''}</option>`).join('')}</select></div>
   <div><label>التسوية</label><select name="settle" onchange="document.getElementById('rfw').style.display=this.value==='cash'?'':'none'"><option value="cash">${isS?'نقدي للعميل':'نقدي للمورد'} من الصندوق</option><option value="account">على الحساب</option></select></div></div>
   <div id="rfw"><label>الصندوق</label><select name="fund">${fundOpts()}</select></div>
@@ -2937,10 +2939,10 @@ let FUNDS=[];
 async function loadFunds(){FUNDS=(await run(sb.rpc('fund_list')))||[]}
 const fundOpts=sel=>FUNDS.map(f=>`<option value="${f.old_id}" ${(sel!=null&&sel!==''?f.old_id===+sel:f.is_default)?'selected':''}>${esc(f.name)}</option>`).join('');
 const METHODS=['كاش','فيزا','تحويل / انستاباي','آجل'];
-async function pSell(){
+async function pSell(){const _t=NAVSEQ;
   await loadFunds();
   const items=await run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').order('name').limit(3000));
-  main(`<div class="card"><h2>${EDS?'تعديل فاتورة بيع #'+EDS.id:'فاتورة بيع جديدة'}</h2>${EDS?'<p class="muted">عند الحفظ تتلغي الفاتورة القديمة (المخزون والصناديق وحساب العميل يرجعوا) وتتسجل فاتورة بالتعديلات بنفس التاريخ.</p>':''}
+  mainT(_t,`<div class="card"><h2>${EDS?'تعديل فاتورة بيع #'+EDS.id:'فاتورة بيع جديدة'}</h2>${EDS?'<p class="muted">عند الحفظ تتلغي الفاتورة القديمة (المخزون والصناديق وحساب العميل يرجعوا) وتتسجل فاتورة بالتعديلات بنفس التاريخ.</p>':''}
   <div class="f2"><div><label>اسم العميل</label><input name="cust" list="cl" autocomplete="off" placeholder="اكتب الاسم أو الموبايل - لو جديد هيتضاف"><datalist id="cl"></datalist><div id="clr"></div></div>${fld('الموبايل','ph')}</div>
   <div><label>العنوان (اختياري)</label><input name="addr" autocomplete="off" placeholder="عنوان العميل — يظهر في الفاتورة"></div>
   <h3 style="margin:14px 0 6px">الأصناف</h3><input id="sq" name="sell_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="sr" style="margin:8px 0"></div>
@@ -3565,23 +3567,23 @@ async function editTrSave(id){
   if(page==='acc_transfer')return pAccTransfer();
   go(page||'dash');
 }
-async function pAccTransfer(){
+async function pAccTransfer(){const _t=NAVSEQ;
   await loadFunds();
   const rows=await tbRows(null);
   const funds=rows.filter(r=>r.grp==='الصناديق');
   const tot=funds.reduce((s,r)=>s+Number(r.bal),0);
-  main(`<h1 class="pt">تحويل بين حسابات الدفع</h1>
+  mainT(_t,`<h1 class="pt">تحويل بين حسابات الدفع</h1>
   <div class="cards">${funds.map(f=>`<div class="card" style="margin:0"><div class="mut">${esc(f.name)}</div><div style="font-size:20px;font-weight:700;margin:4px 0">${money(f.bal)}</div></div>`).join('')||'<p class="muted">مفيش حسابات دفع</p>'}</div>
   <p class="muted">إجمالي حسابات الدفع: <b>${money(tot)}</b> — التحويل بينهم مش إيراد ولا مصروف، فالإجمالي بيفضل زي ما هو.</p>
   ${trCard()}`);
   trInit(()=>pAccTransfer());
 }
-async function pAccSettings(){
+async function pAccSettings(){const _t=NAVSEQ;
   await loadFunds();
   const rows=await tbRows(null);
   const funds=rows.filter(r=>r.grp==='الصناديق');
   const dflt=(FUNDS.find(f=>f.is_default)||{}).old_id;
-  main(`<h1 class="pt">إعدادات حسابات الدفع</h1>
+  mainT(_t,`<h1 class="pt">إعدادات حسابات الدفع</h1>
   <div class="card"><h2>الصندوق الافتراضي</h2><p class="muted">الصندوق اللي بيتحدد تلقائي في البيع والقبض والدفع.</p>
   <div class="row"><div><label>الصندوق الافتراضي</label><select id="dfs">${fundOpts(dflt)}</select></div><button class="btn g" id="nfb" style="margin-top:20px">+ صندوق جديد</button></div></div>
   <div class="card"><h2>الحسابات</h2><div class="tw"><table><tr><td class="hd">الصندوق</td><td class="hd">الرصيد</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">افتراضي</td></tr>
@@ -3676,14 +3678,14 @@ async function posShift(){
   <p><button class="btn g" onclick="closeModal()">إغلاق</button></p>`;
 }
 /* ================= POS cashier + drafts (Sokrat shape, our data/RPCs) ================= */
-async function pPOS(){
+async function pPOS(){const _t=NAVSEQ;
   await loadFunds();
   const items=await run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').order('name').limit(3000));
   let CL=[];try{const r=await sb.rpc('customer_list');CL=r.data||[]}catch(e){}
   const pre=window._posPre||{};window._posPre=null;
   cart=pre.cart||[];
   const defFund=()=>FUNDS.find(f=>f.is_default)||FUNDS[0];
-  main(`<div class="postop"><h1 class="pt" style="margin:0">نقطة بيع</h1><span class="mut">${fd(new Date())}</span><span class="sp"></span>
+  mainT(_t,`<div class="postop"><h1 class="pt" style="margin:0">نقطة بيع</h1><span class="mut">${fd(new Date())}</span><span class="sp"></span>
     <button class="btn g s" id="posRecent">آخر العمليات</button>
     <button class="btn g s" onclick="posExpAdd()">إضافة المصاريف</button>
     <button class="btn g s" onclick="posShift()">تفاصيل الوردية</button></div>
@@ -3807,11 +3809,11 @@ window.delDraft=async id=>{if(!confirm('حذف المسودة؟'))return;await r
 
 /* purchase add (ported) */
 let BUY=[];
-async function pBuy(){
+async function pBuy(){const _t=NAVSEQ;
   const [items]=await Promise.all([run(sb.from('items').select('id,name,model,serial,sku,no,old_id,barcode,qty,price,category').order('name').limit(3000)),loadFunds()]);
   let CL=[];try{CL=(await run(sb.rpc(isAdmin()?'customer_list':'supplier_list')))||[]}catch(e){}
   BUY=BUY||[];
-  main(`<div class="card"><h2>${EDP?'تعديل فاتورة شراء #'+EDP.id:'فاتورة شراء جديدة'}</h2>${EDP?'<p class="muted">عند الحفظ تتلغي الفاتورة القديمة (المخزون والصناديق وحساب المورد يرجعوا) وتتسجل فاتورة بالتعديلات بنفس التاريخ. لو جزء من الكمية اتباع مش هينفع التعديل.</p>':''}
+  mainT(_t,`<div class="card"><h2>${EDP?'تعديل فاتورة شراء #'+EDP.id:'فاتورة شراء جديدة'}</h2>${EDP?'<p class="muted">عند الحفظ تتلغي الفاتورة القديمة (المخزون والصناديق وحساب المورد يرجعوا) وتتسجل فاتورة بالتعديلات بنفس التاريخ. لو جزء من الكمية اتباع مش هينفع التعديل.</p>':''}
   <div class="f2"><div><label>المورد</label><input name="sup" list="bl" autocomplete="off" placeholder="اختر من الحسابات أو اكتب اسم"><datalist id="bl">${CL.map(c=>`<option value="${esc(c.name)}" label="${c.grp&&c.grp.trim()!=='العملاء'?esc(c.name+' ('+c.grp.trim()+')'):esc(c.name)}">`).join('')}</datalist></div>${fld('الموبايل','ph')}</div>
   <h3 style="margin:14px 0 6px">الأصناف</h3><input id="bq" name="buy_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="br" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:120px">سعر الشراء للوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>
@@ -3959,11 +3961,11 @@ function pShaped(id){const c=SHAPES[id];if(!c){pStub(id);return}pShape(c)}
 function hzGet(){try{return sessionStorage.getItem('hz')==='1'}catch(e){return false}}
 function hzSet(v){try{sessionStorage.setItem('hz',v?'1':'0')}catch(e){}}
 function hzBox(){return `<label class="noprint" style="display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#123a5c;cursor:pointer;padding:7px 6px;border:1px solid #c8d3ea;border-radius:8px;background:#f6f9ff"><input type="checkbox" id="hz"${hzGet()?' checked':''} style="width:18px;height:18px;accent-color:#0b3fb3;margin:0"> إخفاء الأصناف اللي مخزونها صفر</label>`}
-async function pInv(){
+async function pInv(){const _t=NAVSEQ;
   const sel2='*,item_costs(cost)';
   const items=await run(sb.from('items').select(sel2).order('no',{ascending:false}).limit(3000));
   window._items=items;
-  main(`<div class="card"><div class="row"><input id="q" placeholder="بحث بالاسم / الموديل / السيريال"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+  mainT(_t,`<div class="card"><div class="row"><input id="q" placeholder="بحث بالاسم / الموديل / السيريال"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   <button class="btn" onclick="itemForm()">+ صنف جديد</button><button class="btn g" onclick="exportItems()">تصدير CSV</button>${isAdmin()?'<button class="btn g" onclick="importForm()">استيراد CSV</button>':''}${hzBox()}</div>
   <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>SKU</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th><th>التكلفة</th><th>خيارات</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
   const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value,hz=hzGet();
@@ -4093,10 +4095,10 @@ function pfAgg(lines,by){
   });
   return Object.values(m);
 }
-async function pExp(){
+async function pExp(){const _t=NAVSEQ;
   await loadFunds();await loadEcats();
   const d1=new Date();d1.setDate(1);
-  main(`<div class="card"><h2>مصروف جديد</h2><form id="ef"><div class="f2">${fld('التاريخ','day',ymd(new Date()),'date',isAdmin()?'':'readonly')}${sel('النوع','category',ecatList())}${fld('المبلغ','amount','','number','step="any" required')}${fld('ملاحظة','note')}<div><label>مدفوع من صندوق</label><select name="fund">${isAdmin()?'<option value="">بدون (لا يؤثر على صندوق)</option>'+fundOpts():'<option value="82">DEMO (الدرج)</option>'}</select></div></div><p><button class="btn">إضافة</button></p></form></div>
+  mainT(_t,`<div class="card"><h2>مصروف جديد</h2><form id="ef"><div class="f2">${fld('التاريخ','day',ymd(new Date()),'date',isAdmin()?'':'readonly')}${sel('النوع','category',ecatList())}${fld('المبلغ','amount','','number','step="any" required')}${fld('ملاحظة','note')}<div><label>مدفوع من صندوق</label><select name="fund">${isAdmin()?'<option value="">بدون (لا يؤثر على صندوق)</option>'+fundOpts():'<option value="82">DEMO (الدرج)</option>'}</select></div></div><p><button class="btn">إضافة</button></p></form></div>
   <div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div><div><label>بحث</label>${srchInput('eq','اسم المصروف / الملاحظة / النوع')}</div></div><div class="tw" id="el"></div></div>`);
   $('#ef').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);await run(sb.rpc('add_expense',{p_day:f.day,p_cat:f.category,p_amount:num(f.amount),p_note:f.note,p_fund:f.fund?parseInt(f.fund):null}));toast('تم');e.target.amount.value='';e.target.note.value='';draw()};
   const renderExp=()=>{const q=$('#eq')?$('#eq').value:'';const all=window._EXP||[];
@@ -4302,11 +4304,11 @@ async function pTopItems(){
       `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(P.T.qty)}</td><td>${money(P.T.rev)}</td><td>${money(P.T.cost)}</td><td>${money(P.T.profit)}</td><td>${P.T.rev?(P.T.profit/P.T.rev*100).toFixed(1):'0'}%</td></tr>`)};
   await draw();
 }
-async function pItemMoves(){
+async function pItemMoves(){const _t=NAVSEQ;
   const t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1);
   const d0=ymd(f),d1=ymd(t);
   const items=await run(sb.from('items').select('id,no,name,model,serial,sku,qty,price').order('name').limit(3000));
-  main(`<div class="card"><h2>حركة الصنف</h2><p class="muted">كل حركة دخول وخروج على صنف واحد، والرصيد بعد كل حركة.</p>
+  mainT(_t,`<div class="card"><h2>حركة الصنف</h2><p class="muted">كل حركة دخول وخروج على صنف واحد، والرصيد بعد كل حركة.</p>
   <div><label>الصنف</label><input id="imq" placeholder="ابحث بالاسم / الموديل / السيريال / SKU ثم اضغط عليه" autocomplete="off"><div id="imr" style="margin:6px 0"></div></div>
   <div class="row"><div><label>من</label><input type="date" id="imf" value="${d0}"></div><div><label>إلى</label><input type="date" id="imt" value="${d1}"></div>
   <button class="btn" id="img" style="margin-top:20px">عرض</button><button class="btn g" id="imp" style="margin-top:20px">طباعة</button></div>
@@ -4429,7 +4431,7 @@ async function loadEcats(){
 }
 function ecatList(){const base=ECATS.slice();(window._ECAT||[]).forEach(n=>{if(base.indexOf(n)<0)base.push(n)});return base}
 
-async function pExpCats(){
+async function pExpCats(){const _t=NAVSEQ;
   await loadEcats();
   const L=(await run(sb.from('expenses').select('id,day,category,amount,note').order('day',{ascending:false}).limit(6000)))||[];
   const g={};L.forEach(x=>{const k=String(x.category||'').trim()||'أخرى';g[k]=g[k]||{n:0,s:0,rows:[]};g[k].n++;g[k].s+=Number(x.amount)||0;g[k].rows.push(x)});
@@ -4437,7 +4439,7 @@ async function pExpCats(){
   window._ecG=g;window._ecK=keys;
   const tot=keys.reduce((s,k)=>s+g[k].s,0);
   const extra=window._ECAT||[];
-  main(`<h1 class="pt">فئات المصاريف</h1>
+  mainT(_t,`<h1 class="pt">فئات المصاريف</h1>
   <div class="card"><h2>الفئات المستخدمة في المصاريف</h2>
   <p class="muted">دي الفئات المسجلة على ${L.length} مصروف. المجموع كله ${money(tot)} جنيه.</p>
   <div class="tw"><table><thead><tr><th>اسم الفئة</th><th>عدد المصاريف</th><th>الإجمالي</th><th>خيار</th></tr></thead><tbody>
@@ -4466,13 +4468,13 @@ async function pExpCats(){
 
 /* ---------- المخزون التالف ---------- */
 const DMG_TAG='تالف';
-async function pDamaged(){
+async function pDamaged(){const _t=NAVSEQ;
   const L=(await run(sb.from('stock_moves').select('*').ilike('reason','%'+DMG_TAG+'%').order('id',{ascending:false}).limit(800)))||[];
   const undone={};L.forEach(x=>{const m=/تراجع عن تالف #(\d+)/.exec(x.reason||'');if(m)undone[m[1]]=1});
   const isUndo=x=>/^تراجع عن تالف/.test(x.reason||'');
   const tot=L.filter(x=>!isUndo(x)&&!undone[String(x.id)]).reduce((s,x)=>s-Math.min(0,Number(x.delta)||0),0);
   window._dmg=L;window._dmgUndone=undone;
-  main(`<h1 class="pt">المخزون التالف</h1><div class="card">
+  mainT(_t,`<h1 class="pt">المخزون التالف</h1><div class="card">
   <div class="row"><button class="btn" onclick="go('damaged_add')">+ أضف تالف</button><button class="btn g" id="dp">طباعة</button></div>
   <p class="muted">كل سطر هنا اتخصم فعلاً من مخزون الصنف. إجمالي الوحدات التالفة: <b>${money(tot)}</b> وحدة على ${L.length} حركة.</p>
   <div class="tw"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>أضيفت بواسطة</th><th>خيار</th></tr></thead><tbody>
@@ -4508,7 +4510,7 @@ async function dmgForm(){
 }
 
 /* ---------- التدفق النقدي ---------- */
-async function pCashFlow(){
+async function pCashFlow(){const _t=NAVSEQ;
   if(!FUNDS.length)await loadFunds();
   const rows=await tbRows(null);
   const funds=(rows||[]).filter(r=>r.grp==='الصناديق');
@@ -4516,7 +4518,7 @@ async function pCashFlow(){
   const nm={};funds.forEach(r=>nm[String(r.party_id)]=r.name);
   const bal={};funds.forEach(r=>bal[String(r.party_id)]=Number(r.bal)||0);
   const d1=new Date();d1.setDate(1);
-  main(`<h1 class="pt">التدفق النقدي</h1><div class="card">
+  mainT(_t,`<h1 class="pt">التدفق النقدي</h1><div class="card">
   <div class="row"><div><label>من</label><input type="date" id="cf1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="cf2" value="${ymd(new Date())}"></div><div style="flex:1 1 160px"><label>الحساب</label><select id="cf3"><option value="">كل حسابات الدفع</option>${funds.map(f=>`<option value="${f.party_id}">${esc(f.name)}</option>`).join('')}</select></div><button class="btn g" id="cfp" style="margin-top:20px">طباعة</button></div>
   <div id="cfo"></div></div>`);
   window._cf={ids,nm,bal};
@@ -4621,7 +4623,7 @@ async function pAccSales(){
 }
 
 /* ---------- تقارير الحسابات ---------- */
-async function pAccReports(){
+async function pAccReports(){const _t=NAVSEQ;
   const rows=await tbRows(null);
   const funds=(rows||[]).filter(r=>r.grp==='الصناديق');
   const fundsTot=funds.reduce((s,r)=>s+Number(r.bal),0);
@@ -4639,7 +4641,7 @@ async function pAccReports(){
     ['تقرير الموردين والعملاء','أرصدة جهات الاتصال','rpt_contacts'],
     ['تقرير المخزون','الكمية وقيمة المخزون بمتوسط التكلفة','rpt_stock']
   ];
-  main(`<h1 class="pt">تقارير الحسابات</h1><div class="card">
+  mainT(_t,`<h1 class="pt">تقارير الحسابات</h1><div class="card">
   <div class="grid"><div class="stat"><span>إجمالي حسابات الدفع</span><b>${money(fundsTot)}</b></div><div class="stat"><span>فرق الدفتر (مدين − دائن)</span><b>${money(diff)}</b></div><div class="stat"><span>عدد الحسابات</span><b>${(rows||[]).length}</b></div></div>
   <p class="muted">${Math.abs(diff)<0.005?'الدفتر متوازن: المدين = الدائن.':'فيه فرق في الدفتر '+money(diff)+' جنيه — مستندات متسجلة ناحية واحدة.'}</p>
   <div class="tw"><table><thead><tr><th>التقرير</th><th>الوصف</th><th>خيار</th></tr></thead><tbody>
@@ -4698,10 +4700,10 @@ async function pRptTax(){
 }
 
 /* ---------- تقرير الموردين والعملاء ---------- */
-async function pRptContacts(){
+async function pRptContacts(){const _t=NAVSEQ;
   if(!PARTIES)await loadParties();
   const grps=[...new Set((PARTIES||[]).map(p=>p.grp||'أخرى'))].sort();
-  main(rptCard('تقرير الموردين والعملاء','الأرصدة من الدفتر حتى التاريخ المختار: "عليه" = مدين للمحل، "له" = المحل مدين له. لو حددت "من" بيظهر عمود حركة الفترة.',
+  mainT(_t,rptCard('تقرير الموردين والعملاء','الأرصدة من الدفتر حتى التاريخ المختار: "عليه" = مدين للمحل، "له" = المحل مدين له. لو حددت "من" بيظهر عمود حركة الفترة.',
     `<div class="row"><div><label>من (اختياري)</label><input type="date" id="c1"></div><div><label>الأرصدة حتى</label><input type="date" id="c2" value="${ymd(new Date())}"></div><div style="flex:1 1 150px"><label>النوع</label><select id="ct"><option value="">الكل</option><option value="c">العملاء</option><option value="s">الموردون</option>${grps.map(g=>`<option value="g:${esc(g)}">${esc(g)}</option>`).join('')}</select></div><div style="flex:1 1 160px"><label>بحث</label>${srchInput('cq','الاسم / الموبايل')}</div><label class="fit" style="margin-top:20px"><input type="checkbox" id="cz" checked style="width:auto"> إخفاء الأرصدة الصفرية</label><button class="btn g" id="cp" style="margin-top:20px">طباعة</button></div><div id="rb"></div>`));
   const isC=p=>{const g=String(p.grp||'');return g.includes('عميل')||g.includes('عملاء')};
   const isS=p=>{const g=String(p.grp||'');return g.includes('مورد')};
@@ -4842,9 +4844,9 @@ async function itemHistory(id){
       `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(S.win)}</td><td>${money(S.wout)}</td><td>${money(S.it.qty)}</td><td></td></tr>`)};
   draw();
 }
-async function pRptStock(){
+async function pRptStock(){const _t=NAVSEQ;
   const its=(await run(sb.from('items').select('id,no,name,category,brand,qty,price,item_costs(cost)').order('no',{ascending:false}).limit(3000)))||[];
-  main(rptCard('تقرير المخزون','القيمة بمتوسط التكلفة (مش FIFO). الأصناف اللي مخزونها صفر بتظهر بقيمة صفر.',
+  mainT(_t,rptCard('تقرير المخزون','القيمة بمتوسط التكلفة (مش FIFO). الأصناف اللي مخزونها صفر بتظهر بقيمة صفر.',
     `<div class="row"><div style="flex:2 1 220px"><label>بحث</label><input id="sq" placeholder="اسم / موديل / سيريال"></div><div style="flex:1 1 160px"><label>القسم</label><select id="sc"><option value="">كل الأقسام</option>${[...new Set(its.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><label class="fit" style="margin-top:20px"><input type="checkbox" id="sz" style="width:auto"> الأصناف اللي ليها مخزون بس</label><button class="btn g" id="sp" style="margin-top:20px">طباعة</button></div><div id="rb"></div>`));
   const draw=()=>{const q=$('#sq').value.trim().toLowerCase(),c=$('#sc').value,z=$('#sz').checked;
     let L=its.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.no,i.category,i.brand].join(' ').toLowerCase().includes(q)));
@@ -5039,12 +5041,12 @@ Object.assign(PORTED,{
 });
 
 /* ================= m31: users + roles ================= */
-async function pRoles(){
+async function pRoles(){const _t=NAVSEQ;
   const P=(await run(sb.from('profiles').select('id,name,email,role,active').order('created_at')))||[];
   const adm=P.filter(p=>p.role==='admin'),stf=P.filter(p=>p.role!=='admin');
   const nAdmin=ADMIN_ONLY.length;
   window._roles={P,adm,stf};
-  main(`<h1 class="pt">الصلاحيات</h1>
+  mainT(_t,`<h1 class="pt">الصلاحيات</h1>
   <div class="card"><h2>الأدوار</h2>
   <div class="tw"><table><thead><tr><th>الدور</th><th>الوصف</th><th>عدد المستخدمين</th><th>خيار</th></tr></thead><tbody>
   <tr><td><b>مدير</b></td><td class="muted">كل الشاشات، تعديل الحسابات والدفتر، اعتماد الجرد، التراجع عن التالف، وإدارة الموظفين.</td><td class="ltr">${adm.length}</td><td><button class="btn s" onclick="go('staff')">إدارة</button></td></tr>
@@ -5080,13 +5082,13 @@ async function mfgItems(){
 }
 
 /* ---------- وصفة ---------- */
-async function pRecipe(){
+async function pRecipe(){const _t=NAVSEQ;
   const R=(await run(sb.from('mfg_recipes').select('*,mfg_recipe_lines(*)').order('id',{ascending:false}).limit(500)))||[];
   const its=await mfgItems();
   const nm={};its.forEach(i=>nm[i.id]=i.name);
   const cost=r=>(r.mfg_recipe_lines||[]).reduce((s,l)=>{const it=its.find(x=>x.id===l.item_id);return s+Number(l.qty)*(Number(it&&it.item_costs&&it.item_costs.cost)||0)},0);
   window._rec={R,its,nm,cost};
-  main(`<h1 class="pt">وصفة</h1><div class="card">
+  mainT(_t,`<h1 class="pt">وصفة</h1><div class="card">
   <div class="row"><button class="btn" onclick="recEdit()">+ وصفة جديدة</button><button class="btn g" id="rcp">طباعة</button></div>
   <p class="muted">الوصفة بتقول المنتج بيتصنع من إيه: المكونات وكميتها لكل وحدة. التكلفة محسوبة بمتوسط تكلفة المكونات.</p>
   <div class="tw"><table><thead><tr><th>المنتج</th><th>عدد المكونات</th><th>تكلفة الوحدة</th><th>خيار</th></tr></thead><tbody>
@@ -5147,10 +5149,10 @@ async function recDel(id){
 }
 
 /* ---------- إنتاج ---------- */
-async function pProduction(){
+async function pProduction(){const _t=NAVSEQ;
   const P=(await run(sb.from('mfg_productions').select('*').order('id',{ascending:false}).limit(500)))||[];
   const its=await mfgItems();const nm={};its.forEach(i=>nm[i.id]=i.name);
-  main(`<h1 class="pt">إنتاج</h1><div class="card">
+  mainT(_t,`<h1 class="pt">إنتاج</h1><div class="card">
   <div class="row"><button class="btn" onclick="go('prod_new')">+ أمر إنتاج</button><button class="btn g" onclick="go('mfg_report')">تقرير التصنيع</button></div>
   <p class="muted">كل أمر إنتاج بيخصم المكونات من المخزون ويضيف المنتج النهائي، والتكلفة بمتوسط تكلفة المكونات.</p>
   <div class="tw"><table><thead><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th><th>بواسطة</th></tr></thead><tbody>
@@ -5158,12 +5160,12 @@ async function pProduction(){
   </tbody></table></div></div>`);
 }
 
-async function pProdNew(){
+async function pProdNew(){const _t=NAVSEQ;
   const R=(await run(sb.from('mfg_recipes').select('*,mfg_recipe_lines(*)').limit(500)))||[];
   const its=await mfgItems();const nm={};its.forEach(i=>nm[i.id]=i.name);
-  if(!R.length){main(`<h1 class="pt">أمر إنتاج</h1><div class="card"><p class="muted">مفيش وصفات — اعمل وصفة الأول من شاشة "وصفة".</p><p><button class="btn" onclick="go('recipe')">شاشة الوصفة</button></p></div>`);return}
+  if(!R.length){mainT(_t,`<h1 class="pt">أمر إنتاج</h1><div class="card"><p class="muted">مفيش وصفات — اعمل وصفة الأول من شاشة "وصفة".</p><p><button class="btn" onclick="go('recipe')">شاشة الوصفة</button></p></div>`);return}
   window._pr={R,its,nm};
-  main(`<h1 class="pt">أمر إنتاج</h1><div class="card">
+  mainT(_t,`<h1 class="pt">أمر إنتاج</h1><div class="card">
   <div class="row"><div style="flex:2 1 260px"><label>المنتج</label><select id="pp">${R.map(r=>`<option value="${r.id}">${esc(nm[r.product_item_id]||'')}</option>`).join('')}</select></div><div><label>الكمية</label><input id="pq" type="number" min="1" step="any" value="1"></div></div>
   <div id="pb" style="margin-top:12px"></div>
   <p class="row"><button class="btn" id="psave">تنفيذ الإنتاج</button><button class="btn g" onclick="go('production')">رجوع</button></p></div>`);
@@ -5195,9 +5197,9 @@ async function pProdNew(){
 }
 
 /* ---------- إعدادات التصنيع ---------- */
-async function pMfgSettings(){
+async function pMfgSettings(){const _t=NAVSEQ;
   const S=await mfgSettings();
-  main(`<h1 class="pt">إعدادات التصنيع</h1><div class="card">
+  mainT(_t,`<h1 class="pt">إعدادات التصنيع</h1><div class="card">
   <div class="row"><label class="fit"><input type="checkbox" id="m1" ${S.consume?'checked':''} style="width:auto"> خصم المكونات من المخزون تلقائيًا عند تنفيذ الإنتاج</label></div>
   <div class="row"><label class="fit"><input type="checkbox" id="m2" ${S.costfrom?'checked':''} style="width:auto"> حساب تكلفة المنتج من متوسط تكلفة المكونات</label></div>
   <p class="row"><button class="btn" id="ms">حفظ</button></p>
