@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m52';
+const APP_VER='v2-2026-12-05-m53';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2944,7 +2944,7 @@ async function pInv(){
   $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
 }
 async function itemForm(id){
-  if(!window._items){ try{ window._items=await run(sb.from('items').select('id,name,category,brand').order('name').limit(3000)) }catch(e){} }
+  if(!window._items){ try{ window._items=await run(sb.from('items').select('*,item_costs(cost)').order('name').limit(3000)) }catch(e){} }
   const it=id?window._items.find(x=>x.id===id):{qty:1,min_qty:0,price:0,condition:'استيراد'};
   const cost=it.item_costs?.cost??'';
   let moves=[];if(id)moves=await run(sb.from('stock_moves').select('*').eq('item_id',id).order('id',{ascending:false}).limit(8));
