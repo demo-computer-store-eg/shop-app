@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m6';
+const APP_VER='v2-2026-12-05-m7';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -407,7 +407,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs()};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings()};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -562,7 +562,7 @@ async function pJournal(){
     window._JD={L,d,c};
     $('#jr').innerHTML=`<p class="muted">${L.length} قيد · مدين ${money(d)} · دائن ${money(c)} · ${Math.abs(d-c)>0.004?'<b>فرق '+money(d-c)+' جنيه</b>':'متوازن'}</p>
     <div class="tw"><table><tr><td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">البيان</td></tr>
-    ${L.slice(0,400).map(x=>`<tr><td class="ltr">${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
+    ${L.slice(0,400).map(x=>`<tr><td class="ltr" style="white-space:nowrap">${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
     <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td class="ltr">${money(d)}</td><td class="ltr">${money(c)}</td><td></td></tr></table></div>`;
   };
   $('#jgo').onclick=draw;
@@ -1246,6 +1246,54 @@ let PARTIES=null;
 async function loadParties(){PARTIES=await run(sb.from('parties').select('*').order('name').limit(1000));return PARTIES}
 const grpOrder=['العملاء','الموردون','المسحوبات ','الصناديق','البنوك','راس المال','اخرى'];
 const trCard=()=>'<div class="card" style="margin:8px 0"><b>تحويل بين الصناديق</b> <span class="muted">(لا يُحسب إيراد ولا مصروف)</span><div class="row"><div><label>من</label><select id="tf1">'+fundOpts()+'</select></div><div><label>إلى</label><select id="tf2">'+fundOpts()+'</select></div><div><label>المبلغ</label><input id="tfa" type="number" step="any"></div><div><label>التاريخ</label><input id="tfd" type="date" value="'+ymd(new Date())+'"></div><div><label>ملاحظة</label><input id="tfn"></div><button class="btn" id="tfg" style="margin-top:20px">تحويل</button></div><div id="tfl"></div></div>';
+function trInit(after){
+  if(FUNDS.length>1&&$('#tf2'))$('#tf2').selectedIndex=1;
+  const ld=async()=>{
+    const T=(await run(sb.from('transfers').select('*').order('id',{ascending:false}).limit(15)))||[];
+    $('#tfl').innerHTML=T.length?`<div class="tw"><table><tr><td class="hd">#</td><td class="hd">التاريخ</td><td class="hd">من</td><td class="hd">إلى</td><td class="hd">المبلغ</td><td class="hd">ملاحظة</td><td class="hd"></td></tr>${T.map(t=>`<tr><td>${t.id}</td><td style="white-space:nowrap">${esc(String(t.day||''))}</td><td>${esc(t.from_name||'')}</td><td>${esc(t.to_name||'')}</td><td class="ltr">${money(t.amount)}</td><td>${esc(t.note||'')}</td><td><button class="btn r s" onclick="delTr(${t.id})">حذف / عكس</button></td></tr>`).join('')}</table></div>`:'<p class="muted">مفيش تحويلات لسه</p>';
+  };
+  window._ldt=ld;ld();
+  $('#tfg').onclick=async()=>{
+    const a=num($('#tfa').value);
+    if(!(a>0))return toast('اكتب المبلغ',1);
+    if($('#tf1').value===$('#tf2').value)return toast('اختار صندوقين مختلفين',1);
+    if(!confirm('تحويل '+money(a)+' من '+$('#tf1').selectedOptions[0].text+' إلى '+$('#tf2').selectedOptions[0].text+'؟'))return;
+    await run(sb.rpc('transfer_funds',{p_from:parseInt($('#tf1').value),p_to:parseInt($('#tf2').value),p_amount:a,p_day:$('#tfd').value,p_note:$('#tfn').value}));
+    toast('تم التحويل');if(after)after();
+  };
+}
+async function delTr(id){
+  if(!confirm('حذف التحويل وإرجاع الرصيدين؟'))return;
+  await run(sb.rpc('delete_transfer',{p_id:id}));
+  toast('تم');
+  if(page==='acc_transfer')return pAccTransfer();
+  go(page||'dash');
+}
+async function pAccTransfer(){
+  await loadFunds();
+  const rows=await tbRows(null);
+  const funds=rows.filter(r=>r.grp==='الصناديق');
+  const tot=funds.reduce((s,r)=>s+Number(r.bal),0);
+  main(`<h1 class="pt">تحويل بين حسابات الدفع</h1>
+  <div class="cards">${funds.map(f=>`<div class="card" style="margin:0"><div class="mut">${esc(f.name)}</div><div style="font-size:20px;font-weight:700;margin:4px 0">${money(f.bal)}</div></div>`).join('')||'<p class="muted">مفيش حسابات دفع</p>'}</div>
+  <p class="muted">إجمالي حسابات الدفع: <b>${money(tot)}</b> — التحويل بينهم مش إيراد ولا مصروف، فالإجمالي بيفضل زي ما هو.</p>
+  ${trCard()}`);
+  trInit(()=>pAccTransfer());
+}
+async function pAccSettings(){
+  await loadFunds();
+  const rows=await tbRows(null);
+  const funds=rows.filter(r=>r.grp==='الصناديق');
+  const dflt=(FUNDS.find(f=>f.is_default)||{}).old_id;
+  main(`<h1 class="pt">إعدادات حسابات الدفع</h1>
+  <div class="card"><h2>الصندوق الافتراضي</h2><p class="muted">الصندوق اللي بيتحدد تلقائي في البيع والقبض والدفع.</p>
+  <div class="row"><div><label>الصندوق الافتراضي</label><select id="dfs">${fundOpts(dflt)}</select></div><button class="btn g" id="nfb" style="margin-top:20px">+ صندوق جديد</button></div></div>
+  <div class="card"><h2>الحسابات</h2><div class="tw"><table><tr><td class="hd">الصندوق</td><td class="hd">الرصيد</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">افتراضي</td></tr>
+  ${funds.map(f=>`<tr><td>${esc(f.name)}</td><td class="ltr">${money(f.bal)}</td><td class="ltr">${money(f.debit)}</td><td class="ltr">${money(f.credit)}</td><td>${FUNDS.some(x=>String(x.old_id)===String(f.party_id)&&x.is_default)?'✔':'—'}</td></tr>`).join('')}</table></div>
+  <p class="muted">الصندوق الجديد بيتضاف كحساب في مجموعة "الصناديق" وبيدخل في نفس الميزانية.</p></div>`);
+  $('#dfs').onchange=async()=>{await run(sb.rpc('set_default_fund',{p_fund:parseInt($('#dfs').value)}));toast('تم');pAccSettings()};
+  $('#nfb').onclick=async()=>{const n=prompt('اسم الصندوق الجديد');if(!n)return;await run(sb.rpc('new_fund',{p_name:n}));toast('تمت الإضافة');pAccSettings()};
+}
 
 /* ================= POS cashier + drafts (Sokrat shape, our data/RPCs) ================= */
 async function pPOS(){
