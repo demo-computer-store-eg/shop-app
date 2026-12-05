@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m50';
+const APP_VER='v2-2026-12-05-m52';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -692,10 +692,8 @@ async function pContactsImport(){
 }
 /* ---------- opening stock import (m41) ---------- */
 async function pOpeningStock(){
-  const its=(await run(sb.from('items').select('id,name,sku,qty,price,category,condition,item_costs(cost)').order('name').limit(3000)))||[];
-  const MV=(await run(sb.from('stock_moves').select('item_id').limit(10000)))||[];
-  const hasMv={};MV.forEach(m=>{hasMv[m.item_id]=1});
-  window._os={its:its,rows:null,hasMv:hasMv};
+  const its=(await run(sb.from('items').select('id,name,sku,qty,price,category,condition,is_service,item_costs(cost)').order('name').limit(3000)))||[];
+  window._os={its:its,rows:null};
   main(`<h1 class="pt">استيراد المخزون الافتتاحي</h1><div class="card">
   <p class="muted">ملف CSV بأعمدة: sku (أو name), qty, cost (اختياري). المطابقة على SKU الأول وبعدين الاسم بالظبط.</p>
   <div class="card" style="background:#fff8e1;border:1px solid #f0d48a"><b>تنبيه:</b> المخزون الافتتاحي بيظبط الكمية على المخزون مباشرة وبيسجل حركة باسم "مخزون افتتاحي" — <b>مش بيعمل فواتير شراء</b> ومش بيأثر على أرصدة الموردين. لو عايز فواتير شراء، سجّلها من شاشة الشراء.<br><b>قاعدة:</b> أي صنف يطلع له مخزون من غير تكلفة لازم تتظبط تكلفته قبل ما تبيع منه، وإلا الربح يطلع غلط.</div>
@@ -718,12 +716,12 @@ async function pOpeningStock(){
       let it=sku?its.find(x=>norm(x.sku)===sku):null;
       if(!it&&nm) it=its.find(x=>norm(x.name)===nm);
       const ec=(it&&it.item_costs&&it.item_costs.cost!=null)?Number(it.item_costs.cost):null;
-      // الصنف اللي مش عليه مخزون ولا عليه أي حركة = خدمة أو صنف لسه ما دخلش المخزن، مش بنحذّره
-      const carries=!!(it&&(Number(it.qty)>0||window._os.hasMv[it.id]||/خدم|service/i.test(String(it.category||'')+' '+String(it.condition||''))));
-      out.push({k:out.length,it:it,sku:sku,nm:nm,q:q,c:c,ec:ec,carries:carries,old:it?Number(it.qty||0):null,st:!it?'غير موجود':(Number(it.qty||0)===q?'نفس الكمية':'هيتظبط')});
+      // الخدمة (is_service) مش بتتحذّر أبدًا — الفلاج بيحدد التحذير بس، مش التسعير ولا المخزون ولا التقارير
+      const isSvc=!!(it&&(it.is_service||/خدم|service/i.test(String(it.category||'')+' '+String(it.condition||''))));
+      out.push({k:out.length,it:it,sku:sku,nm:nm,q:q,c:c,ec:ec,isSvc:isSvc,old:it?Number(it.qty||0):null,st:!it?'غير موجود':(Number(it.qty||0)===q?'نفس الكمية':'هيتظبط')});
     }
     out.forEach(x=>{
-      x.flag=!!(x.it&&x.st==='هيتظبط'&&Number(x.q)>0&&!(Number(x.ec)>0)&&!(Number(x.c)>0)&&x.carries);
+      x.flag=!!(x.it&&x.st==='هيتظبط'&&Number(x.q)>0&&!(Number(x.ec)>0)&&!(Number(x.c)>0)&&!x.isSvc);
       x.autoc=!!(x.it&&x.st==='هيتظبط'&&Number(x.q)>0&&!(Number(x.ec)>0)&&Number(x.c)>0);
     });
     window._os.rows=out;
@@ -2951,13 +2949,13 @@ async function itemForm(id){
   const cost=it.item_costs?.cost??'';
   let moves=[];if(id)moves=await run(sb.from('stock_moves').select('*').eq('item_id',id).order('id',{ascending:false}).limit(8));
   modal(`<h2>${id?'تعديل صنف #'+it.no:'صنف جديد'}</h2>${id?'':'<p class="muted" style="margin:0 0 8px">الصنف بيتضاف بالاسم بس — المخزون بيدخل من فاتورة الشراء.</p>'}<form id="if">
-  <div class="f2">${fld('الاسم','name',it.name,'text','required')}${fld('القسم','category',it.category,'text','list="dlCat" placeholder="اختر أو اكتب قسم جديد"')}${fld('الماركة','brand',it.brand,'text','list="dlBr" placeholder="اختر أو اكتب ماركة جديدة"')}${lkDl()}${fld('الموديل','model',it.model)}${fld('السيريال','serial',it.serial,'text','class="ltr"')}${fld('SKU / الباركود','sku',it.sku,'text','class="ltr"')}${sel('الحالة','condition',CONDS,it.condition)}
+  <div class="f2">${fld('الاسم','name',it.name,'text','required')}${fld('القسم','category',it.category,'text','list="dlCat" placeholder="اختر أو اكتب قسم جديد"')}${fld('الماركة','brand',it.brand,'text','list="dlBr" placeholder="اختر أو اكتب ماركة جديدة"')}${lkDl()}${fld('الموديل','model',it.model)}${fld('السيريال','serial',it.serial,'text','class="ltr"')}${fld('SKU / الباركود','sku',it.sku,'text','class="ltr"')}${sel('الحالة','condition',CONDS,it.condition)}<label class="fit" style="margin-top:20px"><input type="checkbox" name="is_service" style="width:auto" ${it.is_service?'checked':''}> صنف خدمة (بدون مخزون)</label>
   ${id?fld('الكمية (بتتغير من الجرد/الاستلام)','qty',it.qty,'number','readonly'):''}${fld('حد التنبيه','min_qty',it.min_qty,'number')}${fld('سعر البيع','price',it.price,'number','step="any"')}${isAdmin()?fld('سعر التكلفة','cost',cost,'number','step="any"'):fld('سعر التكلفة','cost',cost,'number','readonly')}${fld('مكان التخزين','location',it.location)}</div>
   <label>ملاحظات / مواصفات</label><textarea name="notes">${esc(it.notes)}</textarea>
   <p class="row"><button class="btn">حفظ</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn g" onclick="recvForm('${id}')">استلام بضاعة</button><button type="button" class="btn r" onclick="delItem('${id}')">حذف</button>`:''}</p></form>
   ${moves.length?`<h3>آخر الحركات</h3><table>${moves.map(m=>`<tr><td>${fdt(m.ts)}</td><td class="ltr">${m.delta>0?'+':''}${m.delta}</td><td>${esc(m.reason)}</td><td>${esc((m.user_email||'').split('@')[0])}</td></tr>`).join('')}</table>`:''}`);
   $('#if').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);
-    const row={sku:(f.sku||'').trim(),name:f.name.trim(),category:f.category,brand:f.brand,model:f.model,serial:f.serial,condition:f.condition,min_qty:parseInt(f.min_qty)||0,price:num(f.price),location:f.location,notes:f.notes,updated_at:new Date().toISOString()};
+    const row={sku:(f.sku||'').trim(),name:f.name.trim(),category:f.category,brand:f.brand,model:f.model,serial:f.serial,condition:f.condition,is_service:!!f.is_service,min_qty:parseInt(f.min_qty)||0,price:num(f.price),location:f.location,notes:f.notes,updated_at:new Date().toISOString()};
     if(!id)row.qty=0;
     const r=id?await run(sb.from('items').update(row).eq('id',id).select().single()):await run(sb.from('items').insert(row).select().single());
     if(isAdmin()&&f.cost!=='')await run(sb.from('item_costs').upsert({item_id:r.id,cost:num(f.cost)}));
@@ -3192,15 +3190,16 @@ async function pPf(){
     }).join('');
     const cols=isInv?7:6;
     $('#pfr').innerHTML=`<div class="grid"><div class="stat"><span>الإيراد</span><b>${money(T.rev)}</b></div><div class="stat"><span>التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>الربح</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div><div class="stat"><span>الهامش</span><b>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</b></div></div>
-    <div class="tw" style="margin-top:10px"><table><tr>${head}</tr>${body}
-    <tr style="background:var(--line);font-weight:bold"><td colspan="${isInv?3:2}">الإجمالي</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></table></div>
-    <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'} عدد السطور: ${lines.length}</p>
+    <div class="grid" style="margin-top:10px"><div class="stat"><span>الربح الإجمالي</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div><div class="stat"><span>المصاريف</span><b>${money(eTot)}</b></div><div class="stat"><span>صافي الربح</span><b style="color:${net>=0?'var(--green)':'var(--red)'}">${money(net)}</b></div><div class="stat"><span>هامش صافي</span><b>${T.rev?(net/T.rev*100).toFixed(1):'0'}%</b></div></div>
+    <p class="muted">تحقق: الإيراد ${money(T.rev)} - التكلفة ${money(T.cost)} = الربح الإجمالي ${money(T.profit)}؛ الربح الإجمالي ${money(T.profit)} - المصاريف ${money(eTot)} = صافي الربح ${money(net)}. المصاريف دي هي نفسها اللي في تقرير المصاريف لنفس الفترة.</p>
     <h3 style="margin-top:16px">مصاريف الفترة</h3>
     <div class="tw"><table><tr><td class="hd">فئة المصاريف</td><td class="hd">العدد</td><td class="hd">المبلغ</td></tr>
     ${ekeys.map(k=>`<tr><td>${esc(k)}</td><td class="ltr">${eg[k].n}</td><td class="ltr">${money(eg[k].s)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">مفيش مصاريف في الفترة دي</td></tr>'}
     <tr style="background:var(--line);font-weight:bold"><td>إجمالي المصاريف</td><td class="ltr">${EXP.length}</td><td class="ltr">${money(eTot)}</td></tr></table></div>
-    <div class="grid" style="margin-top:10px"><div class="stat"><span>الربح الإجمالي</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div><div class="stat"><span>المصاريف</span><b>${money(eTot)}</b></div><div class="stat"><span>صافي الربح</span><b style="color:${net>=0?'var(--green)':'var(--red)'}">${money(net)}</b></div><div class="stat"><span>هامش صافي</span><b>${T.rev?(net/T.rev*100).toFixed(1):'0'}%</b></div></div>
-    <p class="muted">تحقق: الإيراد ${money(T.rev)} - التكلفة ${money(T.cost)} = الربح الإجمالي ${money(T.profit)}؛ الربح الإجمالي ${money(T.profit)} - المصاريف ${money(eTot)} = صافي الربح ${money(net)}. المصاريف دي هي نفسها اللي في تقرير المصاريف لنفس الفترة.</p>`;
+    <h3 style="margin-top:16px">تفصيل ${isInv?'الفواتير':window._PF.by==='item'?'الأصناف':'العملاء'}</h3>
+    <div class="tw" style="margin-top:6px"><table><tr>${head}</tr>${body}
+    <tr style="background:var(--line);font-weight:bold"><td colspan="${isInv?3:2}">الإجمالي</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></table></div>
+    <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'} عدد السطور: ${lines.length}</p>`;
   };
   const setBy=b=>{window._PF.by=b;draw()};
   $('#pfA').onclick=()=>setBy('item');$('#pfB').onclick=()=>setBy('cust');$('#pfC').onclick=()=>setBy('doc');
@@ -3694,6 +3693,25 @@ async function pRptContacts(){
 
 /* ---------- تقرير المخزون ---------- */
 /* ---------- خيارات المنتج: عرض/فحص، تعديل، حذف، سجل المخزون (m46) ---------- */
+function showUpd(v){
+  if(document.querySelector('#updb'))return;
+  const d=document.createElement('div');d.id='updb';
+  d.style.cssText='position:fixed;bottom:14px;left:14px;z-index:99998;background:#0b2545;color:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px;display:flex;gap:10px;align-items:center';
+  d.innerHTML=`<span>فيه تحديث جديد (${esc(v)})</span><button class="btn" style="padding:4px 10px">تحديث</button>`;
+  d.querySelector('button').onclick=()=>location.reload(true);
+  document.body.appendChild(d);
+}
+async function checkVer(){
+  try{
+    const r=await fetch('index.html?vb='+Date.now(),{cache:'no-store'});
+    if(!r.body)return;
+    const rd=r.body.getReader();const dec=new TextDecoder();let buf='';
+    while(buf.indexOf("APP_VER='")<0&&buf.length<400000){const s2=await rd.read();if(s2.done)break;buf+=dec.decode(s2.value,{stream:true})}
+    try{rd.cancel()}catch(e){}
+    const m=buf.match(/APP_VER='([^']+)'/);
+    if(m&&m[1]&&m[1]!==APP_VER)showUpd(m[1]);
+  }catch(e){}
+}
 function itemMenuBtn(k){if(!k||!/^[0-9a-f-]{36}$/i.test(String(k)))return '';return `<button class="btn g s" onclick="event.stopPropagation();itemMenu(event,'${k}')">خيارات ▾</button>`}
 async function itemGet(id){
   if(window._items){const x=window._items.find(i=>i.id===id);if(x&&x.name)return x}
@@ -3732,10 +3750,22 @@ async function itemView(id){
   <tr><td class="muted">القسم</td><td>${esc(it.category||'')}</td><td class="muted">الماركة</td><td>${esc(it.brand||'')}</td></tr>
   <tr><td class="muted">الموديل</td><td>${esc(it.model||'')}</td><td class="muted">السيريال</td><td class="ltr">${esc(it.serial||'')}</td></tr>
   <tr><td class="muted">الحالة</td><td>${esc(it.condition||'')}</td><td class="muted">حد التنبيه</td><td>${money(it.min_qty)}</td></tr>
-  <tr><td class="muted">مكان التخزين</td><td>${esc(it.location||'')}</td><td class="muted">آخر تحديث</td><td class="ltr">${it.updated_at?fdt(it.updated_at):''}</td></tr></table>
+  <tr><td class="muted">مكان التخزين</td><td>${esc(it.location||'')}</td><td class="muted">آخر تحديث</td><td class="ltr">${it.updated_at?fdt(it.updated_at):''}</td></tr>
+  <tr><td class="muted">صنف خدمة</td><td colspan="3"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ivsvc" style="width:auto" ${it.is_service?'checked':''}> خدمة بدون مخزون (مش داخل في تحذير التكلفة)</label></td></tr></table>
   ${it.notes?`<p style="white-space:pre-wrap">${esc(it.notes)}</p>`:''}
   ${moves.length?`<h3>آخر الحركات</h3><table>${moves.map(m=>`<tr><td>${fdt(m.ts)}</td><td class="ltr">${m.delta>0?'+':''}${m.delta}</td><td>${esc(m.reason)}</td><td>${esc((m.user_email||'').split('@')[0])}</td></tr>`).join('')}</table>`:''}
   <p class="row"><button type="button" class="btn" onclick="closeModal();itemForm('${id}')">تعديل</button><button type="button" class="btn g" onclick="closeModal();itemHistory('${id}')">سجل المخزون</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+  wireSvc(id);
+}
+function wireSvc(id){
+  const c=document.querySelector('#ivsvc'); if(!c) return;
+  c.onchange=async()=>{
+    const v=!!c.checked;
+    const r=await sb.from('items').update({is_service:v}).eq('id',id);
+    if(r.error) return toast('فشل الحفظ: '+r.error.message,1);
+    if(window._items){const x=window._items.find(i=>i.id===id);if(x)x.is_service=v}
+    toast(v?'اتحفظ: صنف خدمة':'اتحفظ: صنف عادي');
+  };
 }
 async function itemHistory(id){
   const it=await itemGet(id);if(!it)return toast('الصنف مش موجود',1);
@@ -4140,7 +4170,7 @@ Object.assign(PORTED,{
   mfg_report:()=>pMfgReport()
 });
 
-boot();
+boot();setTimeout(checkVer,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 </script>
 </body>
 </html>
