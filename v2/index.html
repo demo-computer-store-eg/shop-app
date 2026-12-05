@@ -321,7 +321,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-k1';
+const APP_VER='v2-2026-12-05-l1';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1368,7 +1368,7 @@ function pShape(cfg){
   ${tabs}${cards}
   <div class="card">
     ${filterHtml}${btns}
-    <div class="tw"><table><thead><tr>${cfg.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+    <div class="tw"><table><thead><tr>${cfg.cols.map(c=>`<th style="color:#4a5a75;font-weight:700;font-size:12.5px;white-space:nowrap;background:#f6f8fc">${esc(c)}</th>`).join('')}</tr></thead>
     <tbody><tr><td colspan="${n}" class="mut" style="text-align:center;padding:30px 10px;line-height:1.9">${esc(cfg.note||'مفيش بيانات مسجلة هنا لسه.')}${cfg.note2?`<br><span style="font-size:12px">${esc(cfg.note2)}</span>`:''}</td></tr></tbody></table></div>
     ${cfg.total?`<p style="text-align:left;font-weight:700;margin-top:10px">${esc(cfg.total)}</p>`:''}
   </div>`);
