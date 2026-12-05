@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m75';
+const APP_VER='v2-2026-12-05-m76';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -937,9 +937,10 @@ async function pTopPurchases(){
     if(!PARTIES)await loadParties();
     const pn={};(PARTIES||[]).forEach(p=>pn[p.old_id]=p.name);
     const m={}; let docTotal=0;
-    const add=(key,name,qty,costVal,supp,doc)=>{
-      let o=m[key]; if(!o) o=m[key]={key:key,name:name,qty:0,cost:0,supp:{},docs:{}};
+    const add=(key,name,qty,costVal,supp,doc,docId,kind2,unit)=>{
+      let o=m[key]; if(!o) o=m[key]={key:key,name:name,qty:0,cost:0,supp:{},docs:{},dl:[]};
       o.qty+=qty; o.cost+=costVal; if(supp)o.supp[supp]=1; if(doc)o.docs[doc]=1;
+      if(doc)o.dl.push({doc:doc,docId:docId,kind:kind2,qty:qty,unit:unit||0,total:costVal});
     };
     const P=(await run(sb.from('purchases').select('id,supplier,supplier_id,total,created_at').gte('created_at',a).lte('created_at',b).limit(2000)))||[];
     const byPur={}; P.forEach(x=>{byPur[x.id]=x;docTotal+=Number(x.total||0)});
@@ -947,7 +948,7 @@ async function pTopPurchases(){
     for(let i=0;i<pids.length;i+=150){
       const L=(await run(sb.from('purchase_lines').select('purchase_id,item_id,name,qty,cost').in('purchase_id',pids.slice(i,i+150)).limit(5000)))||[];
       L.forEach(l=>{const it=byId[l.item_id];const q=Number(l.qty)||0;
-        add(it?it.id:('n'+(l.name||'')),it?it.name:(l.name||''),q,q*(Number(l.cost)||0),(byPur[l.purchase_id]||{}).supplier||'','#'+l.purchase_id)});
+        add(it?it.id:('n'+(l.name||'')),it?it.name:(l.name||''),q,q*(Number(l.cost)||0),(byPur[l.purchase_id]||{}).supplier||'','#'+l.purchase_id,l.purchase_id,'new',Number(l.cost)||0)});
     }
     let O=[],off=0;
     for(;;){const r=await run(sb.from('old_bills').select('old_id,bill_no,day,party_id,amount,old_bill_lines(item_old_id,item_name,qty,price,discount,cost,ret_qty)').eq('kind','شراء').gte('day',from).lte('day',to).order('old_id').range(off,off+999));O=O.concat(r);if(r.length<1000)break;off+=1000}
@@ -957,7 +958,7 @@ async function pTopPurchases(){
         const q=(Number(l.qty)||0)-(Number(l.ret_qty)||0);
         const unit=(Number(l.price)||0)-(Number(l.discount)||0);
         const c=unit>0?unit:(Number(l.cost)||0);
-        add(it?it.id:('n'+(l.item_name||'')),it?it.name:(l.item_name||''),q,q*c,pn[bill.party_id]||'—','#'+bill.bill_no);
+        add(it?it.id:('n'+(l.item_name||'')),it?it.name:(l.item_name||''),q,q*c,pn[bill.party_id]||'—','#'+bill.bill_no,bill.old_id,'old',c);
       });
     });
     const rows=Object.values(m);
@@ -966,7 +967,7 @@ async function pTopPurchases(){
     const T2={qty:T.qty,cost:T.cost,docs:P.length+O.length,docTotal:docTotal,diff:T.cost-docTotal};
     window._PU={sort:window._PU.sort,rows:rows,from:from,to:to,T:T2};
     const body=rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;const sup=Object.keys(r.supp).join('، ');
-      return `<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
+      return `<tr class="click" onclick="puDocs(${i})"><td>${i+1}</td><td><u>${esc(r.name)}</u></td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
     $('#pur').innerHTML=`<div class="grid"><div class="stat"><span>القطع المشتراة</span><b>${money(T.qty)}</b></div><div class="stat"><span>إجمالي التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>عدد الفواتير</span><b>${money(T2.docs)}</b></div></div>
     <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td><td class="hd">خيارات</td></tr>
     ${body||'<tr><td colspan="8" class="muted">مفيش مشتريات في الفترة دي</td></tr>'}
@@ -1385,12 +1386,86 @@ async function stmtView(k,id,pid){
     if(k==='r')await repView(id);
     else if(k==='s')await saleView(id);
     else if(k==='p')await purView(id);
+    else if(k==='o')await billView(id);
+    else if(k==='obn')await billViewNo(id);
+    else if(k==='e')await expView(id);
+    else if(k==='c')await retView(id);
     else return toast('السطر ده مش مربوط بشاشة لسه',1);
   }catch(e){return}
   const m=$('#modal'); const box=m.querySelector('.box');
   if(box&&pid!=null){const p=document.createElement('p');p.className='row';
     p.innerHTML=`<button class="btn g" onclick="stmt(${pid})">رجوع لكشف الحساب</button>`;
     box.appendChild(p);}
+}
+/* ---------- document views for click-through (m76) ---------- */
+async function billView(id){
+  const b=await run(sb.from('old_bills').select('*,old_bill_lines(*)').eq('old_id',id).maybeSingle());
+  if(!b)return toast('الفاتورة القديمة مش موجودة',1);
+  if(!PARTIES)await loadParties();
+  const nm=((PARTIES||[]).find(p=>p.old_id===b.party_id)||{}).name||'';
+  const L=b.old_bill_lines||[];const hasRet=L.some(l=>Number(l.ret_qty)>0);
+  modal(`<h2>فاتورة قديمة #${esc(String(b.bill_no))}</h2><p>${fd(b.day)} | ${b.kind==='بيع'?'بيع':'شراء'} | ${esc(nm||'—')} | ${esc(b.method||'')}</p>
+  <table><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>خصم</th><th>الإجمالي</th>${hasRet?'<th>مرتجع</th>':''}</tr>${L.map(l=>{const q=Number(l.qty)||0,rq=Number(l.ret_qty)||0,u=(Number(l.price)||0)-(Number(l.discount)||0);return `<tr><td>${esc(l.item_name||'')}</td><td class="ltr">${q}</td><td class="ltr">${money(Number(l.price)||0)}</td><td class="ltr">${Number(l.discount)?money(l.discount):''}</td><td class="ltr">${money(u*q)}</td>${hasRet?`<td class="ltr">${rq||''}</td>`:''}</tr>`}).join('')||'<tr><td colspan="5" class="muted">مفيش سطور مسجلة</td></tr>'}</table>
+  <h3>الإجمالي ${money(Number(b.amount)||0)}${b.paid!=null?' | المدفوع '+money(Number(b.paid)||0):''}</h3>${b.note?'<p>'+esc(b.note)+'</p>':''}
+  <p class="muted">دي فاتورة من البرنامج القديم — للقراءة بس.</p>
+  <p class="row"><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+async function billViewNo(no){
+  const b=await run(sb.from('old_bills').select('old_id').eq('bill_no',no).order('old_id',{ascending:false}).limit(1));
+  if(!b||!b.length)return toast('الفاتورة القديمة مش موجودة',1);
+  return billView(b[0].old_id);
+}
+async function expView(id){
+  const x=await run(sb.from('expenses').select('*').eq('id',id).maybeSingle());
+  if(!x)return toast('المصروف مش موجود',1);
+  await loadFunds();
+  const f=(FUNDS||[]).find(y=>String(y.old_id)===String(x.fund_id));
+  modal(`<h2>مصروف #${x.id}</h2><p>${fd(x.day)} | ${esc(x.category||'أخرى')} | ${f?esc(f.name||''):'بدون صندوق'} | ${esc((x.user_email||'').split('@')[0])}</p>
+  <h3>المبلغ: ${money(Number(x.amount)||0)}</h3>${x.note?'<p>'+esc(x.note)+'</p>':''}
+  <p class="row"><button class="btn g" onclick="closeModal();go('expenses')">فتح قائمة المصاريف</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+async function retView(id){
+  const n=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('id',id).maybeSingle());
+  if(!n)return toast('الإشعار مش موجود',1);
+  const L=n.credit_note_lines||[];
+  modal(`<h2>إشعار مرتجع ${n.kind==='sale'?'مبيعات':'مشتريات'} #${n.id}</h2><p>${fdt(n.created_at)} | ${esc(n.party_name||'—')} | ${n.settle==='cash'?'نقدي':'على الحساب'}</p>
+  <table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${L.map(l=>`<tr><td>${esc(l.name||'')}</td><td class="ltr">${l.qty}</td><td class="ltr">${money(l.price)}</td><td class="ltr">${money((+l.qty||0)*(+l.price||0))}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش سطور</td></tr>'}</table>
+  <h3>الإجمالي ${money(Number(n.total)||0)}</h3>${n.note?'<p>'+esc(n.note)+'</p>':''}
+  <p class="row"><button class="btn g" onclick="printCN(${n.id})">طباعة الإشعار</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+/* ---------- activity log (m76): names + click-through ---------- */
+const actName={'INSERT stock_moves':'حركة مخزون','UPDATE stock_moves':'تعديل حركة مخزون','DELETE stock_moves':'حذف حركة مخزون','INSERT items':'إضافة صنف','UPDATE items':'تعديل صنف','DELETE items':'حذف صنف','INSERT sales':'فاتورة بيع','INSERT purchases':'فاتورة شراء','DELETE repairs':'حذف صيانة','FIX ledger':'تصحيح دفتر'};
+function actLink(x){
+  const d=String(x.details||'');
+  let m=d.match(/صيانة #(\d+)/);if(m)return ['r',+m[1]];
+  m=d.match(/فاتورة قديمة #(\d+)/);if(m)return ['obn',+m[1]];
+  m=d.match(/فاتورة #(\d+)/);if(m)return ['s',+m[1]];
+  return null;
+}
+async function actGo(xi){const x=(window._ACT||[])[xi];if(!x)return;const vw=actLink(x);if(!vw)return;try{await stmtView(vw[0],vw[1],null)}catch(e){}}
+async function expCatDrill(ki){
+  const R=window._re;if(!R)return;const k=R.keys[ki];if(k==null)return;
+  const rows=R.L.filter(x=>(String(x.category||'').trim()||'أخرى')===k);
+  modal(`<h2>مصاريف: ${esc(k)}</h2><p class="muted">${esc(R.a)} إلى ${esc(R.b)} — ${rows.length} مصروف — الإجمالي ${money(rows.reduce((t,x)=>t+Number(x.amount||0),0))}</p>
+  <div class="tw" style="max-height:55vh;overflow:auto"><table><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th></tr>
+  ${rows.map(x=>`<tr class="click" onclick="expView(${x.id})"><td class="ltr">${fd(x.day)}</td><td class="ltr">${money(x.amount)}</td><td>${esc(x.note||'')}</td></tr>`).join('')}</table></div>
+  <p class="row"><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+async function tiDocs(i){
+  const R=window._TI;if(!R||!R.rows||!R.rows[i])return;const r=R.rows[i];
+  const L=(R.lines||[]).filter(l=>l.itemKey===r.key).sort((a,b)=>String(b.day).localeCompare(String(a.day)));
+  modal(`<h2>مبيعات: ${esc(r.name)}</h2><p class="muted">${esc(R.from)} إلى ${esc(R.to)} — ${L.length} سطر في ${new Set(L.map(l=>l.kind+l.doc)).size} فاتورة</p>
+  <div class="tw" style="max-height:55vh;overflow:auto"><table><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الكمية</th><th>الإجمالي</th></tr>
+  ${L.slice(0,200).map(l=>`<tr class="click" onclick="${l.kind==='new'?`saleView(${l.docId})`:`billView(${l.docId})`}"><td class="ltr">${fd(l.day)}</td><td><u>${esc(l.doc)}</u>${l.kind==='old'?' <span class="muted">قديمة</span>':''}</td><td>${esc(l.cust)}</td><td class="ltr">${money(l.qty)}</td><td class="ltr">${money(l.rev)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش سطور</td></tr>'}</table></div>
+  <p class="row"><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+async function puDocs(i){
+  const R=window._PU;if(!R||!R.rows||!R.rows[i])return;const r=R.rows[i];
+  const L=(r.dl||[]);
+  modal(`<h2>مشتريات: ${esc(r.name)}</h2><p class="muted">${esc(R.from)} إلى ${esc(R.to)} — ${L.length} سطر في ${Object.keys(r.docs||{}).length} فاتورة</p>
+  <div class="tw" style="max-height:55vh;overflow:auto"><table><tr><th>الفاتورة</th><th>المورد</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
+  ${L.slice(0,200).map(l=>`<tr class="click" onclick="${l.kind==='new'?`purView(${l.docId})`:`billView(${l.docId})`}"><td><u>${esc(l.doc)}</u>${l.kind==='old'?' <span class="muted">قديمة</span>':''}</td><td></td><td class="ltr">${money(l.qty)}</td><td class="ltr">${money(l.unit)}</td><td class="ltr">${money(l.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش سطور</td></tr>'}</table></div>
+  <p class="row"><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
 }
 async function stmt(id,off=0,append=false){
   if(!PARTIES)await loadParties();if(!FUNDS.length)await loadFunds();
@@ -1402,7 +1477,7 @@ async function stmt(id,off=0,append=false){
   let h='';
   for(const r of rows){const net=Number(r.debit)-Number(r.credit);
     const nm=r.counter_id!=null?((PARTIES||[]).find(x=>x.old_id===r.counter_id)||{}).name||'':'';
-    const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const vw=r.repair_id!=null?['r',r.repair_id]:r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:rpm?['r',Number(rpm[1])]:null;
+    const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const rtn=String(r.remarks||'').match(/^مرتجع\s+فاتورة\s+قديمة\s*#(\d+)/);const vw=r.repair_id!=null?['r',r.repair_id]:r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:r.expense_id!=null?['e',r.expense_id]:rpm?['r',Number(rpm[1])]:rtn?['obn',rtn[1]]:null;
     h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc((r.remarks||'')+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}</td>`:''}</tr>`;
     stmt.run-=net}
   stmt.html+=h;
@@ -2971,7 +3046,6 @@ window.openDraft=async id=>{
   go('pos');
 };
 window.delDraft=async id=>{if(!confirm('حذف المسودة؟'))return;await run(sb.from('sales_drafts').delete().eq('id',id));toast('اتحذفت');pDrafts()};
-
 /* purchase add (ported) */
 let BUY=[];
 async function pBuy(){
@@ -3227,7 +3301,7 @@ async function pfLines(from,to){
   const s=await run(sb.from('sales').select('id,created_at,customer,party_id,sale_lines(name,item_id,qty,price,sale_costs(cost))').gte('created_at',a).lte('created_at',b).order('id').limit(1000));
   s.forEach(sale=>{(sale.sale_lines||[]).forEach(l=>{
     const it=byId[l.item_id],c=(l.sale_costs&&l.sale_costs.cost!=null)?Number(l.sale_costs.cost):null;
-    out.push({kind:'new',doc:'#'+sale.id,ts:sale.created_at,day:String(sale.created_at).slice(0,10),
+    out.push({kind:'new',doc:'#'+sale.id,docId:sale.id,ts:sale.created_at,day:String(sale.created_at).slice(0,10),
       cust:pn[sale.party_id]||sale.customer||'نقدا',custKey:sale.party_id!=null?('p'+sale.party_id):('n'+(sale.customer||'')),
       item:it?it.name:(l.name||''),itemKey:it?it.id:('n'+(l.name||'')),
       qty:Number(l.qty),rev:Number(l.qty)*Number(l.price),cost:c==null?0:Number(l.qty)*c,hasCost:!!(c&&c>0)});
@@ -3236,7 +3310,7 @@ async function pfLines(from,to){
   for(;;){const r=await run(sb.from('old_bills').select('old_id,bill_no,day,party_id,amount,old_bill_lines(item_old_id,item_name,qty,price,discount,cost,ret_qty)').eq('kind','بيع').gte('day',from).lte('day',to).order('old_id').range(off,off+999));old=old.concat(r);if(r.length<1000)break;off+=1000}
   old.forEach(bill=>{(bill.old_bill_lines||[]).forEach(l=>{
     const it=byOld[l.item_old_id],q=Number(l.qty)||0,rq=Number(l.ret_qty)||0,c=(l.cost==null?null:Number(l.cost));
-    out.push({kind:'old',doc:'#'+bill.bill_no,ts:String(bill.day)+'T12:00:00',day:String(bill.day).slice(0,10),
+    out.push({kind:'old',doc:'#'+bill.bill_no,docId:bill.old_id,ts:String(bill.day)+'T12:00:00',day:String(bill.day).slice(0,10),
       cust:pn[bill.party_id]||'—',custKey:bill.party_id!=null?('p'+bill.party_id):'n',
       item:it?it.name:(l.item_name||''),itemKey:it?it.id:('n'+(l.item_name||'')),
       qty:q-rq,rev:q*Number(l.price)-q*Number(l.discount||0)-rq*Number(l.price),
@@ -3439,9 +3513,9 @@ async function pTopItems(){
     const T=pfTotals(lines);
     const rows=pfAgg(lines,'item');
     rows.sort(window._TI.sort==='qty'?(a,b)=>b.qty-a.qty:(a,b)=>b.rev-a.rev);
-    window._TI={sort:window._TI.sort,rows,from,to,T};
+    window._TI={sort:window._TI.sort,rows,from,to,T,lines};
     const body=rows.map((r,i)=>{const pr=r.rev-r.cost,mg=r.rev?pr/r.rev*100:0;
-      return `<tr><td>${i+1}</td><td>${esc(r.name)}${r.noCost?' <span class="muted">('+r.noCost+' بدون تكلفة)</span>':''}</td><td>${money(r.qty)}</td><td>${money(r.rev)}</td><td>${money(r.cost)}</td><td style="color:${pr>=0?'var(--green)':'var(--red)'}">${money(pr)}</td><td>${mg.toFixed(1)}%</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
+      return `<tr class="click" onclick="tiDocs(${i})"><td>${i+1}</td><td><u>${esc(r.name)}</u>${r.noCost?' <span class="muted">('+r.noCost+' بدون تكلفة)</span>':''}</td><td>${money(r.qty)}</td><td>${money(r.rev)}</td><td>${money(r.cost)}</td><td style="color:${pr>=0?'var(--green)':'var(--red)'}">${money(pr)}</td><td>${mg.toFixed(1)}%</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
     $('#tir').innerHTML=`<div class="grid"><div class="stat"><span>القطع المباعة</span><b>${money(T.qty)}</b></div><div class="stat"><span>الإيراد</span><b>${money(T.rev)}</b></div><div class="stat"><span>الربح</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div></div>
     <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">القطع</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td><td class="hd">خيارات</td></tr>${body||'<tr><td colspan="8" class="muted">مفيش مبيعات في الفترة دي</td></tr>'}
     <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td><td></td></tr></table></div>
@@ -3549,7 +3623,8 @@ async function pBuySell(){
   await draw();
 }
 async function pAct(){const draw=async()=>{const a=await run(sb.from('activity').select('*').order('id',{ascending:false}).limit(300));
-  main(`${await ''}<div class="card"><h2>سجل النشاط (آخر 300)</h2><div class="tw"><table><tr><th>الوقت</th><th>الموظف</th><th>العملية</th><th>التفاصيل</th></tr>${a.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc((x.user_email||'').split('@')[0])}</td><td>${esc(actName[x.action]||x.action)}</td><td>${esc(x.details)}</td></tr>`).join('')}</table></div></div>`)};
+  window._ACT=a;
+  main(`<h1 class="pt">سجل النشاطات</h1><div class="card"><p class="muted">آخر 300 حركة — السطر اللي له مستند يفتحه بالضغط.</p><div class="tw"><table><tr><th>الوقت</th><th>الموظف</th><th>العملية</th><th>التفاصيل</th></tr>${(a||[]).map((x,xi)=>{const vw=actLink(x);return `<tr${vw?` class="click" onclick="actGo(${xi})"`:''}><td>${fdt(x.ts)}</td><td>${esc((x.user_email||'').split('@')[0])}</td><td>${esc(actName[x.action]||x.action)}</td><td>${vw?'<u>':''}${esc(x.details)}${vw?'</u>':''}</td></tr>`}).join('')}</table></div></div>`)};
   await draw();autoRefresh(draw,15000)}
 /* ---------- accounts list (real balances, drill-down to the ledger) ---------- */
 async function pAcc2(){
@@ -3736,28 +3811,29 @@ async function pPaidInv(){
         S=(await run(sb.from('sales').select('id,customer,method,total').in('id',sids).limit(2000)))||[]}
       const sm={};S.forEach(s=>sm[String(s.id)]=s);
       P.forEach(p=>{const s=sm[String(p.sale_id)]||{};
-        R.push({t:p.created_at,kind:'فاتورة',ref:'#'+p.sale_id,no:'#'+p.sale_id,amt:Number(p.amount)||0,pay:p.fund_name||'',acc:s.customer||'',desc:'دفعة على فاتورة بيع'+(s.method?' — '+s.method:'')})});
+        R.push({t:p.created_at,kind:'فاتورة',ref:'#'+p.sale_id,no:'#'+p.sale_id,sid:p.sale_id,amt:Number(p.amount)||0,pay:p.fund_name||'',acc:s.customer||'',desc:'دفعة على فاتورة بيع'+(s.method?' — '+s.method:'')})});
     }
     if(k!=='sale'&&k!=='old'){
       const V=(await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type,voucher').eq('tr_type',5).gte('day',a).lte('day',b).order('id',{ascending:false}).limit(2000)))||[];
       if(!PARTIES)await loadParties();
       const nm=id=>((PARTIES||[]).find(p=>p.old_id===id)||{}).name||('#'+id);
       V.forEach(v=>{const amt=Number(v.debit)||Number(v.credit)||0;if(!amt)return;
-        R.push({t:v.day,kind:'سند قبض',ref:v.voucher||('ق'+v.id),no:'',amt,pay:'',acc:nm(v.party_id),desc:v.remarks||'قبض'})});
+        R.push({t:v.day,kind:'سند قبض',ref:v.voucher||('ق'+v.id),no:'',pid:v.party_id,amt,pay:'',acc:nm(v.party_id),desc:v.remarks||'قبض'})});
     }
     if(k!=='sale'&&k!=='rcp'&&isAdmin()){
       const O=(await run(sb.from('old_bills').select('*').eq('kind','بيع').gte('day',a).lte('day',b).order('day',{ascending:false}).limit(2000)))||[];
       if(!PARTIES)await loadParties();
       const nm=id=>((PARTIES||[]).find(p=>p.old_id===id)||{}).name||('#'+id);
       O.forEach(o=>{const paid=Number(o.paid)||0;if(!paid)return;
-        R.push({t:o.day,kind:'قديم',ref:o.bill_no,no:o.bill_no,amt:paid,pay:o.method||'',acc:nm(o.party_id),desc:'محصل من فاتورة قديمة'})});
+        R.push({t:o.day,kind:'قديم',ref:o.bill_no,no:o.bill_no,oid:o.old_id,amt:paid,pay:o.method||'',acc:nm(o.party_id),desc:'محصل من فاتورة قديمة'})});
     }
     R.sort((x,y)=>String(y.t).localeCompare(String(x.t)));
     const tot=R.reduce((s,x)=>s+x.amt,0);
     window._pi={R,tot,a,b};
     $('#pio').innerHTML=`<div class="grid"><div class="stat"><span>عدد الحركات</span><b>${R.length}</b></div><div class="stat"><span>إجمالي المحصل</span><b>${money(tot)}</b></div></div>
     <div class="tw"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>الفاتورة</th><th>المبلغ</th><th>طريقة الدفع</th><th>الحساب</th><th>الوصف</th></tr></thead><tbody>
-    ${R.slice(0,400).map(x=>`<tr><td class="ltr">${String(x.t).length>10?fdt(x.t):fd(x.t)}</td><td><span class="tag ${x.kind==='قديم'?'amber':x.kind==='سند قبض'?'green':''}">${esc(x.kind)}</span></td><td>${esc(String(x.ref||''))}</td><td>${esc(String(x.no||''))}</td><td class="ltr">${money(x.amt)}</td><td>${esc(x.pay||'')}</td><td>${esc(x.acc||'')}</td><td>${esc(x.desc||'')}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">مفيش تحصيل في الفترة دي</td></tr>'}
+    ${R.slice(0,400).map(x=>{const vw=x.sid?`saleView(${x.sid})`:x.oid?`billView(${x.oid})`:(x.pid!=null?`stmt(${x.pid})`:null);
+    return `<tr${vw?` class="click" onclick="${vw}"`:''}><td class="ltr">${String(x.t).length>10?fdt(x.t):fd(x.t)}</td><td><span class="tag ${x.kind==='قديم'?'amber':x.kind==='سند قبض'?'green':''}">${esc(x.kind)}</span></td><td>${vw?'<u>':''}${esc(String(x.ref||''))}${vw?'</u>':''}</td><td>${esc(String(x.no||''))}</td><td class="ltr">${money(x.amt)}</td><td>${esc(x.pay||'')}</td><td>${esc(x.acc||'')}</td><td>${esc(x.desc||'')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">مفيش تحصيل في الفترة دي</td></tr>'}
     <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td></td><td></td><td></td></tr></tbody></table></div>`};
   ['pi1','pi2','pi3'].forEach(i=>{$('#'+i).onchange=draw});
   $('#pip').onclick=()=>{const P=window._pi;if(!P)return toast('اعرض الأول',1);
@@ -3858,7 +3934,7 @@ async function pRptTax(){
     window._rt={S,a,b,tot};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الفواتير</span><b>${S.length}</b></div><div class="stat"><span>إجمالي الفواتير</span><b>${money(tot)}</b></div><div class="stat"><span>الضريبة</span><b>0</b></div></div>
     <div class="tw"><table><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الضريبة</th><th>المجموع</th></tr></thead><tbody>
-    ${S.slice(0,400).map(x=>`<tr><td class="ltr">${fdt(x.created_at)}</td><td>#${x.id}</td><td>${esc(x.customer||'')}</td><td class="ltr">0</td><td class="ltr">${money(x.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش فواتير في الفترة دي</td></tr>'}
+    ${S.slice(0,400).map(x=>`<tr class="click" onclick="saleView(${x.id})"><td class="ltr">${fdt(x.created_at)}</td><td><u>#${x.id}</u></td><td>${esc(x.customer||'')}</td><td class="ltr">0</td><td class="ltr">${money(x.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش فواتير في الفترة دي</td></tr>'}
     <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td class="ltr">0</td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>`};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
   $('#rp').onclick=()=>{const T=window._rt;if(!T)return;printTbl('تقرير الضرائب',T.a+' إلى '+T.b+' — الإجمالي '+money(T.tot)+' · الضريبة 0','<td class="hd">التاريخ</td><td class="hd">الفاتورة</td><td class="hd">العميل</td><td class="hd">الضريبة</td><td class="hd">المجموع</td>',T.S.map(x=>`<tr><td>${fdt(x.created_at)}</td><td>#${x.id}</td><td>${esc(x.customer||'')}</td><td>0</td><td>${money(x.total)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>0</td><td>${money(T.tot)}</td></tr>`)};
@@ -4084,7 +4160,7 @@ async function pRptExpenses(){
     window._re={L,g,keys,tot,a,b};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد المصاريف</span><b>${L.length}</b></div><div class="stat"><span>الإجمالي</span><b>${money(tot)}</b></div></div>
     <div class="tw"><table><thead><tr><th>فئة المصاريف</th><th>العدد</th><th>المجموع</th></tr></thead><tbody>
-    ${keys.map(k=>`<tr><td>${esc(k)}</td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].s)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">مفيش مصاريف في الفترة دي</td></tr>'}
+    ${keys.map((k,ki)=>`<tr class="click" onclick="expCatDrill(${ki})"><td><u>${esc(k)}</u></td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].s)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">مفيش مصاريف في الفترة دي</td></tr>'}
     <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td class="ltr">${L.length}</td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>`};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
   $('#rp').onclick=()=>{const R=window._re;if(!R)return;printTbl('تقرير المصاريف',R.a+' إلى '+R.b+' — الإجمالي '+money(R.tot),'<td class="hd">فئة المصاريف</td><td class="hd">العدد</td><td class="hd">المجموع</td>',R.keys.map(k=>`<tr><td>${esc(k)}</td><td>${R.g[k].n}</td><td>${money(R.g[k].s)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td>${R.L.length}</td><td>${money(R.tot)}</td></tr>`)};
