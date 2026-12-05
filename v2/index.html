@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m33';
+const APP_VER='v2-2026-12-05-m34';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3362,6 +3362,175 @@ async function pRoles(){
       `<tr class="tot"><td>الإجمالي</td><td></td><td>${R.P.length}</td><td></td></tr>`)};
 }
 Object.assign(PORTED,{users:()=>pStaff(),roles:()=>pRoles()});
+
+/* ================= m34: manufacturing (وصفة / إنتاج / إعدادات / تقرير) ================= */
+async function mfgSettings(){
+  const R=(await run(sb.from('app_records').select('*').eq('kind','mfg_settings')))||[];
+  const get=(k,d)=>{const r=R.find(x=>x.name===k);return r?String(r.value):d};
+  return {consume:get('consume','1')==='1',costfrom:get('costfrom','1')==='1'};
+}
+async function mfgSet(k,v){
+  const R=(await run(sb.from('app_records').select('*').eq('kind','mfg_settings').eq('name',k)))||[];
+  if(R.length)await run(sb.from('app_records').update({value:v}).eq('id',R[0].id));
+  else await run(sb.from('app_records').insert({kind:'mfg_settings',name:k,value:v,active:true}));
+}
+async function mfgItems(){
+  return (await run(sb.from('items').select('id,no,name,qty,price,item_costs(cost)').order('name').limit(3000)))||[];
+}
+
+/* ---------- وصفة ---------- */
+async function pRecipe(){
+  const R=(await run(sb.from('mfg_recipes').select('*,mfg_recipe_lines(*)').order('id',{ascending:false}).limit(500)))||[];
+  const its=await mfgItems();
+  const nm={};its.forEach(i=>nm[i.id]=i.name);
+  const cost=r=>(r.mfg_recipe_lines||[]).reduce((s,l)=>{const it=its.find(x=>x.id===l.item_id);return s+Number(l.qty)*(Number(it&&it.item_costs&&it.item_costs.cost)||0)},0);
+  window._rec={R,its,nm,cost};
+  main(`<h1 class="pt">وصفة</h1><div class="card">
+  <div class="row"><button class="btn" onclick="recEdit()">+ وصفة جديدة</button><button class="btn g" id="rcp">طباعة</button></div>
+  <p class="muted">الوصفة بتقول المنتج بيتصنع من إيه: المكونات وكميتها لكل وحدة. التكلفة محسوبة بمتوسط تكلفة المكونات.</p>
+  <div class="tw"><table><thead><tr><th>المنتج</th><th>عدد المكونات</th><th>تكلفة الوحدة</th><th>خيار</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td>${esc(nm[r.product_item_id]||('#'+r.product_item_id))}</td><td class="ltr">${(r.mfg_recipe_lines||[]).length}</td><td class="ltr">${money(cost(r))}</td><td><button class="btn s" onclick="recEdit(${r.id})">تعديل</button>${isAdmin()?` <button class="btn r s" onclick="recDel(${r.id})">حذف</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش وصفات مسجلة</td></tr>'}
+  </tbody></table></div></div>`);
+  $('#rcp').onclick=()=>{if(!R.length)return toast('مفيش وصفات',1);
+    printTbl('وصفات التصنيع',R.length+' وصفة','<td class="hd">المنتج</td><td class="hd">المكونات</td><td class="hd">تكلفة الوحدة</td>',
+      R.map(r=>`<tr><td>${esc(nm[r.product_item_id]||'')}</td><td>${(r.mfg_recipe_lines||[]).length}</td><td>${money(cost(r))}</td></tr>`).join(''),
+      '<tr class="tot"><td>الإجمالي</td><td>'+R.length+'</td><td></td></tr>')};
+}
+
+async function recEdit(id){
+  const its=await mfgItems();
+  let rec=null,lines=[];
+  if(id){rec=(await run(sb.from('mfg_recipes').select('*,mfg_recipe_lines(*)').eq('id',id).single()));lines=(rec.mfg_recipe_lines||[]).map(l=>({item_id:l.item_id,qty:Number(l.qty)}))}
+  if(!lines.length)lines=[{item_id:'',qty:1}];
+  window._rl=lines;window._rits=its;
+  main(`<h1 class="pt">${id?'تعديل وصفة':'وصفة جديدة'}</h1><div class="card">
+  <div class="row"><div style="flex:2 1 260px"><label>المنتج اللي بيتصنع</label><select id="rp">${its.map(i=>`<option value="${i.id}" ${rec&&rec.product_item_id===i.id?'selected':''}>${esc(i.name)} — متاح ${i.qty}</option>`).join('')}</select></div><div style="flex:2 1 220px"><label>ملاحظة</label><input id="rn" value="${esc(rec&&rec.note||'')}"></div></div>
+  <h2 style="margin-top:16px">المكونات (لكل وحدة واحدة)</h2>
+  <div id="rlb"></div>
+  <p class="row"><button class="btn g" id="rla">+ مكوّن</button><button class="btn" id="rsv">حفظ الوصفة</button><button class="btn g" onclick="go('recipe')">رجوع</button></p>
+  <p class="muted" id="rcost"></p></div>`);
+  const draw=()=>{
+    $('#rlb').innerHTML=`<div class="tw"><table><thead><tr><th>المكوّن</th><th>الكمية</th><th>متوسط التكلفة</th><th>التكلفة</th><th></th></tr></thead><tbody>
+    ${window._rl.map((l,i)=>{const it=its.find(x=>x.id===l.item_id);const c=Number(it&&it.item_costs&&it.item_costs.cost)||0;
+      return `<tr><td><select data-i="${i}" class="rsel"><option value="">— اختار —</option>${its.map(x=>`<option value="${x.id}" ${x.id===l.item_id?'selected':''}>${esc(x.name)} — متاح ${x.qty}</option>`).join('')}</select></td>
+      <td><input type="number" step="any" min="0" data-i="${i}" class="rqty" value="${l.qty}"></td>
+      <td class="ltr">${money(c)}</td><td class="ltr">${money(c*Number(l.qty))}</td>
+      <td><button class="btn r s" data-i="${i}" class="rdel" onclick="window._rl.splice(${i},1);recEditDraw()">حذف</button></td></tr>`}).join('')}
+    </tbody></table></div>`;
+    const tot=window._rl.reduce((s,l)=>{const it=its.find(x=>x.id===l.item_id);return s+Number(l.qty)*(Number(it&&it.item_costs&&it.item_costs.cost)||0)},0);
+    $('#rcost').textContent='تكلفة الوحدة من المكونات: '+money(tot)+' جنيه';
+    document.querySelectorAll('.rsel').forEach(s2=>s2.onchange=()=>{window._rl[+s2.dataset.i].item_id=s2.value;recEditDraw()});
+    document.querySelectorAll('.rqty').forEach(s2=>s2.oninput=()=>{window._rl[+s2.dataset.i].qty=num(s2.value);recEditDraw()});
+  };
+  window.recEditDraw=draw;
+  $('#rla').onclick=()=>{window._rl.push({item_id:'',qty:1});draw()};
+  $('#rsv').onclick=async()=>{
+    const pid=$('#rp').value,note=$('#rn').value.trim();
+    const L=window._rl.filter(l=>l.item_id&&Number(l.qty)>0);
+    if(!pid)return toast('اختار المنتج',1);
+    if(!L.length)return toast('ضيف مكوّن واحد على الأقل',1);
+    if(L.some(l=>l.item_id===pid))return toast('المنتج نفسه مينفعش يكون مكوّن',1);
+    try{
+      if(id){await run(sb.from('mfg_recipes').update({product_item_id:pid,note:note}).eq('id',id));await run(sb.from('mfg_recipe_lines').delete().eq('recipe_id',id))}
+      else{const r=await run(sb.from('mfg_recipes').insert({product_item_id:pid,note:note,active:true}).select().single());id=r.id}
+      for(const l of L)await run(sb.from('mfg_recipe_lines').insert({recipe_id:id,item_id:l.item_id,qty:Number(l.qty)}));
+    }catch(e){return}
+    toast('تم حفظ الوصفة');go('recipe');
+  };
+  draw();
+}
+async function recDel(id){
+  if(!isAdmin())return toast('الحذف للأدمن فقط',1);
+  if(!confirm('حذف الوصفة؟'))return;
+  await run(sb.from('mfg_recipes').delete().eq('id',id));toast('تم الحذف');pRecipe();
+}
+
+/* ---------- إنتاج ---------- */
+async function pProduction(){
+  const P=(await run(sb.from('mfg_productions').select('*').order('id',{ascending:false}).limit(500)))||[];
+  const its=await mfgItems();const nm={};its.forEach(i=>nm[i.id]=i.name);
+  main(`<h1 class="pt">إنتاج</h1><div class="card">
+  <div class="row"><button class="btn" onclick="go('prod_new')">+ أمر إنتاج</button><button class="btn g" onclick="go('mfg_report')">تقرير التصنيع</button></div>
+  <p class="muted">كل أمر إنتاج بيخصم المكونات من المخزون ويضيف المنتج النهائي، والتكلفة بمتوسط تكلفة المكونات.</p>
+  <div class="tw"><table><thead><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th><th>بواسطة</th></tr></thead><tbody>
+  ${P.map(x=>`<tr><td class="ltr">${fd(x.day)}</td><td>${esc(nm[x.product_item_id]||('#'+x.product_item_id))}</td><td class="ltr">${money(x.qty)}</td><td class="ltr">${money(x.unit_cost)}</td><td class="ltr">${money(x.total_cost)}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">مفيش أوامر إنتاج مسجلة</td></tr>'}
+  </tbody></table></div></div>`);
+}
+
+async function pProdNew(){
+  const R=(await run(sb.from('mfg_recipes').select('*,mfg_recipe_lines(*)').limit(500)))||[];
+  const its=await mfgItems();const nm={};its.forEach(i=>nm[i.id]=i.name);
+  if(!R.length){main(`<h1 class="pt">أمر إنتاج</h1><div class="card"><p class="muted">مفيش وصفات — اعمل وصفة الأول من شاشة "وصفة".</p><p><button class="btn" onclick="go('recipe')">شاشة الوصفة</button></p></div>`);return}
+  window._pr={R,its,nm};
+  main(`<h1 class="pt">أمر إنتاج</h1><div class="card">
+  <div class="row"><div style="flex:2 1 260px"><label>المنتج</label><select id="pp">${R.map(r=>`<option value="${r.id}">${esc(nm[r.product_item_id]||'')}</option>`).join('')}</select></div><div><label>الكمية</label><input id="pq" type="number" min="1" step="any" value="1"></div></div>
+  <div id="pb" style="margin-top:12px"></div>
+  <p class="row"><button class="btn" id="psave">تنفيذ الإنتاج</button><button class="btn g" onclick="go('production')">رجوع</button></p></div>`);
+  const draw=()=>{const r=R.find(x=>String(x.id)===$('#pp').value);const q=num($('#pq').value)||0;
+    const lines=(r&&r.mfg_recipe_lines)||[];
+    const rows=lines.map(l=>{const it=its.find(x=>x.id===l.item_id);const need=Number(l.qty)*q;const have=Number(it&&it.qty)||0;
+      return {name:it?it.name:'#'+l.item_id,need,have,ok:have>=need,cost:need*(Number(it&&it.item_costs&&it.item_costs.cost)||0)}});
+    const tot=rows.reduce((s,x)=>s+x.cost,0);
+    window._prPlan={r,q,rows,tot};
+    $('#pb').innerHTML=`<div class="tw"><table><thead><tr><th>المكوّن</th><th>المطلوب</th><th>المتاح</th><th>التكلفة</th></tr></thead><tbody>
+    ${rows.map(x=>`<tr><td>${esc(x.name)}</td><td class="ltr">${money(x.need)}</td><td class="ltr">${x.ok?money(x.have):'<span class="tag red">'+money(x.have)+'</span>'}</td><td class="ltr">${money(x.cost)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">الوصفة مفيهاش مكونات</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>إجمالي تكلفة المكونات</td><td></td><td></td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>
+    <p class="muted">تكلفة الوحدة: ${money(q>0?tot/q:0)} — ${rows.every(x=>x.ok)?'المكونات متاحة':'<b>فيه مكونات مش متاحة بالكمية دي</b>'}</p>`};
+  $('#pp').onchange=draw;$('#pq').oninput=draw;draw();
+  $('#psave').onclick=async()=>{
+    const P=window._prPlan;if(!P||!P.q)return toast('حدد الكمية',1);
+    if(!P.rows.length)return toast('الوصفة مفيهاش مكونات',1);
+    if(!P.rows.every(x=>x.ok))return toast('مفيش مخزون كافي من المكونات',1);
+    if(!confirm('تنفيذ إنتاج '+P.q+' وحدة؟ هيتخصم من المكونات ويتضاف للمنتج.'))return;
+    try{
+      for(const l of P.r.mfg_recipe_lines){const it=P.its.find(x=>x.id===l.item_id);
+        await run(sb.rpc('adjust_stock',{p_item:l.item_id,p_new:Number(it.qty)-Number(l.qty)*P.q,p_reason:'إنتاج: '+P.nm[P.r.product_item_id]}))}
+      const prod=P.its.find(x=>x.id===P.r.product_item_id);
+      await run(sb.rpc('adjust_stock',{p_item:P.r.product_item_id,p_new:Number(prod.qty)+P.q,p_reason:'إنتاج'}));
+      await run(sb.from('mfg_productions').insert({day:ymd(new Date()),product_item_id:P.r.product_item_id,qty:P.q,unit_cost:P.tot/P.q,total_cost:P.tot,note:''}));
+    }catch(e){return}
+    toast('تم تنفيذ الإنتاج');go('production');
+  };
+}
+
+/* ---------- إعدادات التصنيع ---------- */
+async function pMfgSettings(){
+  const S=await mfgSettings();
+  main(`<h1 class="pt">إعدادات التصنيع</h1><div class="card">
+  <div class="row"><label class="fit"><input type="checkbox" id="m1" ${S.consume?'checked':''} style="width:auto"> خصم المكونات من المخزون تلقائيًا عند تنفيذ الإنتاج</label></div>
+  <div class="row"><label class="fit"><input type="checkbox" id="m2" ${S.costfrom?'checked':''} style="width:auto"> حساب تكلفة المنتج من متوسط تكلفة المكونات</label></div>
+  <p class="row"><button class="btn" id="ms">حفظ</button></p>
+  <p class="muted">إعدادات التصنيع محفوظة مع باقي إعدادات البرنامج، وبتتطبق على أوامر الإنتاج الجديدة.</p></div>`);
+  $('#ms').onclick=async()=>{await mfgSet('consume',$('#m1').checked?'1':'0');await mfgSet('costfrom',$('#m2').checked?'1':'0');toast('تم الحفظ');pMfgSettings()};
+}
+
+/* ---------- تقرير التصنيع ---------- */
+async function pMfgReport(){
+  main(rptCard('تقرير التصنيع','الكمية المنتجة وتكلفتها من أوامر الإنتاج المسجلة.',
+    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const P=(await run(sb.from('mfg_productions').select('*').gte('day',a).lte('day',b).order('day',{ascending:false}).limit(2000)))||[];
+    const its=await mfgItems();const nm={};its.forEach(i=>nm[i.id]=i.name);
+    const g={};P.forEach(x=>{const k=x.product_item_id;g[k]=g[k]||{q:0,c:0,n:0};g[k].q+=Number(x.qty)||0;g[k].c+=Number(x.total_cost)||0;g[k].n++});
+    const keys=Object.keys(g).sort((x,y)=>g[y].c-g[x].c);
+    const tot=P.reduce((s,x)=>s+Number(x.total_cost||0),0),qty=P.reduce((s,x)=>s+Number(x.qty||0),0);
+    window._mr={P,g,keys,tot,qty,a,b,nm};
+    $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>أوامر الإنتاج</span><b>${P.length}</b></div><div class="stat"><span>الوحدات المنتجة</span><b>${money(qty)}</b></div><div class="stat"><span>إجمالي التكلفة</span><b>${money(tot)}</b></div><div class="stat"><span>متوسط تكلفة الوحدة</span><b>${money(qty>0?tot/qty:0)}</b></div></div>
+    <div class="tw"><table><thead><tr><th>المنتج</th><th>عدد الأوامر</th><th>الكمية</th><th>التكلفة</th><th>متوسط الوحدة</th></tr></thead><tbody>
+    ${keys.map(k=>`<tr><td>${esc(nm[k]||('#'+k))}</td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].q)}</td><td class="ltr">${money(g[k].c)}</td><td class="ltr">${money(g[k].q>0?g[k].c/g[k].q:0)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش إنتاج في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td class="ltr">${P.length}</td><td class="ltr">${money(qty)}</td><td class="ltr">${money(tot)}</td><td class="ltr">${money(qty>0?tot/qty:0)}</td></tr></tbody></table></div>`};
+  ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
+  $('#rp').onclick=()=>{const R=window._mr;if(!R)return;printTbl('تقرير التصنيع',R.a+' إلى '+R.b+' — الكمية '+money(R.qty)+' · التكلفة '+money(R.tot),'<td class="hd">المنتج</td><td class="hd">الكمية</td><td class="hd">التكلفة</td>',R.keys.map(k=>`<tr><td>${esc(R.nm[k]||'')}</td><td>${money(R.g[k].q)}</td><td>${money(R.g[k].c)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td>${money(R.qty)}</td><td>${money(R.tot)}</td></tr>`)};
+  draw();
+}
+
+Object.assign(PORTED,{
+  recipe:()=>pRecipe(),
+  production:()=>pProduction(),
+  prod_new:()=>pProdNew(),
+  mfg_settings:()=>pMfgSettings(),
+  mfg_report:()=>pMfgReport()
+});
 
 boot();
 </script>
