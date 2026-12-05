@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m71';
+const APP_VER='v2-2026-12-05-m72';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -350,7 +350,7 @@ function readForm(f){const o={};new FormData(f).forEach((v,k)=>o[k]=typeof v==='
 /* ---------- menu tree: Sokrat order, no cuts (مجموعات العملاء removed per his decision) ---------- */
 const TREE=[
  {t:'الرئيسية',ic:'🏠',page:'dash'},
- {t:'المفضلة',ic:'⭐',page:'favs'},
+ {t:'المفضلة',ic:'📌',page:'favs'},
  {t:'إدارة المستخدمين',ic:'👥',items:[['users','المستخدمين'],['roles','الصلاحيات'],['brokers','السماسرة']]},
  {t:'جهات الاتصال',ic:'📇',items:[['suppliers','الموردين'],['customers','العملاء'],['contacts_import','استيراد جهات الاتصال']]},
  {t:'المنتجات',ic:'📦',items:[['items','قائمة المنتجات'],['item_add','أضف منتجًا'],['update_price','Update Price'],['labels','طباعة الملصقات'],['variants','التباينات'],['items_import','استيراد المنتجات'],['opening_stock_import','استيراد المخزون الافتتاحي'],['stock_count','الجرد'],['serials','فحص سيريال'],['price_groups','مجموعة أسعار البيع'],['units','الوحدات'],['categories','الأصناف'],['brands','العلامات التجارية'],['warranties','الضمانات']]},
@@ -1010,7 +1010,7 @@ function pStub(p){
 /* ---------- favourites (m71) ---------- */
 let favs=[];
 function favList(){const o=[];TREE.forEach(s=>{if(s.page)o.push([s.page,s.t,s.ic]);(s.items||[]).forEach(([p,t])=>o.push([p,t,s.ic]))});return o}
-function favMeta(k){const m=favList().find(x=>x[0]===k);return m?{t:m[1],ic:m[2]}:{t:TITLES[k]||k,ic:'⭐'}}
+function favMeta(k){const m=favList().find(x=>x[0]===k);return m?{t:m[1],ic:m[2]}:{t:TITLES[k]||k,ic:'📌'}}
 const isFav=k=>favs.indexOf(k)>=0;
 async function loadFavs(){
  favs=[];
@@ -1022,17 +1022,25 @@ async function loadFavs(){
 }
 function pageFavBtn(){
  const m=document.querySelector('#main');if(!m)return;
- const h=m.querySelector('h1.pt');if(!h)return;
- const old=h.querySelector('.favbtn');if(old)old.remove();
+ const stale=m.querySelectorAll('.favbtn');stale.forEach(x=>x.remove());
  if(!page||page==='favs'||!TITLES[page])return;
  const on=isFav(page);
- h.style.display='flex';h.style.alignItems='center';h.style.gap='12px';
  const b=document.createElement('button');
  b.type='button';b.className='btn favbtn'+(on?' g':'');
  b.style.cssText='font-size:13px;padding:7px 14px;margin:0;flex:0 0 auto';
  b.textContent=on?'في المفضلة':'أضف للمفضلة';
  b.onclick=()=>toggleFav(page);
- h.appendChild(b);
+ const h=m.querySelector('h1.pt');
+ if(h){
+  h.style.display='flex';h.style.alignItems='center';h.style.gap='12px';
+  h.appendChild(b);
+ }else{
+  const bar=document.createElement('div');
+  bar.className='favbar';
+  bar.style.cssText='display:flex;justify-content:flex-start;align-items:center;margin:0 0 12px';
+  bar.appendChild(b);
+  m.insertBefore(bar,m.firstChild);
+ }
 }
 async function toggleFav(k){
  if(!k||k==='favs')return;
