@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m45';
+const APP_VER='v2-2026-12-05-m46';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -898,11 +898,11 @@ async function pTopPurchases(){
     const T2={qty:T.qty,cost:T.cost,docs:P.length+O.length,docTotal:docTotal,diff:T.cost-docTotal};
     window._PU={sort:window._PU.sort,rows:rows,from:from,to:to,T:T2};
     const body=rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;const sup=Object.keys(r.supp).join('، ');
-      return `<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td></tr>`}).join('');
+      return `<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
     $('#pur').innerHTML=`<div class="grid"><div class="stat"><span>القطع المشتراة</span><b>${money(T.qty)}</b></div><div class="stat"><span>إجمالي التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>عدد الفواتير</span><b>${money(T2.docs)}</b></div></div>
-    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td></tr>
-    ${body||'<tr><td colspan="7" class="muted">مفيش مشتريات في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.cost)}</td><td>${T.qty?money(T.cost/T.qty):'0'}</td><td>${T2.docs}</td><td></td></tr></table></div>
+    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td><td class="hd">خيارات</td></tr>
+    ${body||'<tr><td colspan="8" class="muted">مفيش مشتريات في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.cost)}</td><td>${T.qty?money(T.cost/T.qty):'0'}</td><td>${T2.docs}</td><td></td><td></td></tr></table></div>
     <p class="muted">تحقق: مجموع تكلفة السطور ${money(T.cost)} — مجموع فواتير الشراء في الفترة ${money(docTotal)} — الفرق ${money(T2.diff)}.</p>`;
   };
   $('#pug').onclick=draw;
@@ -2923,12 +2923,12 @@ async function pInv(){
   window._items=items;
   main(`<div class="card"><div class="row"><input id="q" placeholder="بحث بالاسم / الموديل / السيريال"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   <button class="btn" onclick="itemForm()">+ صنف جديد</button><button class="btn g" onclick="exportItems()">تصدير CSV</button>${isAdmin()?'<button class="btn g" onclick="importForm()">استيراد CSV</button>':''}${hzBox()}</div>
-  <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th><th>التكلفة</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
+  <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th><th>التكلفة</th><th>خيارات</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
   const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value,hz=hzGet();
     const base=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial,i.brand,i.category,i.no].join(' ').toLowerCase().includes(q)));
     const L=hz?base.filter(i=>(i.qty||0)>0):base;
     $('#cnt').textContent=L.length+' صنف'+(hz?' — مخفي '+base.filter(i=>(i.qty||0)<=0).length+' صنف مخزونهم صفر':'');
-    $('#tb').innerHTML=L.slice(0,2000).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td></tr>`).join('')+(L.length>2000?'<tr><td colspan="8" class="muted">بتعرض أول 2000 صنف، استخدم البحث</td></tr>':'')};
+    $('#tb').innerHTML=L.slice(0,2000).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td><td>${itemMenuBtn(i.id)}</td></tr>`).join('')+(L.length>2000?'<tr><td colspan="9" class="muted">بتعرض أول 2000 صنف، استخدم البحث</td></tr>':'')};
   $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
 }
 async function itemForm(id){
@@ -2954,7 +2954,7 @@ function recvForm(id){
   modal(`<h2>استلام بضاعة: ${esc(it.name)}</h2><form id="rf"><div class="f2">${fld('الكمية','qty','1','number','min="1" required')}${fld('سعر التكلفة للوحدة (اختياري)','cost',it.item_costs?.cost??'','number','step="any"')}${fld('المورد','supplier')}</div><p class="row"><button class="btn">استلام</button><button type="button" class="btn g" onclick="itemForm('${id}')">رجوع</button></p></form>`);
   $('#rf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);await run(sb.rpc('receive_stock',{p_item:id,p_qty:parseInt(f.qty),p_cost:f.cost===''?null:num(f.cost),p_supplier:f.supplier}));closeModal();toast('تم الاستلام');pInv()};
 }
-async function delItem(id){if(!confirm('حذف الصنف نهائيا؟'))return;await run(sb.from('items').delete().eq('id',id));closeModal();pInv()}
+async function delItem(id,after){if(!isAdmin())return toast('الحذف للمدير بس',1);if(!confirm('حذف الصنف نهائيا؟'))return;await run(sb.from('items').delete().eq('id',id));closeModal();toast('تم الحذف');(after||pInv)()}
 function csvEsc(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function exportItems(){
   const rows=[['name','category','brand','model','serial','condition','qty','min_qty','price','cost','location','notes']];
@@ -3216,10 +3216,10 @@ async function pTopItems(){
     rows.sort(window._TI.sort==='qty'?(a,b)=>b.qty-a.qty:(a,b)=>b.rev-a.rev);
     window._TI={sort:window._TI.sort,rows,from,to,T};
     const body=rows.map((r,i)=>{const pr=r.rev-r.cost,mg=r.rev?pr/r.rev*100:0;
-      return `<tr><td>${i+1}</td><td>${esc(r.name)}${r.noCost?' <span class="muted">('+r.noCost+' بدون تكلفة)</span>':''}</td><td>${money(r.qty)}</td><td>${money(r.rev)}</td><td>${money(r.cost)}</td><td style="color:${pr>=0?'var(--green)':'var(--red)'}">${money(pr)}</td><td>${mg.toFixed(1)}%</td></tr>`}).join('');
+      return `<tr><td>${i+1}</td><td>${esc(r.name)}${r.noCost?' <span class="muted">('+r.noCost+' بدون تكلفة)</span>':''}</td><td>${money(r.qty)}</td><td>${money(r.rev)}</td><td>${money(r.cost)}</td><td style="color:${pr>=0?'var(--green)':'var(--red)'}">${money(pr)}</td><td>${mg.toFixed(1)}%</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
     $('#tir').innerHTML=`<div class="grid"><div class="stat"><span>القطع المباعة</span><b>${money(T.qty)}</b></div><div class="stat"><span>الإيراد</span><b>${money(T.rev)}</b></div><div class="stat"><span>الربح</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div></div>
-    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">القطع</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td></tr>${body||'<tr><td colspan="7" class="muted">مفيش مبيعات في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></table></div>
+    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">القطع</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td><td class="hd">خيارات</td></tr>${body||'<tr><td colspan="8" class="muted">مفيش مبيعات في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td><td></td></tr></table></div>
     <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'}</p>`;
   };
   $('#tig').onclick=draw;
@@ -3665,6 +3665,81 @@ async function pRptContacts(){
 }
 
 /* ---------- تقرير المخزون ---------- */
+/* ---------- خيارات المنتج: عرض/فحص، تعديل، حذف، سجل المخزون (m46) ---------- */
+function itemMenuBtn(k){if(!k||!/^[0-9a-f-]{36}$/i.test(String(k)))return '';return `<button class="btn g s" onclick="event.stopPropagation();itemMenu(event,'${k}')">خيارات ▾</button>`}
+async function itemGet(id){
+  if(window._items){const x=window._items.find(i=>i.id===id);if(x&&x.name)return x}
+  const r=await run(sb.from('items').select('*,item_costs(cost)').eq('id',id).single());
+  if(r&&window._items&&!window._items.some(i=>i.id===r.id))window._items.push(r);
+  return r;
+}
+function itemMenu(ev,id){
+  if(ev&&ev.stopPropagation)ev.stopPropagation();
+  const old=document.querySelector('#imnu');if(old)old.remove();
+  const d=document.createElement('div');d.id='imnu';
+  d.style.cssText='position:fixed;z-index:99999;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;min-width:180px';
+  const r=ev.currentTarget.getBoundingClientRect();
+  d.style.top=Math.min(window.innerHeight-190,r.bottom+4)+'px';
+  d.style.left=Math.max(8,r.right-180)+'px';
+  d.innerHTML=`<button class="btn g s" style="display:block;width:100%;text-align:right;margin:2px 0" data-a="view">عرض / فحص المنتج</button>
+  <button class="btn g s" style="display:block;width:100%;text-align:right;margin:2px 0" data-a="edit">تعديل</button>
+  <button class="btn g s" style="display:block;width:100%;text-align:right;margin:2px 0" data-a="hist">سجل المخزون</button>
+  ${isAdmin()?`<button class="btn r s" style="display:block;width:100%;text-align:right;margin:2px 0" data-a="del">حذف</button>`:''}`;
+  document.body.appendChild(d);
+  d.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();d.remove();
+    const a=b.dataset.a;
+    if(a==='view')itemView(id);
+    else if(a==='edit')itemForm(id);
+    else if(a==='hist')itemHistory(id);
+    else if(a==='del')delItem(id)});
+  setTimeout(()=>document.addEventListener('click',()=>{const m=document.querySelector('#imnu');if(m)m.remove()},{once:true}),0);
+}
+async function itemView(id){
+  const it=await itemGet(id);if(!it)return toast('الصنف مش موجود',1);
+  const cnt=await run(sb.from('stock_moves').select('id',{count:'exact',head:true}).eq('item_id',id));
+  const nmv=(cnt&&cnt.count)||0;
+  modal(`<h2>${esc(it.name)}</h2>
+  <div class="grid"><div class="stat"><span>الكمية الحالية</span><b>${money(it.qty)}</b></div><div class="stat"><span>متوسط التكلفة</span><b>${money(it.item_costs&&it.item_costs.cost)}</b></div><div class="stat"><span>سعر البيع</span><b>${money(it.price)}</b></div><div class="stat"><span>قيمة المخزون</span><b>${money((Number(it.qty)||0)*(Number(it.item_costs&&it.item_costs.cost)||0))}</b></div></div>
+  <table style="margin-top:10px">
+  <tr><td class="muted">الكود</td><td>${esc(it.no==null?'':it.no)}</td><td class="muted">SKU</td><td class="ltr">${esc(it.sku||'')}</td></tr>
+  <tr><td class="muted">القسم</td><td>${esc(it.category||'')}</td><td class="muted">الماركة</td><td>${esc(it.brand||'')}</td></tr>
+  <tr><td class="muted">الموديل</td><td>${esc(it.model||'')}</td><td class="muted">السيريال</td><td class="ltr">${esc(it.serial||'')}</td></tr>
+  <tr><td class="muted">الحالة</td><td>${esc(it.condition||'')}</td><td class="muted">حد التنبيه</td><td>${money(it.min_qty)}</td></tr>
+  <tr><td class="muted">مكان التخزين</td><td>${esc(it.location||'')}</td><td class="muted">آخر تحديث</td><td class="ltr">${it.updated_at?fdt(it.updated_at):''}</td></tr></table>
+  ${it.notes?`<p style="white-space:pre-wrap">${esc(it.notes)}</p>`:''}
+  <p class="muted">سجل المخزون الكامل: ${nmv} حركة — من زرار «سجل المخزون».</p>
+  <p class="row"><button type="button" class="btn" onclick="closeModal();itemForm('${id}')">تعديل</button><button type="button" class="btn g" onclick="closeModal();itemHistory('${id}')">سجل المخزون (${nmv})</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+}
+async function itemHistory(id){
+  const it=await itemGet(id);if(!it)return toast('الصنف مش موجود',1);
+  const all=(await run(sb.from('stock_moves').select('*').eq('item_id',id).order('id').limit(5000)))||[];
+  let bal=Number(it.qty)||0;const asc=[];
+  for(let i=all.length-1;i>=0;i--){const m=all[i];const d=Number(m.delta)||0;asc.push({ts:m.ts,day:String(m.ts).slice(0,10),reason:m.reason||'',d:d,bal:bal,by:String(m.user_email||'').split('@')[0]});bal-=d}
+  asc.reverse();
+  window._IH={it:it,all:asc,open:bal,show:200,F:null,from:'',to:'',win:0,wout:0};
+  modal(`<h2>سجل مخزون: ${esc(it.name)}</h2><p class="muted">كل حركة على الصنف من أول يوم لحد النهارده — التاريخ والسبب ووارد/صادر والرصيد بعد كل حركة. الرصيد الحالي ${money(it.qty)}.</p>
+  <div class="row"><div><label>من</label><input type="date" id="ihf"></div><div><label>إلى</label><input type="date" id="iht"></div>
+  <button class="btn g" id="ihp" style="margin-top:20px">طباعة</button><button class="btn g" onclick="closeModal()" style="margin-top:20px">إغلاق</button></div>
+  <div id="ihb" style="margin-top:10px"></div>`);
+  const draw=()=>{const S=window._IH;
+    const from=$('#ihf').value||'',to=$('#iht').value||'';S.from=from;S.to=to;
+    const F=S.all.filter(r=>(!from||r.day>=from)&&(!to||r.day<=to));
+    S.F=F;S.win=F.reduce((s,r)=>s+Math.max(0,r.d),0);S.wout=F.reduce((s,r)=>s+Math.max(0,-r.d),0);
+    const view=F.slice().reverse(),shown=view.slice(0,S.show);
+    $('#ihb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الحركات</span><b>${F.length}</b></div><div class="stat"><span>إجمالي الوارد</span><b>${money(S.win)}</b></div><div class="stat"><span>إجمالي الصادر</span><b>${money(S.wout)}</b></div><div class="stat"><span>الرصيد الحالي</span><b>${money(S.it.qty)}</b></div></div>
+    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">التاريخ</td><td class="hd">البيان</td><td class="hd">وارد</td><td class="hd">صادر</td><td class="hd">الرصيد بعد الحركة</td><td class="hd">الموظف</td></tr>
+    ${shown.map(r=>`<tr><td class="ltr">${fdt(r.ts)}</td><td>${esc(r.reason)}</td><td class="ltr">${r.d>0?money(r.d):''}</td><td class="ltr">${r.d<0?money(-r.d):''}</td><td class="ltr"><b>${money(r.bal)}</b></td><td class="ltr">${esc(r.by)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">مفيش حركات في الفترة دي</td></tr>'}</table></div>
+    ${view.length>shown.length?`<p><button class="btn g" id="ihm">تحميل المزيد (${view.length-shown.length} حركة)</button></p>`:''}`;
+    const m=$('#ihm');if(m)m.onclick=()=>{S.show+=200;draw()};
+  };
+  $('#ihf').onchange=draw;$('#iht').onchange=draw;
+  $('#ihp').onclick=()=>{const S=window._IH;if(!S.F)return;
+    printTbl('سجل مخزون المنتج: '+esc(S.it.name),(S.from||'البداية')+' إلى '+(S.to||'النهارده')+' — الحركات '+S.F.length+' — الرصيد الحالي '+money(S.it.qty),
+      '<td class="hd">التاريخ</td><td class="hd">البيان</td><td class="hd">وارد</td><td class="hd">صادر</td><td class="hd">الرصيد بعد الحركة</td><td class="hd">الموظف</td>',
+      S.F.slice().reverse().map(r=>`<tr><td>${fdt(r.ts)}</td><td>${esc(r.reason)}</td><td>${r.d>0?money(r.d):''}</td><td>${r.d<0?money(-r.d):''}</td><td>${money(r.bal)}</td><td>${esc(r.by)}</td></tr>`).join(''),
+      `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(S.win)}</td><td>${money(S.wout)}</td><td>${money(S.it.qty)}</td><td></td></tr>`)};
+  draw();
+}
 async function pRptStock(){
   const its=(await run(sb.from('items').select('id,no,name,category,brand,qty,price,item_costs(cost)').order('no',{ascending:false}).limit(3000)))||[];
   main(rptCard('تقرير المخزون','القيمة بمتوسط التكلفة (مش FIFO). الأصناف اللي مخزونها صفر بتظهر بقيمة صفر.',
@@ -3677,9 +3752,9 @@ async function pRptStock(){
     const units=L.reduce((s,i)=>s+(Number(i.qty)||0),0);
     window._rs={L,cost,sale,units};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الأصناف</span><b>${L.length}</b></div><div class="stat"><span>الوحدات</span><b>${money(units)}</b></div><div class="stat"><span>قيمة المخزون (تكلفة)</span><b>${money(cost)}</b></div><div class="stat"><span>قيمة المخزون (بيع)</span><b>${money(sale)}</b></div></div>
-    <div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>العلامة</th><th>الكمية</th><th>متوسط التكلفة</th><th>قيمة التكلفة</th><th>سعر البيع</th></tr></thead><tbody>
-    ${L.slice(0,500).map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.name)}</td><td>${esc(i.category||'')}</td><td>${esc(i.brand||'')}</td><td class="ltr">${i.qty}</td><td class="ltr">${money(i.item_costs&&i.item_costs.cost)}</td><td class="ltr">${money((Number(i.qty)||0)*(Number(i.item_costs&&i.item_costs.cost)||0))}</td><td class="ltr">${money(i.price)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">مفيش أصناف</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(units)}</td><td></td><td class="ltr">${money(cost)}</td><td class="ltr">${money(sale)}</td></tr></tbody></table></div>`};
+    <div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>العلامة</th><th>الكمية</th><th>متوسط التكلفة</th><th>قيمة التكلفة</th><th>سعر البيع</th><th>خيارات</th></tr></thead><tbody>
+    ${L.slice(0,500).map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.name)}</td><td>${esc(i.category||'')}</td><td>${esc(i.brand||'')}</td><td class="ltr">${i.qty}</td><td class="ltr">${money(i.item_costs&&i.item_costs.cost)}</td><td class="ltr">${money((Number(i.qty)||0)*(Number(i.item_costs&&i.item_costs.cost)||0))}</td><td class="ltr">${money(i.price)}</td><td>${itemMenuBtn(i.id)}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">مفيش أصناف</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(units)}</td><td></td><td class="ltr">${money(cost)}</td><td class="ltr">${money(sale)}</td><td></td></tr></tbody></table></div>`};
   ['sq','sc','sz'].forEach(i=>{$('#'+i).oninput=draw;$('#'+i).onchange=draw});
   $('#sp').onclick=()=>{const R=window._rs;if(!R)return;printTbl('تقرير المخزون','الوحدات '+money(R.units)+' · التكلفة '+money(R.cost)+' · البيع '+money(R.sale),'<td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">التكلفة</td><td class="hd">قيمة التكلفة</td>',R.L.map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.item_costs&&i.item_costs.cost)}</td><td>${money((Number(i.qty)||0)*(Number(i.item_costs&&i.item_costs.cost)||0))}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td>${money(R.units)}</td><td></td><td>${money(R.cost)}</td></tr>`)};
   draw();
