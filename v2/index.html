@@ -321,7 +321,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m69';
+const APP_VER='v2-2026-12-05-m70';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2271,14 +2271,18 @@ async function pSell(){
   window.addFree=()=>{const n=prompt('اسم البند');if(!n)return;const p=num(prompt('السعر'));cart.push({name:n,qty:1,price:p});drawC()};
   const findExact=q=>{const s=String(q||'').trim().toLowerCase();if(!s)return null;
     return items.find(i=>String(i.sku||'').trim().toLowerCase()===s)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===s)||items.find(i=>String(i.no)===s)||items.find(i=>String(i.old_id||'')===s)||items.find(i=>String(i.serial||'').trim().toLowerCase()===s)||null};
-  const addLine=it=>{if(!(it.qty>0)){toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);return false}
+  let _ac=null;
+  const ac=()=>{try{if(!_ac)_ac=new (window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume();return _ac}catch(e){return null}};
+  const beep=ok=>{const a=ac();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=ok?1180:420;const t=a.currentTime;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(ok?0.16:0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+0.13)}catch(e){}};
+  const addLine=it=>{if(!(it.qty>0)){beep(false);toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);return false}
     const ln=cart.find(l=>l.item_id===it.id);if(ln)ln.qty=Math.min(ln.qty+1,it.qty);else cart.push({item_id:it.id,name:it.name,serials:it.serial?[it.serial]:[],qty:1,max:it.qty,price:it.price});
-    drawC();$('#sq').value='';$('#sr').innerHTML='';toast('اتضاف للفاتورة: '+it.name+' — كود '+String(it.sku||it.no||''),0);return true};
+    drawC();$('#sq').value='';$('#sr').innerHTML='';beep(true);toast('اتضاف للفاتورة: '+it.name+' — كود '+String(it.sku||it.no||''),0);return true};
+  ['pointerdown','keydown'].forEach(ev=>$('#sq').addEventListener(ev,()=>ac(),{once:true}));
   $('#sq').oninput=()=>{const q=$('#sq').value.trim().toLowerCase();if(!q){$('#sr').innerHTML='';return}
     const L=items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q)).slice(0,10);
     $('#sr').innerHTML=L.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | كود ${esc(String(i.sku||i.no||''))} | ${money(i.price)} | ${i.qty>0?'متاح '+i.qty:'<span style="color:#c62828">بدون مخزون</span>'}${i.serial?' | '+esc(i.serial):''}</button>`).join('')||'<span class="muted">لا نتائج</span>';
     $('#sr').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);if(!(i.qty>0))return toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);const ex=cart.find(l=>l.item_id===i.id);if(ex)ex.qty=Math.min(ex.qty+1,i.qty);else cart.push({item_id:i.id,name:i.name,serials:i.serial?[i.serial]:[],qty:1,max:i.qty,price:i.price});$('#sq').value='';$('#sr').innerHTML='';drawC()});clearTimeout(window._sqT);window._sqT=setTimeout(()=>{const ex2=findExact($('#sq').value);if(ex2)addLine(ex2)},380)};
-  $('#sq').onkeydown=ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const q=$('#sq').value.trim().toLowerCase();if(!q)return;const ex=items.find(i=>String(i.sku||'').trim().toLowerCase()===q)||items.find(i=>String(i.no)===q)||items.find(i=>String(i.old_id||'')===q)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===q)||items.find(i=>String(i.serial||'').trim().toLowerCase()===q)||items.find(i=>String(i.name||'').trim().toLowerCase()===q);const it=ex||items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q))[0];if(!it)return toast('مفيش صنف بالكود ده',1);if(!(it.qty>0))return toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);const ln=cart.find(l=>l.item_id===it.id);if(ln)ln.qty=Math.min(ln.qty+1,it.qty||999);else cart.push({item_id:it.id,name:it.name,serials:it.serial?[it.serial]:[],qty:1,max:it.qty,price:it.price});$('#sq').value='';$('#sr').innerHTML='';drawC()};
+  $('#sq').onkeydown=ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const q=$('#sq').value.trim().toLowerCase();if(!q)return;const ex=items.find(i=>String(i.sku||'').trim().toLowerCase()===q)||items.find(i=>String(i.no)===q)||items.find(i=>String(i.old_id||'')===q)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===q)||items.find(i=>String(i.serial||'').trim().toLowerCase()===q)||items.find(i=>String(i.name||'').trim().toLowerCase()===q);const it=ex||items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q))[0];if(!it)return toast('مفيش صنف بالكود ده',1);if(!(it.qty>0))return toast('الصنف ده مخزونه صفر — سجّل استلام أو فاتورة شراء الأول',1);addLine(it);$('#sq').value='';$('#sr').innerHTML='';drawC()};
   $('#go').onclick=async()=>{if(!cart.length)return toast('الفاتورة فارغة',1);const shp=Math.max(0,num((($('[name=ship]')||{}).value)));const tot=cart.reduce((s,l)=>s+l.qty*l.price,0)+shp;const f={cust:$('[name=cust]').value,ph:$('[name=ph]').value,meth:$('[name=meth]').value,paid:($('[name=paid]')||{value:''}).value,note:$('[name=note]').value};
     const cred=f.meth==='credit';let paid=f.paid===''?tot:num(f.paid);if(cred&&f.paid==='')paid=0;
     let pays=null;const ex=xp.filter(x=>num(x.amt)>0);
