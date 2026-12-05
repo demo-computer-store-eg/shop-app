@@ -54,7 +54,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#e7ecf4}
 .tag.red{background:#fde7e5;color:var(--red)}.tag.green{background:#e0f4e8;color:var(--green)}.tag.amber{background:#fdf1d9;color:var(--amber)}.tag.blue{background:#e1ebff;color:var(--blue2)}
 .ltr{direction:ltr;unicode-bidi:embed}
-#modal{position:fixed;inset:0;background:rgba(10,20,40,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px;z-index:60}
+#modal{position:fixed;inset:0;background:rgba(10,20,40,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:70px 10px 20px;z-index:60}
 #modal .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:640px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 18px;border-radius:10px;z-index:50;display:none;max-width:90%}
 #toast.err{background:var(--red)}
@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m19';
+const APP_VER='v2-2026-12-05-m20';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
