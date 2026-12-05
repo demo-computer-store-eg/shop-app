@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m10';
+const APP_VER='v2-2026-12-05-m11';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -784,7 +784,7 @@ async function pRetNew(){
   <p><button class="btn g s" onclick="retFree()">+ بند حر (خدمة / صنف غير مسجل)</button></p>
   ${fld('ملاحظة','note')}
   <h2 style="margin-top:14px">الإجمالي: <span id="rt" class="ltr">0</span></h2>
-  <button class="btn" id="rgo">تأكيد المرتجع</button> <button class="btn g" onclick="go('${isS?'ret_s':'ret_p'}')">رجوع</button></div>`);
+  <button class="btn" id="rgo">تأكيد المرتجع</button><div id="rerr" style="display:none;margin-top:8px;color:var(--red);font-weight:bold;line-height:1.5"></div> <button class="btn g" onclick="go('${isS?'ret_s':'ret_p'}')">رجوع</button></div>`);
   const draw=()=>{
     document.getElementById('rb').innerHTML=RET.lines.map((l,i)=>`<tr><td>${esc(l.name)}</td><td><input type="number" min="1" value="${l.qty}" onchange="RET.lines[${i}].qty=Math.max(1,parseInt(this.value)||1);window._rd()"></td><td><input type="number" step="any" value="${l.price}" onchange="RET.lines[${i}].price=num(this.value);window._rd()"></td><td class="ltr">${money(l.qty*l.price)}</td><td><button class="btn g s" onclick="RET.lines.splice(${i},1);window._rd()">✕</button></td></tr>`).join('');
     document.getElementById('rt').textContent=money(RET.lines.reduce((s,l)=>s+l.qty*l.price,0));
@@ -805,13 +805,27 @@ async function pRetNew(){
     const settle=document.querySelector('[name=settle]').value;
     if(settle==='account'&&!party)return toast(isS?'اختر العميل':'اختر المورد',1);
     const fund=settle==='cash'?parseInt(document.querySelector('[name=fund]').value):null;
+    const tot=RET.lines.reduce((s,l)=>s+(+l.qty||0)*(+l.price||0),0);
+    const psel=document.querySelector('[name=party]'),fsel=document.querySelector('[name=fund]');
+    const pname=party?((psel&&psel.selectedOptions[0]&&psel.selectedOptions[0].text)||('#'+party)):(isS?'عميل نقدي':'مورد نقدي');
+    const fname=(fund!=null)?((fsel&&fsel.selectedOptions[0]&&fsel.selectedOptions[0].text)||('#'+fund)):'—';
+    const settleTxt=settle==='cash'?('نقدي من صندوق '+fname):(settle==='account'?('على حساب '+pname):'بدون رد فلوس');
+    const stockTxt=isS?'المخزون هيرجع للمخزن تاني':'المخزون هينقص من المخزن';
+    if(!confirm('تأكيد إشعار المرتجع\n\nالحساب: '+pname+'\nالإجمالي: '+money(tot)+'\nالتسوية: '+settleTxt+'\n'+stockTxt+'\n\nنكمل؟'))return;
+    const errBox=document.getElementById('rerr');if(errBox){errBox.style.display='none';errBox.textContent=''}
     const btn=document.getElementById('rgo');btn.disabled=true;
     try{
       const id=await run(sb.rpc('make_credit_note',{p_kind:kind,p_party:party,p_settle:settle,p_fund:fund,p_note:document.querySelector('[name=note]').value,p_lines:RET.lines.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price}))}));
       RET.lines=[];toast('تم حفظ الإشعار #'+id);
       go(isS?'ret_s':'ret_p');
       await printCN(id);
-    }catch(e){btn.disabled=false;toast((e&&e.message)||'تعذر الحفظ',1)}
+    }catch(e){
+      btn.disabled=false;
+      const msg=(e&&(e.message||e.details||e.hint))||(typeof e==='string'?e:'تعذر الحفظ');
+      const box=document.getElementById('rerr');
+      if(box){box.style.display='block';box.textContent='البرنامج رفض العملية: '+msg}
+      toast(msg,1);
+    }
   };
 }
 function cnDocHTML(n){
