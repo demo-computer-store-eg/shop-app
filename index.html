@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m119';
+const APP_VER='v2-2026-12-05-m120';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -489,69 +489,56 @@ async function stmtDoc(id){
     <tr><td class="k">الفترة</td><td colspan="3">${F||T?('من '+docEsc(F||'أول حركة')+' إلى '+docEsc(T||'آخر حركة')):'كل الحركات'}</td><td class="k">تاريخ الإصدار</td><td>${docEsc(fdt(new Date().toISOString()).slice(0,10))}</td></tr></table>
     <div class="open">الرصيد الافتتاحي${F?' قبل '+docEsc(F):''}: <b>${docBal(opening)}</b></div>`;
   const note=`<div class="note">الرصيد "له" يعني أن المحل مدين للحساب، و"عليه" يعني العكس. الأرقام مقروءة من دفاتر البرنامج بتاريخ ${docEsc(fdt(new Date().toISOString()).slice(0,10))} من غير أي تعديل على البيانات.</div>`;
+  const today=docEsc(fdt(new Date().toISOString()).slice(0,10));
+  const CSS=`@page{size:A4;margin:0}
+.pg{width:210mm;min-height:297mm;padding:12mm 10mm 18mm;box-sizing:border-box;position:relative;page-break-after:always;background:#fff}
+.pg:last-child{page-break-after:auto}
+.ft{position:absolute;bottom:7mm;left:10mm;right:10mm;font-size:8pt;color:#5a6a8c;display:flex;justify-content:space-between;border-top:1px solid #d7deeb;padding-top:3px}
+.head{display:flex;align-items:center;gap:10px;border-bottom:2.5px solid #1b2a52;padding-bottom:5px}
+.logo{width:58px;height:58px;border-radius:50%;object-fit:cover}
+.shop{flex:1}.shop .nm{font-weight:700;font-size:15pt;color:#1b2a52}.shop .sub{font-size:9pt;color:#5a6a8c}.shop .ad{font-size:9pt;color:#33415c}
+.badge{background:#1b2a52;color:#fff;font-size:11pt;padding:5px 12px;border-radius:6px}
+table.info{width:100%;border-collapse:collapse;margin-top:8px;font-size:9pt}
+table.info td{border:1px solid #c9d2e3;padding:3px 7px}
+table.info td.k{background:#eef2f9;color:#33415c;white-space:nowrap}
+.open{margin-top:7px;background:#eef2f9;border:1px solid #c9d2e3;border-right:4px solid #1b2a52;padding:4px 10px;font-size:10.5pt}
+h2{font-size:11pt;color:#1b2a52;margin:8px 0 3px;border-bottom:1.5px solid #d7deeb;padding-bottom:3px}
+table.lines,table.pay{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:6px}
+table.lines th,table.pay th{background:#1b2a52;color:#fff;font-weight:400;padding:3px 6px;border:1px solid #1b2a52}
+table.lines td,table.pay td{border:1px solid #c9d2e3;padding:1.5px 6px}
+tr.grp td{background:#e6ecf7;border-top:1.5px solid #1b2a52;font-weight:700;color:#1b2a52;font-size:8.8pt;padding:3px 7px}
+tr.tot td{background:#eef2f9}
+tr.tot span{margin-left:22px;font-size:9.5pt;color:#33415c}
+tr.sum td{background:#eef2f9;font-weight:700}
+tr.sum2 td{background:#f6f8fc;color:#5a6a8c}
+.c{text-align:center}.d{text-align:right}.n{font-variant-numeric:tabular-nums}.mut{color:#5a6a8c}
+.calc{border:1.5px solid #1b2a52;border-radius:6px;margin-top:8px;overflow:hidden}
+.calc .t{background:#1b2a52;color:#fff;padding:4px 10px;font-size:10pt}
+.calc .b{padding:5px 10px;font-size:10pt}
+.calc .row2{display:flex;justify-content:space-between;padding:2px 0}
+.calc .ln{border-top:1px dashed #c9d2e3;margin:4px 0}
+.calc .big{font-weight:700;font-size:12pt;color:#1b2a52}
+.note{margin-top:5px;font-size:8.2pt;color:#5a6a8c;line-height:1.4}`;
+  const scoped=CSS.replace(/@page\{[^}]*\}/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>'#mdc '+(x.trim()==='body'?'':x.trim())).join(',')+'{');
+  const tmp=document.createElement('div');
+  tmp.style.cssText='position:absolute;left:-99999px;top:0;width:190mm;height:0;overflow:hidden';
+  tmp.innerHTML='<style>'+scoped+'</style><div id="mdc" dir="rtl"></div>';
+  document.body.appendChild(tmp);
+  const md=tmp.querySelector('#mdc');
+  const mk=html=>{const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild};
+  const H=el=>{if(!el)return 0;md.appendChild(el);const v=el.getBoundingClientRect().height;md.removeChild(el);return v};
+  const MAX=Math.floor(267*3.7795);
+  const headH=H(mk('<div>'+head+'</div>'));
+  let pages=[[]],used=0;
+  S.forEach(html=>{const h=H(mk(html))||0;
+    const avail=MAX-((pages.length===1)?headH:0)-used;
+    if(h>avail&&used>0){pages.push([]);used=0}
+    pages[pages.length-1].push(html);used+=h});
+  const total=pages.length;
+  const body=pages.map((list,i)=>'<div class="pg">'+(i===0?head:'')+list.join('')+(i===total-1?note:'')+'<div class="ft"><span>أُعدّ من دفاتر '+docEsc(SHOP.name)+' بتاريخ '+today+'</span><span>صفحة '+(i+1)+' من '+total+'</span></div></div>').join('');
+  tmp.remove();
   const w=docWin();
-  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${docEsc(p.name)}</title><style>
-  @page{size:A4;margin:0}
-  body{font-family:Tahoma,'Noto Naskh Arabic',sans-serif;color:#12203a;font-size:10.5pt;margin:0;background:#eef1f6}
-  .bar{position:fixed;top:0;left:0;right:0;background:#1b2a52;color:#fff;padding:8px 12px;display:flex;gap:10px;align-items:center;z-index:9;font-size:14px}
-  .bar button{font-family:inherit;font-size:14px;padding:6px 14px;border:0;border-radius:6px;background:#fff;color:#1b2a52;cursor:pointer}
-  .pg{width:210mm;min-height:297mm;background:#fff;margin:0 auto;position:relative;padding:12mm 10mm 18mm;box-sizing:border-box;page-break-after:always}
-  .pg:last-of-type{page-break-after:auto}
-  .ft{position:absolute;bottom:7mm;left:10mm;right:10mm;font-size:8pt;color:#5a6a8c;display:flex;justify-content:space-between;border-top:1px solid #d7deeb;padding-top:3px}
-  .head{display:flex;align-items:center;gap:10px;border-bottom:2.5px solid #1b2a52;padding-bottom:5px}
-  .logo{width:58px;height:58px;border-radius:50%;object-fit:cover}
-  .shop{flex:1}.shop .nm{font-weight:700;font-size:15pt;color:#1b2a52}.shop .sub{font-size:9pt;color:#5a6a8c}.shop .ad{font-size:9pt;color:#33415c}
-  .badge{background:#1b2a52;color:#fff;font-size:11pt;padding:5px 12px;border-radius:6px}
-  table.info{width:100%;border-collapse:collapse;margin-top:8px;font-size:9pt}
-  table.info td{border:1px solid #c9d2e3;padding:3px 7px}
-  table.info td.k{background:#eef2f9;color:#33415c;white-space:nowrap}
-  .open{margin-top:7px;background:#eef2f9;border:1px solid #c9d2e3;border-right:4px solid #1b2a52;padding:4px 10px;font-size:10.5pt}
-  h2{font-size:11pt;color:#1b2a52;margin:8px 0 3px;border-bottom:1.5px solid #d7deeb;padding-bottom:3px}
-  table.lines,table.pay{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:6px}
-  table.lines th,table.pay th{background:#1b2a52;color:#fff;font-weight:400;padding:3px 6px;border:1px solid #1b2a52}
-  table.lines td,table.pay td{border:1px solid #c9d2e3;padding:1.5px 6px}
-  tr.grp td{background:#e6ecf7;border-top:1.5px solid #1b2a52;font-weight:700;color:#1b2a52;font-size:8.8pt;padding:3px 7px}
-  tr.tot td{background:#eef2f9}
-  tr.tot span{margin-left:22px;font-size:9.5pt;color:#33415c}
-  tr.sum td{background:#eef2f9;font-weight:700}
-  tr.sum2 td{background:#f6f8fc;color:#5a6a8c}
-  .c{text-align:center}.d{text-align:right}.n{font-variant-numeric:tabular-nums}.mut{color:#5a6a8c}
-  .calc{border:1.5px solid #1b2a52;border-radius:6px;margin-top:8px;overflow:hidden}
-  .calc .t{background:#1b2a52;color:#fff;padding:4px 10px;font-size:10pt}
-  .calc .b{padding:5px 10px;font-size:10pt}
-  .calc .row2{display:flex;justify-content:space-between;padding:2px 0}
-  .calc .ln{border-top:1px dashed #c9d2e3;margin:4px 0}
-  .calc .big{font-weight:700;font-size:12pt;color:#1b2a52}
-  .note{margin-top:5px;font-size:8.2pt;color:#5a6a8c;line-height:1.4}
-  @media print{.bar{display:none}body{background:#fff}.pg{margin:0}}
-  </style></head><body>
-  <div class="bar"><button onclick="window.print()">طباعة / حفظ PDF</button><span>كشف حساب ${docEsc(p.name)}${F||T?' — '+docEsc(F||'البداية')+' إلى '+docEsc(T||'الآن'):''}</span></div>
-  <div id="meas" style="position:absolute;left:-9999px;top:0;width:190mm;padding:0"></div>
-  <div id="pages"></div>
-  <script>
-  var SEC=${JSON.stringify(S)},HEAD=${JSON.stringify(head)},NOTE=${JSON.stringify(note)};
-  var MAXH=Math.floor(267*3.7795);
-  function mk(cls,html){var d=document.createElement('div');d.className=cls||'';d.innerHTML=html;return d}
-  var meas=document.getElementById('meas');
-  function add(el){meas.appendChild(el);var h=el.getBoundingClientRect().height;meas.removeChild(el);return h}
-  var pages=[],cur=null,curH=0;
-  var headH=add(mk('',HEAD));
-  function newPage(){cur=[];curH=0;pages.push(cur)}
-  newPage();
-  var firstH=headH;
-  SEC.forEach(function(html){
-    var el=mk('',html),h=add(el);
-    var avail=MAXH-(pages.length===1?firstH:0)-curH;
-    if(h>avail&&curH>0){newPage();avail=MAXH}
-    cur.push(html);curH+=h;
-  });
-  var total=pages.length,out='';
-  pages.forEach(function(list,i){
-    out+='<div class="pg">'+(i===0?HEAD:'')+list.join('')+(i===total-1?NOTE:'')+
-      '<div class="ft"><span>أُعدّ من دفاتر '+${JSON.stringify(SHOP.name)}+' بتاريخ '+${JSON.stringify(fdt(new Date().toISOString()).slice(0,10))}+'</span><span>صفحة '+(i+1)+' من '+total+'</span></div></div>';
-  });
-  document.getElementById('pages').innerHTML=out;
-  <\/script></body></html>`);
+  w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>'+CSS+'</style></head><body>'+body+'</body></html>');
   w.document.close();
 }
 
@@ -2445,6 +2432,7 @@ async function recDel(id){
   try{await run(sb.from('app_records').delete().eq('id',id))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الحذف',1)}
   toast('تم الحذف');pRecords(ctx.kind);
 }
+
 
 /* ---------- shop identity (settings drive every printed document) ---------- */
 const SHOP_DEF={name:'DEMO Computer Store',sub:'All Computer services',phone:'01100605106',email:'democomputerstore@gmail.com',addr:'7 Sphinx Square, Computer Mall - 1st Floor F3'};
