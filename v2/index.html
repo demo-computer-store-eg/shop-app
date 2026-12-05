@@ -54,7 +54,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#e7ecf4}
 .tag.red{background:#fde7e5;color:var(--red)}.tag.green{background:#e0f4e8;color:var(--green)}.tag.amber{background:#fdf1d9;color:var(--amber)}.tag.blue{background:#e1ebff;color:var(--blue2)}
 .ltr{direction:ltr;unicode-bidi:embed}
-#modal{position:fixed;inset:0;background:rgba(10,20,40,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px;z-index:20}
+#modal{position:fixed;inset:0;background:rgba(10,20,40,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px;z-index:60}
 #modal .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:640px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 18px;border-radius:10px;z-index:50;display:none;max-width:90%}
 #toast.err{background:var(--red)}
@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m17';
+const APP_VER='v2-2026-12-05-m18';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -407,7 +407,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>pBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer()};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>pBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw()};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -1052,6 +1052,72 @@ async function pCount(){
     window._cnt={};toast('تم اعتماد الجرد');pCount()};
 }
 
+/* ---------- backup & export (pBk) ---------- */
+const BK_TABLES=[['parties','الحسابات والأرصدة'],['ledger','حركات الحسابات (دفتر اليومية)'],['transfers','التحويلات بين الصناديق'],['items','المخزون'],['item_costs','تكلفة الأصناف'],['stock_moves','حركة المخزون'],['sales','فواتير البيع'],['sale_lines','سطور فواتير البيع'],['sale_costs','تكلفة سطور البيع'],['sale_pays','دفعات فواتير البيع'],['purchases','فواتير الشراء'],['purchase_lines','سطور فواتير الشراء'],['repairs','الصيانة'],['expenses','المصروفات'],['old_bills','فواتير البرنامج القديم'],['old_bill_lines','سطور فواتير البرنامج القديم'],['activity','سجل النشاط']];
+async function bkFetch(t){
+  let all=[],off=0;const N=1000;
+  for(;;){
+    let q=sb.from(t).select('*').range(off,off+N-1);
+    let r=await q.order('id',{ascending:true});
+    if(r.error&&/column .*id|does not exist|42703/i.test(r.error.message+(r.error.code||''))){r=await sb.from(t).select('*').range(off,off+N-1)}
+    if(r.error)throw new Error(t+': '+r.error.message);
+    all=all.concat(r.data);if(r.data.length<N)break;off+=N;
+  }
+  return all;
+}
+function bkSave(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+async function bkFull(){
+  if(!isAdmin())return;const st=$('#bkst');const out={app:'DEMO shop-app',created_at:new Date().toISOString(),by:me.email,note:'نسخة احتياطية كاملة من بيانات المحل',tables:{}};const cnt={};
+  try{for(const [t,n] of BK_TABLES){st.textContent='جاري تحميل: '+n+' ...';out.tables[t]=await bkFetch(t);cnt[t]=out.tables[t].length}
+    const pr=await run(sb.from('profiles').select('id,name,username,role,active,created_at'));out.tables.profiles=pr;cnt.profiles=pr.length;
+    out.counts=cnt;bkSave('DEMO-backup-'+ymd(new Date())+'.json',JSON.stringify(out),'application/json');
+    st.innerHTML='<span class="tag green">تم</span> اتحمل ملف النسخة الاحتياطية. '+Object.entries(cnt).map(([k,v])=>k+': '+v).join(' | ')}
+  catch(e){st.innerHTML='<span class="tag red">فشل</span> '+esc(e.message)}
+}
+async function bkCsv(t){
+  if(!isAdmin())return;const st=$('#bkst');
+  try{st.textContent='جاري التحميل ...';const rows=await bkFetch(t);if(!rows.length){st.textContent='الجدول فاضي';return}
+    const cols=Object.keys(rows[0]);const lines=[cols.map(csvEsc).join(',')].concat(rows.map(r=>cols.map(c=>csvEsc(r[c]!==null&&typeof r[c]==='object'?JSON.stringify(r[c]):r[c])).join(',')));
+    bkSave(t+'-'+ymd(new Date())+'.csv','\ufeff'+lines.join('\n'),'text/csv');st.innerHTML='<span class="tag green">تم</span> '+rows.length+' صف'}
+  catch(e){st.innerHTML='<span class="tag red">فشل</span> '+esc(e.message)}
+}
+async function pBk(){
+  if(!isAdmin())return main('<div class="card">للمدير فقط</div>');
+  main(`<h1 class="pt">نسخة احتياطية</h1><div class="card"><h2>نسخة احتياطية وتصدير البيانات</h2>
+  <p class="muted">للمدير فقط (عادل). الملفات بتتحمل على الجهاز اللي أنت فاتح منه.</p>
+  <p><button class="btn" onclick="bkFull()">تحميل نسخة احتياطية كاملة (ملف واحد JSON)</button></p>
+  <p class="muted">الملف فيه كل الحسابات والأرصدة والدفتر والتحويلات والمخزون وتكلفته وحركته وفواتير البيع والشراء بسطورها ودفعاتها والصيانة والمصروفات وفواتير البرنامج القديم وسجل النشاط، وبيانات الموظفين (الاسم واسم الدخول والصلاحية بدون كلمات سر). عمل نسخة كل أسبوع أو بعد شغل كبير فكرة كويسة. احفظ الملف في مكان تاني (فلاشة أو جوجل درايف).</p>
+  <h3 style="margin-top:14px">تصدير جدول لوحده (CSV يفتح في إكسل)</h3>
+  <div class="row">${BK_TABLES.map(([t,n])=>`<button class="btn g s" style="margin:2px" onclick="bkCsv('${t}')">${n}</button>`).join('')}</div>
+  <p id="bkst" style="margin-top:10px"></p>
+  <p class="muted">للاسترجاع: ابعت ملف النسخة (JSON) للمساعد وهو يرجّع البيانات في قاعدة البيانات. ملفات CSV للاطلاع والمراجعة والتحليل في إكسل، مش للاسترجاع.</p></div>`);
+}
+
+/* ---------- staff (pStaff) ---------- */
+async function pStaff(){
+  const L=(await run(sb.from('profiles').select('*').order('created_at')))||[];
+  main(`<h1 class="pt">الموظفين</h1><div class="card"><h2>الموظفين</h2><p class="muted">الموظف الجديد يسجل حساب من صفحة الدخول (موظف جديد؟ سجل حساب) وبعدها توافق عليه من هنا.</p><div class="tw"><table><tr><th>الاسم</th><th>اسم الدخول</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th></tr>${L.map(p=>`<tr><td>${esc(p.name)}</td><td class="ltr">${esc(p.username||'')}</td><td class="ltr">${esc(p.email)}</td><td>${p.id===me.id?'مدير':`<select onchange="setProf('${p.id}',{role:this.value})"><option value="staff" ${p.role==='staff'?'selected':''}>موظف</option><option value="admin" ${p.role==='admin'?'selected':''}>مدير</option></select>`}</td><td>${p.id===me.id?'<span class="tag green">نشط</span>':`<button class="btn s ${p.active?'g':''}" onclick="setProf('${p.id}',{active:${!p.active}})">${p.active?'إيقاف':'تفعيل'}</button>`} ${p.active?'':'<span class="tag amber">بانتظار الموافقة</span>'}</td></tr>`).join('')}</table></div></div>`);
+}
+async function setProf(id,o){
+  try{await run(sb.from('profiles').update(o).eq('id',id))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الحفظ',1)}
+  toast('تم');pStaff();
+}
+
+/* ---------- me (pMe) ---------- */
+async function pMe(){
+  main(`<h1 class="pt">حسابي</h1><div class="card"><h2>حسابي</h2><p>${esc(me.name)} - <span class="ltr">${esc(me.email)}</span></p><form id="pf" style="max-width:340px">${fld('كلمة سر جديدة','pw','','password','required minlength="6" autocomplete="new-password"')}<p><button class="btn">تغيير كلمة السر</button></p></form></div>`);
+  $('#pf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.updateUser({password:e.target.pw.value});if(error)return toast((error&&(error.message||error.details))||'تعذر التغيير',1);toast('تم تغيير كلمة السر');e.target.reset()};
+}
+
+/* ---------- cash drawer (pDrw) ---------- */
+async function pDrw(){
+  let r;
+  try{r=await run(sb.rpc('drawer_info'))}catch(e){return main(`<h1 class="pt">رصيد DEMO</h1><div class="card"><span class="tag red">تعذر قراءة رصيد الدرج</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  const b=Number(r.balance);
+  main(`<h1 class="pt">رصيد DEMO</h1><div class="card"><h2>رصيد ${esc(r.name||'DEMO')}</h2><div class="grid"><div class="stat"><span>الرصيد الحالي في الدرج</span><b>${money(b)}</b></div></div><p class="muted">للعرض فقط. قارن الرقم ده بالفلوس الموجودة فعلا في الدرج.</p>
+  <h3>آخر الحركات</h3><div class="tw"><table><tr><th>التاريخ</th><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد بعدها</th></tr>${(r.rows||[]).map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.remarks||'')}</td><td>${x.debit>0?money(x.debit):''}</td><td>${x.credit>0?money(x.credit):''}</td><td>${money(x.bal)}</td></tr>`).join('')}</table></div></div>`);
+}
+
 async function pQuote(){
   QSRC=await run(sb.from('items').select('id,name,model,serial,sku,qty,price,category').order('name').limit(3000));
   if(!QED)QC=[];
@@ -1200,7 +1266,7 @@ var DRAWER=[
   {t:'الصيانة',p:'rep'},
   {t:'الطلبات',p:'ord'},
   {t:'تحويل بين الصناديق',f:'trw'},
-  {t:'الإعدادات',sub:[{t:'إعدادات الشركة',b:1},{t:'إعدادات الفواتير',b:1},{t:'أنواع الخدمة',b:1},{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'}]},
+  {t:'الإعدادات',sub:[{t:'إعدادات الشركة',b:1},{t:'إعدادات الفواتير',b:1},{t:'أنواع الخدمة',b:1},{t:'الموظفين',p:'staff'},{t:'نسخة احتياطية',p:'bk'},{t:'حسابي',p:'me'},{t:'رصيد DEMO',p:'drw'}]},
   {t:'عروض الأسعار',sub:[{t:'إضافة اقتباس',p:'q_add'},{t:'قائمة بيان الاسعار',p:'q_list'}]}
  ]}
 ];
