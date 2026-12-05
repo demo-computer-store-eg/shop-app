@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m105';
+const APP_VER='v2-2026-12-05-m106';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2218,7 +2218,7 @@ async function pQuote(){
   +'<h3 style="margin:14px 0 6px">البنود</h3><input id="qsq" name="quote_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="qsr" style="margin:8px 0"></div>'
   +'<div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:110px">السعر</th><th style="width:80px">ضريبة 14%</th><th>الإجمالي</th><th></th></tr></thead><tbody id="qcb"></tbody></table></div>'
   +'<p><button class="btn g s" onclick="qAddFree()">+ بند حر (صنف أو خدمة غير مسجلة)</button></p>'
-  +fld('ملاحظة','qnote')
+  +'<div><label>ملاحظة</label><textarea name="qnote" rows="3" placeholder="كل سطر ملاحظة على سطر لوحده">'+(ed?esc(ed.note||''):'')+'</textarea></div>'
   +'<div style="margin-top:14px;max-width:340px;font-size:16px"><div style="display:flex;justify-content:space-between;padding:4px 0"><span>الإجمالي</span><b id="qtt" class="ltr">0</b></div><div style="display:flex;justify-content:space-between;padding:4px 0"><span>الضريبة</span><b id="qvat" class="ltr">0</b></div><div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid var(--line);font-size:19px"><span>المجموع</span><b id="qgt" class="ltr">0</b></div></div>'
   +'<button class="btn" id="qgo">'+(ed?'حفظ التعديل':'حفظ وطباعة')+'</button> '
   +(ed?'<button class="btn g" onclick="QC=[];QED=null;go(\'q_list\')">إلغاء</button>':'')+(ed&&isAdmin()?' <button class="btn g" style="color:#c0392b" onclick="qDel('+ed.id+')">حذف</button>':'')+'</div>');
@@ -2351,7 +2351,7 @@ function quoteDocHTML(q){
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th>'+(hasV?'<th class="c" style="width:28mm">VAT</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
-   +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(q.note||'No notes')+'</span><span></span></div><div class="row"><span>Valid until</span><span>'+esc(untilTxt)+' ('+vd+' days)</span></div></div></div>'
+   +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span style="white-space:pre-line">'+esc(q.note||'No notes')+'</span><span></span></div><div class="row"><span>Valid until</span><span>'+esc(untilTxt)+' ('+vd+' days)</span></div></div></div>'
    +'<div class="totals">'
    +'<div class="tr"><span>Subtotal</span><span class="num">'+money2(sub)+'</span></div>'
    +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
