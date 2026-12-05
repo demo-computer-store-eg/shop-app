@@ -258,10 +258,11 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 
 #side .sec.open>h3 .ar{transform:rotate(90deg)}
 #side .it{display:none}
 #side .sec.open .it{display:block}
-#side .it button{display:block;width:100%;text-align:right;background:none;border:0;color:#aebadb;font-size:13.5px;padding:9px 46px 9px 16px}
-#side .it button:hover{background:var(--navy2);color:#fff}
-#side .it button.on{background:var(--blue);color:#fff;font-weight:700}
-#side .it button.leaf{padding-right:46px}
+#side .it a.si{display:block;width:100%;text-align:right;background:none;border:0;color:#aebadb;font-size:13.5px;padding:9px 46px 9px 16px;text-decoration:none;box-sizing:border-box;cursor:pointer}
+#side .it a.si:hover{background:var(--navy2);color:#fff}
+#side .it a.si.on{background:var(--blue);color:#fff;font-weight:700}
+#side .it a.si.leaf{padding-right:46px}
+#side .sec>h3 a.plink{display:flex;align-items:center;gap:10px;width:100%;color:inherit;text-decoration:none;font:inherit;cursor:pointer}
 #main{margin:56px 248px 0 0;padding:22px;min-height:calc(100vh - 56px)}
 #burger{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);border:0;color:#fff;font-size:15px;font-weight:700;padding:8px 13px;border-radius:9px;cursor:pointer}
 @media(max-width:860px){#side{right:-248px;transition:right .2s;box-shadow:-8px 0 24px #0005}#side.open{right:0}#main{margin-right:0}#topbar{padding:0 10px;gap:8px}}
@@ -320,7 +321,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m65';
+const APP_VER='v2-2026-12-05-m66';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -407,20 +408,23 @@ function shell(){
  <div id="topbar"><button id="burger">☰ القوائم</button><span class="ttl" style="display:flex;align-items:center"><img src="${LOGO}" alt="DEMO" style="height:50px;width:50px;object-fit:cover;border-radius:50%;display:block"></span><span class="sp"></span><button class="bell" title="الإشعارات">🔔</button><span class="today">${fd(ymd(new Date()))}</span><span class="uname" style="cursor:pointer;user-select:none" onclick="userMenu(event)">${esc(me.name||me.email||'')} ▾</span></div>
  <div id="scrim"></div>
 <div id="side">${TREE.map((s,i)=>{
-   if(s.page)return `<div class="sec" data-i="${i}"><h3 data-p="${s.page}"><span class="ic">${s.ic}</span>${s.t}</h3></div>`;
-   return `<div class="sec${i===0?' open':''}" data-i="${i}"><h3><span class="ic">${s.ic}</span>${s.t}<span class="ar">◂</span></h3><div class="it">${s.items.map(([p,t])=>`<button data-p="${p}">${t}</button>`).join('')}</div></div>`}).join('')}
+   if(s.page)return `<div class="sec" data-i="${i}"><h3 data-p="${s.page}"><a class="plink" data-p="${s.page}" href="#${s.page}"><span class="ic">${s.ic}</span>${s.t}</a></h3></div>`;
+   return `<div class="sec${i===0?' open':''}" data-i="${i}"><h3><span class="ic">${s.ic}</span>${s.t}<span class="ar">◂</span></h3><div class="it">${s.items.map(([p,t])=>`<a class="si" data-p="${p}" href="#${p}">${t}</a>`).join('')}</div></div>`}).join('')}
   <div class="ver">${APP_VER}<br><a href="#" onclick="logout();return false" style="color:#7e8db3">تسجيل خروج</a></div></div>
  <div id="main"></div>`;
  
- if(!isAdmin()){document.querySelectorAll('#side button[data-p]').forEach(b=>{if(ADMIN_ONLY.indexOf(b.dataset.p)>=0){const it=b.closest('.it');const sec=b.closest('.sec');b.remove();if(it&&!it.children.length&&sec)sec.remove()}})}
+ if(!isAdmin()){document.querySelectorAll('#side [data-p]').forEach(b=>{if(ADMIN_ONLY.indexOf(b.dataset.p)>=0){const it=b.closest('.it');const sec=b.closest('.sec');b.remove();if(it&&!it.children.length&&sec)sec.remove()}})}
  $('#burger').onclick=()=>openSide(!$('#side').classList.contains('open'));
  $('#scrim').onclick=()=>openSide(false);
  document.querySelectorAll('#side .sec>h3').forEach(h=>h.onclick=()=>{
    if(h.dataset.p){go(h.dataset.p);return}
    h.parentElement.classList.toggle('open')});
- document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+ document.querySelectorAll('#side a[data-p]').forEach(a=>{
+   a.addEventListener('click',ev=>{if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();go(a.dataset.p)});
+   a.addEventListener('auxclick',ev=>{if(ev.button===1)return});
+ });
 }
-function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
+function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it a.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
 const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pTopPurchases(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw(),set_service_types:()=>pServiceTypes(),suppliers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['الموردون','موردين','الموردين','موردون'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}}),customers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['العملاء','عملاء','العميل'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}})};
 /* ---------- Update Price (m35) ---------- */
 async function pUpdPrice(){
@@ -942,7 +946,7 @@ async function pTopPurchases(){
 function goRaw(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
- document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+ document.querySelectorAll('#side a[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
  const sec=document.querySelector(`#side .sec>h3[data-p="${p}"]`);if(sec)sec.style.color='#fff';
  if(p==='dash')return pDash();
  if(PORTED[p]){PORTED[p]();openSide(false);return}
