@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m78';
+const APP_VER='v2-2026-12-05-m79';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1171,9 +1171,10 @@ async function pDash(){
   const totCnP=cnP.reduce((s,x)=>s+Number(x.total),0),pdCnP=cnP.reduce((s,x)=>s+Number(x.paid||0),0);
   const totE=exp.reduce((s,x)=>s+Number(x.amount),0);
   const net=totS-totP-totE;
+  let drw=null;if(!isAdmin()){try{drw=await run(sb.rpc('demo_drawer_balance'))}catch(e){drw=null}}
   $('#cd').innerHTML=
    card('اجمالي المبيعات',totS)+
-   card('NET',net,'','net'+(net<0?' neg':''))+
+   (isAdmin()?card('NET',net,'','net'+(net<0?' neg':'')):card('رصيد الخزنة (DEMO)',drw==null?0:Number(drw),'خزنة DEMO بس'))+
    card('الفواتير الغير مدفوعة',unpdS)+
    card('اجمالى مرتجع المبيعات',totCnS,'اجمالى مرتجع المبيعات مدفوع '+money(pdCnS)+'<br>اجمالى مرتجع المبيعات مستحق '+money(totCnS-pdCnS))+
    card('إجمالي المشتريات',totP)+
