@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m79';
+const APP_VER='v2-2026-12-05-m80';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2195,7 +2195,7 @@ async function pQuote(){
   +fld('ملاحظة','qnote')
   +'<h2 style="margin-top:14px">الإجمالي: <span id="qtt" class="ltr">0</span></h2>'
   +'<button class="btn" id="qgo">'+(ed?'حفظ التعديل':'حفظ وطباعة')+'</button> '
-  +(ed?'<button class="btn g" onclick="QC=[];QED=null;go(\'q_list\')">إلغاء</button>':'')+'</div>');
+  +(ed?'<button class="btn g" onclick="QC=[];QED=null;go(\'q_list\')">إلغاء</button>':'')+(ed&&isAdmin()?' <button class="btn g" style="color:#c0392b" onclick="qDel('+ed.id+')">حذف</button>':'')+'</div>');
   if(ed){$('[name=qcust]').value=ed.customer||'';$('[name=qph]').value=ed.phone||'';$('[name=qnote]').value=ed.note||''}
   var CL=[];try{CL=(await run(sb.rpc('customer_list')))||[]}catch(e){}
   $('#qcl').innerHTML=CL.map(function(c){return '<option value="'+esc(c.name)+'"></option>'}).join('');
@@ -2239,7 +2239,7 @@ async function pQuote(){
       else{var r1=await run(sb.from('quotes').insert(body).select('id').single());id=r1.id}
       step='حفظ البنود';
       var rows=QC.map(function(l,i){return {quote_id:id,item_id:(l.item_id==null?null:Number(l.item_id)),name:l.name,qty:l.qty,price:l.price,line_total:(+l.qty||0)*(+l.price||0),sort:i}});
-      await run(sb.from('quote_lines').insert(rows));
+      try{await run(sb.from('quote_lines').insert(rows))}catch(le){if(!ed){try{await sb.from('quotes').delete().eq('id',id)}catch(x){}}throw le}
       QC=[];QED=null;toast('تم حفظ عرض السعر #'+id);
       try{await printQuote(id)}catch(e){toast('اتحفظ عرض السعر #'+id+' بس نافذة الطباعة اتقفلت — اطبعه من القائمة',1)}
       go('q_list');
@@ -2251,6 +2251,7 @@ async function pQuotes(){
   var rows=qs.map(function(q){
     var st=q.status==='invoiced'?'<span class="tag">اتحول لفاتورة'+(q.sale_id?' #'+q.sale_id:'')+'</span>':(q.status==='cancelled'?'<span class="tag red">ملغي</span>':'<span class="tag">مفتوح</span>');
     var act='<button class="btn g s" onclick="printQuote('+q.id+')">طباعة</button> <button class="btn g s" onclick="qEdit('+q.id+')">تعديل</button>';
+    if(isAdmin())act+=' <button class="btn g s" style="color:#c0392b" onclick="qDel('+q.id+')">حذف</button>';
     if(q.status==='open')act+=' <button class="btn g s" onclick="qConv('+q.id+')">تحويل لفاتورة</button> <button class="btn g s" onclick="qCancel('+q.id+')">إلغاء</button>';
     return '<tr><td>'+q.id+'</td><td>'+esc(q.customer||'')+'</td><td class="muted">'+fd(q.qdate||q.created_at)+'</td><td class="ltr">'+money(q.total)+'</td><td>'+st+'</td><td>'+act+'</td></tr>';
   }).join('');
@@ -2263,6 +2264,20 @@ async function qEdit(id){
   QED=q;window._qEdit=1;
   QC=(q.quote_lines||[]).slice().sort(function(a,b){return (a.sort||0)-(b.sort||0)}).map(function(l){return {item_id:l.item_id,name:l.name,qty:Number(l.qty)||1,price:Number(l.price)||0}});
   go('q_add');
+}
+async function qDel(id){
+  if(!isAdmin())return toast('الحذف للمدير بس',1);
+  var q=await run(sb.from('quotes').select('id,customer,total').eq('id',id).single());
+  if(!confirm('حذف عرض السعر #'+q.id+' ('+(q.customer||'')+') بإجمالي '+money(q.total)+' نهائيًا؟ هيتمسح هو وبنوده.'))return;
+  try{
+    await run(sb.from('quote_lines').delete().eq('quote_id',id));
+    await run(sb.from('quotes').delete().eq('id',id));
+    var chk=await sb.from('quotes').select('id').eq('id',id);
+    if(chk.data&&chk.data.length)throw new Error('الحذف ما اتنفذش (صلاحيات)');
+    toast('اتحذف عرض السعر #'+id);
+  }catch(e){toast('مشكلة في الحذف: '+ERR(e),1)}
+  if(QED&&String(QED.id)===String(id)){QED=null;QC=[]}
+  go('q_list');
 }
 async function qCancel(id){
   if(!confirm('إلغاء عرض السعر #'+id+'؟ العرض مش هيتمسح، بس حالته تبقى ملغي.'))return;
@@ -2316,7 +2331,7 @@ function quoteDocHTML(q){
    +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
    +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(tot)+'</b></div>'
    +'</div></div></div>'
-   +'<div class="foot"><div><div class="th">بيان سعر - ليس فاتورة بيع</div><div class="th" style="direction:rtl">الأسعار سارية لغاية '+esc(untilTxt)+'</div></div><div class="sig">Seller Signature<span class="line"></span></div></div>'
+   +'<div style="margin-top:auto;padding:5mm 14mm 9mm;direction:rtl"><div style="border-top:1px solid #cfd6e2;padding-top:4mm;text-align:center;font-family:\'Noto Sans Arabic\',sans-serif;font-size:10.5px;line-height:1.9;color:#6b7788"><div>هذا بيان أسعار وليس فاتورة بيع</div><div>الأسعار سارية لغاية '+esc(untilTxt)+'</div></div></div>'
    +'</div>';
 }
 
