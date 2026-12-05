@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m41';
+const APP_VER='v2-2026-12-05-m42';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -491,7 +491,7 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock()});
+Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport()});
 /* ---------- variants (m36) ---------- */
 async function pVars(){
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
@@ -737,6 +737,69 @@ async function pOpeningStock(){
       }
       toast('اتظبط '+done+' صنف'+(failed?(' — فشل '+failed):''));
       go('opening_stock_import');
+    };
+  };
+}
+/* ---------- sales import (m42) ---------- */
+async function pSalesImport(){
+  const its=(await run(sb.from('items').select('id,name,sku,price').order('name').limit(3000)))||[];
+  const P=(await run(sb.from('parties').select('old_id,name,grp,phone').limit(3000)))||[];
+  window._si={its:its,P:P,groups:null};
+  main(`<h1 class="pt">استيراد المبيعات</h1><div class="card">
+  <div class="card" style="background:#fff3f3;border:1px solid #f3b6b6"><b>قبل ما تبدأ:</b> الاستيراد ده بيعمل فواتير بيع حقيقية — بتخصم من المخزون وبتسجل في الحسابات. متشغّلهوش على بياناتك غير بعد ما تراجع كل سطر. الشاشة مش بترحّل أي حاجة قبل ما تأكد.</div>
+  <p class="muted">ملف CSV بأعمدة: invoice (رقم الفاتورة), date, customer (اسم العميل), item (اسم الصنف أو SKU), qty, price. لو رقم الفاتورة فاضي، كل سطر بيتعامل كفاتورة لوحده.</p>
+  <div class="row"><input type="file" id="sif" accept=".csv,text/csv"><button class="btn" id="sipv">عرض ومراجعة</button><button class="btn g" onclick="go('sales')">رجوع</button></div>
+  <div id="sit" style="margin-top:12px"></div></div>`);
+  $('#sipv').onclick=async()=>{
+    const f=$('#sif').files[0]; if(!f) return toast('اختر ملف',1);
+    const rows=parseCSV((await f.text()).replace(/^\ufeff/,''));
+    if(rows.length<2) return toast('الملف فاضي',1);
+    const hdr=rows[0].map(x=>String(x).trim().toLowerCase());
+    const idx=a=>{for(const n of a){const i=hdr.indexOf(n);if(i>=0)return i}return -1};
+    const iInv=idx(['invoice','رقم الفاتورة','فاتورة']), iD=idx(['date','التاريخ']), iC=idx(['customer','العميل','اسم العميل']), iI=idx(['item','الصنف','اسم الصنف']), iQ=idx(['qty','الكمية']), iP=idx(['price','السعر']);
+    if(iI<0||iQ<0||iP<0) return toast('الملف لازم يكون فيه item و qty و price',1);
+    const its=window._si.its, P=window._si.P;
+    const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+    const g={};
+    for(let k=1;k<rows.length;k++){
+      const r=rows[k]||[];
+      const inv=iInv>=0?String(r[iInv]||'').trim():'';
+      const key=inv||('row'+k);
+      const cust=iC>=0?String(r[iC]||'').trim():'';
+      const iname=String(r[iI]||'').trim(); const q=num(r[iQ]); const pr=num(r[iP]);
+      const it=its.find(x=>norm(x.sku)===norm(iname))||its.find(x=>norm(x.name)===norm(iname));
+      const pt=P.find(p=>norm(p.name)===norm(cust));
+      if(!g[key]) g[key]={key:key,inv:inv,date:iD>=0?String(r[iD]||'').trim():'',cust:cust,party:pt?pt.old_id:null,lines:[],tot:0,bad:0};
+      g[key].lines.push({name:iname,item_id:it?it.id:null,qty:q,price:pr,ok:!!it});
+      g[key].tot+=q*pr;
+      if(!it) g[key].bad++;
+    }
+    const G=Object.keys(g).map(k=>g[k]);
+    window._si.groups=G;
+    const okInv=G.filter(x=>x.bad===0&&x.lines.length);
+    const badInv=G.filter(x=>x.bad>0);
+    const noCust=okInv.filter(x=>!x.party);
+    $('#sit').innerHTML=`<div class="tw"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>سطور</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>
+    ${G.slice(0,300).map(x=>`<tr><td class="ltr">${esc(x.inv||x.key)}</td><td class="ltr">${esc(x.date)}</td><td>${esc(x.cust)}</td><td class="ltr">${x.lines.length}</td><td class="ltr">${money(x.tot)}</td><td>${x.bad?'<span class="tag red">فيه أصناف غير موجودة</span>':(!x.party?'<span class="tag amber">عميل غير مسجل</span>':'<span class="tag green">جاهزة</span>')}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="muted">فواتير ${G.length} — جاهزة ${okInv.length} — فيها أصناف غير موجودة ${badInv.length} — عميلها غير مسجل ${noCust.length} — الإجمالي ${money(G.reduce((s,x)=>s+x.tot,0))}</p>
+    <p class="muted">العميل لازم يكون مسجل عندك الأول (استخدم استيراد جهات الاتصال). الأصناف بتتطابق بالاسم أو الـSKU بالظبط.</p>
+    <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="siok" style="width:auto"> راجعت الفواتير وأنا مسؤول عن ترحيلها</label></div>
+    <p class="row"><button class="btn" id="sigo" ${okInv.length?'':'disabled'}>ترحيل ${okInv.length} فاتورة</button></p>`;
+    $('#sigo').onclick=async()=>{
+      if(!$('#siok').checked) return toast('لازم تأكد إنك راجعت الأول',1);
+      if(!confirm('ترحيل '+okInv.length+' فاتورة بيع حقيقية؟ هتخصم من المخزون.')) return;
+      const btn=$('#sigo'); btn.disabled=true;
+      let done=0, fail=0;
+      for(const x of okInv){
+        try{
+          const lines=x.lines.map(l=>({item_id:l.item_id,name:l.name,qty:l.qty,price:l.price,serial:''}));
+          await run(sb.rpc('make_sale',{p_party:x.party,p_customer:x.cust,p_phone:'',p_method:'آجل',p_fund:null,p_paid:0,p_note:'استيراد مبيعات'+(x.inv?(' — فاتورة '+x.inv):''),p_pays:null,p_lines:lines}));
+          done++;
+        }catch(e){ fail++ }
+      }
+      toast('اترحّلت '+done+' فاتورة'+(fail?(' — فشل '+fail):''));
+      go('sales_import');
     };
   };
 }
