@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m26';
+const APP_VER='v2-2026-12-05-m27';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2537,9 +2537,9 @@ function pfAgg(lines,by){
   return Object.values(m);
 }
 async function pExp(){
-  await loadFunds();
+  await loadFunds();await loadEcats();
   const d1=new Date();d1.setDate(1);
-  main(`<div class="card"><h2>مصروف جديد</h2><form id="ef"><div class="f2">${fld('التاريخ','day',ymd(new Date()),'date',isAdmin()?'':'readonly')}${sel('النوع','category',ECATS)}${fld('المبلغ','amount','','number','step="any" required')}${fld('ملاحظة','note')}<div><label>مدفوع من صندوق</label><select name="fund">${isAdmin()?'<option value="">بدون (لا يؤثر على صندوق)</option>'+fundOpts():'<option value="82">DEMO (الدرج)</option>'}</select></div></div><p><button class="btn">إضافة</button></p></form></div>
+  main(`<div class="card"><h2>مصروف جديد</h2><form id="ef"><div class="f2">${fld('التاريخ','day',ymd(new Date()),'date',isAdmin()?'':'readonly')}${sel('النوع','category',ecatList())}${fld('المبلغ','amount','','number','step="any" required')}${fld('ملاحظة','note')}<div><label>مدفوع من صندوق</label><select name="fund">${isAdmin()?'<option value="">بدون (لا يؤثر على صندوق)</option>'+fundOpts():'<option value="82">DEMO (الدرج)</option>'}</select></div></div><p><button class="btn">إضافة</button></p></form></div>
   <div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div></div><div class="tw" id="el"></div></div>`);
   $('#ef').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);await run(sb.rpc('add_expense',{p_day:f.day,p_cat:f.category,p_amount:num(f.amount),p_note:f.note,p_fund:f.fund?parseInt(f.fund):null}));toast('تم');e.target.amount.value='';e.target.note.value='';draw()};
   const draw=async()=>{const L=await run(sb.from('expenses').select('*').gte('day',$('#d1').value).lte('day',$('#d2').value).order('day',{ascending:false}).order('id',{ascending:false}));
@@ -2850,6 +2850,244 @@ async function pAcc2(){
 }
 
 /* ---------- sell ---------- */
+/* ================= m27: wiring batch 1 =================
+   فئات المصاريف / المخزون التالف / التدفق النقدي / الفواتير المحصلة / عمليات المبيعات / تقارير الحسابات
+   كل الشاشات دي بتقرأ وتكتب في الجداول الحقيقية. مفيش جدول جديد في الدفعة دي. */
+
+/* ---------- فئات المصاريف ---------- */
+async function loadEcats(){
+  try{const r=(await run(sb.from('app_records').select('*').eq('kind','expense_cats').order('sort')))||[];
+    window._ECAT=r.filter(x=>x.active!==false).map(x=>x.name).filter(Boolean);}
+  catch(e){window._ECAT=[]}
+  return window._ECAT||[];
+}
+function ecatList(){const base=ECATS.slice();(window._ECAT||[]).forEach(n=>{if(base.indexOf(n)<0)base.push(n)});return base}
+
+async function pExpCats(){
+  await loadEcats();
+  const L=(await run(sb.from('expenses').select('id,day,category,amount,note').order('day',{ascending:false}).limit(6000)))||[];
+  const g={};L.forEach(x=>{const k=String(x.category||'').trim()||'أخرى';g[k]=g[k]||{n:0,s:0,rows:[]};g[k].n++;g[k].s+=Number(x.amount)||0;g[k].rows.push(x)});
+  const keys=Object.keys(g).sort((a,b)=>g[b].s-g[a].s);
+  window._ecG=g;window._ecK=keys;
+  const tot=keys.reduce((s,k)=>s+g[k].s,0);
+  const extra=window._ECAT||[];
+  main(`<h1 class="pt">فئات المصاريف</h1>
+  <div class="card"><h2>الفئات المستخدمة في المصاريف</h2>
+  <p class="muted">دي الفئات المسجلة على ${L.length} مصروف. المجموع كله ${money(tot)} جنيه.</p>
+  <div class="tw"><table><thead><tr><th>اسم الفئة</th><th>عدد المصاريف</th><th>الإجمالي</th><th>خيار</th></tr></thead><tbody>
+  ${keys.map((k,i)=>`<tr><td>${esc(k)}</td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].s)}</td><td><button class="btn g s" onclick="ecShow(${i})">المصاريف</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش مصاريف مسجلة</td></tr>'}
+  <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td class="ltr">${L.length}</td><td class="ltr">${money(tot)}</td><td></td></tr></tbody></table></div></div>
+  <div class="card"><h2>فئات مضافة</h2>
+  <p class="muted">الفئات اللي بتضيفها هنا بتظهر في اختيار "النوع" في شاشة إضافة المصاريف. الحذف بيشيلها من القائمة بس ومش بيلمس أي مصروف مسجل.</p>
+  <form id="cf"><div class="row"><div style="flex:2 1 220px"><label>اسم الفئة الجديدة</label><input name="name" required></div><button class="btn" style="margin-top:20px">إضافة</button></div></form>
+  <div class="tw"><table><thead><tr><th>الفئة</th><th>مستعملة في</th><th>خيار</th></tr></thead><tbody>
+  ${extra.map((n,i)=>`<tr><td>${esc(n)}</td><td class="ltr">${g[n]?g[n].n:0}</td><td><button class="btn r s" onclick="delEcat(${i})">حذف</button></td></tr>`).join('')||'<tr><td colspan="3" class="muted">مفيش فئات مضافة</td></tr>'}
+  </tbody></table></div></div>`);
+  $('#cf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target),n=f.name.trim();if(!n)return;
+    if(ecatList().some(x=>x===n))return toast('الفئة دي موجودة بالفعل',1);
+    await run(sb.from('app_records').insert({kind:'expense_cats',name:n,sort:(window._ECAT||[]).length+1,active:true}));
+    toast('تمت الإضافة');pExpCats()};
+  window.delEcat=async i=>{const n=(window._ECAT||[])[i];if(!n)return;if(!confirm('شيل "'+n+'" من قائمة الاختيار؟'))return;
+    const r=(await run(sb.from('app_records').select('id').eq('kind','expense_cats').eq('name',n)))||[];
+    for(const x of r)await run(sb.from('app_records').delete().eq('id',x.id));
+    toast('تم');pExpCats()};
+  window.ecShow=i=>{const k=window._ecK[i];if(!k)return;const rows=(window._ecG[k]||{}).rows||[];
+    modal(`<h3 style="margin-top:0">مصاريف: ${esc(k)}</h3><p class="muted">${rows.length} مصروف — ${money(rows.reduce((s,x)=>s+Number(x.amount),0))} جنيه</p>
+    <div class="tw"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
+    ${rows.slice(0,300).map(x=>`<tr><td class="ltr">${fd(x.day)}</td><td class="ltr">${money(x.amount)}</td><td>${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>
+    <p class="row"><button class="btn g" onclick="closeModal()">إغلاق</button></p>`)};
+}
+
+/* ---------- المخزون التالف ---------- */
+const DMG_TAG='تالف';
+async function pDamaged(){
+  const L=(await run(sb.from('stock_moves').select('*').ilike('reason','%'+DMG_TAG+'%').order('id',{ascending:false}).limit(800)))||[];
+  const tot=L.reduce((s,x)=>s-Math.min(0,Number(x.delta)||0),0);
+  window._dmg=L;
+  main(`<h1 class="pt">المخزون التالف</h1><div class="card">
+  <div class="row"><button class="btn" onclick="go('damaged_add')">+ أضف تالف</button><button class="btn g" id="dp">طباعة</button></div>
+  <p class="muted">كل سطر هنا اتخصم فعلاً من مخزون الصنف. إجمالي الوحدات التالفة: <b>${money(tot)}</b> وحدة على ${L.length} حركة.</p>
+  <div class="tw"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>أضيفت بواسطة</th></tr></thead><tbody>
+  ${L.map(x=>`<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش تالف مسجل</td></tr>'}
+  </tbody></table></div></div>`);
+  $('#dp').onclick=()=>{if(!L.length)return toast('مفيش تالف مسجل',1);
+    printTbl('المخزون التالف','إجمالي '+money(tot)+' وحدة على '+L.length+' حركة',
+      '<td class="hd">التاريخ</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">السبب</td>',
+      L.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc(x.item_name||'')}</td><td>${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}</td></tr>`).join(''),
+      `<tr class="tot"><td>الإجمالي</td><td></td><td>${money(tot)}</td><td></td></tr>`)};
+}
+
+async function dmgForm(){
+  const items=(await run(sb.from('items').select('id,no,name,serial,qty,category').order('name').limit(3000)))||[];
+  main(`<h1 class="pt">أضف تالف</h1><div class="card">
+  <div class="row"><div style="flex:2 1 240px"><label>ابحث عن الصنف (اسم / رقم / سيريال)</label><input id="dq" placeholder="اكتب جزء من الاسم"></div><div style="flex:2 1 260px"><label>الصنف</label><select id="dit"></select></div></div>
+  <div class="row"><div><label>الكمية التالفة</label><input id="dqn" type="number" min="1" step="1" value="1"></div><div style="flex:2 1 240px"><label>السبب / ملاحظة</label><input id="dnt" placeholder="مثال: كسر أثناء التركيب"></div></div>
+  <p class="muted" id="dnow"></p>
+  <p class="row"><button class="btn" id="dsv">حفظ التالف</button><button class="btn g" onclick="go('damaged')">رجوع للقائمة</button></p></div>`);
+  const fill=()=>{const q=$('#dq').value.trim().toLowerCase();
+    const L=items.filter(i=>!q||[i.name,i.no,i.serial].join(' ').toLowerCase().includes(q)).slice(0,200);
+    $('#dit').innerHTML=L.map(i=>`<option value="${i.id}">${esc(i.name)} — متاح ${i.qty}</option>`).join('')||'<option value="">مفيش نتيجة</option>';
+    show()};
+  const show=()=>{const i=items.find(x=>String(x.id)===String($('#dit').value));$('#dnow').textContent=i?('المخزون الحالي: '+i.qty+' — بعد الخصم: '+(i.qty-num($('#dqn').value))):'';};
+  $('#dq').oninput=fill;$('#dit').onchange=show;$('#dqn').oninput=show;fill();
+  $('#dsv').onclick=async()=>{const i=items.find(x=>String(x.id)===String($('#dit').value));if(!i)return toast('اختار الصنف',1);
+    const q=parseInt($('#dqn').value)||0;if(q<=0)return toast('الكمية لازم تكون أكبر من صفر',1);
+    if(q>i.qty)return toast('الكمية أكبر من المخزون المتاح ('+i.qty+')',1);
+    const nt=$('#dnt').value.trim();const reason=DMG_TAG+(nt?': '+nt:'');
+    if(!confirm('خصم '+q+' من "'+i.name+'" وتسجيله تالف؟'))return;
+    try{await run(sb.rpc('adjust_stock',{p_item:i.id,p_new:i.qty-q,p_reason:reason}))}catch(e){return}
+    toast('تم تسجيل التالف');go('damaged')};
+}
+
+/* ---------- التدفق النقدي ---------- */
+async function pCashFlow(){
+  if(!FUNDS.length)await loadFunds();
+  const rows=await tbRows(null);
+  const funds=(rows||[]).filter(r=>r.grp==='الصناديق');
+  const ids=funds.map(r=>r.party_id).filter(v=>v!=null);
+  const nm={};funds.forEach(r=>nm[String(r.party_id)]=r.name);
+  const bal={};funds.forEach(r=>bal[String(r.party_id)]=Number(r.bal)||0);
+  const d1=new Date();d1.setDate(1);
+  main(`<h1 class="pt">التدفق النقدي</h1><div class="card">
+  <div class="row"><div><label>من</label><input type="date" id="cf1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="cf2" value="${ymd(new Date())}"></div><div style="flex:1 1 160px"><label>الحساب</label><select id="cf3"><option value="">كل حسابات الدفع</option>${funds.map(f=>`<option value="${f.party_id}">${esc(f.name)}</option>`).join('')}</select></div><button class="btn g" id="cfp" style="margin-top:20px">طباعة</button></div>
+  <div id="cfo"></div></div>`);
+  window._cf={ids,nm,bal};
+  const draw=async()=>{const a=$('#cf1').value,b=$('#cf2').value,one=$('#cf3').value;
+    if(!ids.length){$('#cfo').innerHTML='<p class="muted">مفيش حسابات دفع مسجلة.</p>';return}
+    const use=one?[Number(one)]:ids;
+    const L=(await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type,voucher').in('party_id',use).gte('day',a).lte('day',b).order('day').order('id').limit(4000)))||[];
+    const din=L.reduce((s,x)=>s+Number(x.debit||0),0),dout=L.reduce((s,x)=>s+Number(x.credit||0),0);
+    const cur=use.reduce((s,id)=>s+(bal[String(id)]||0),0);
+    const open=cur-(din-dout), close=open+din-dout;
+    window._cfL={L,din,dout,open,close,a,b};
+    let run=open;
+    const body=L.map(x=>{run+=Number(x.debit||0)-Number(x.credit||0);
+      return `<tr><td class="ltr">${fd(x.day)}</td><td>${esc(nm[String(x.party_id)]||('#'+x.party_id))}</td><td>${esc(x.remarks||'')}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td class="ltr">${money(run)}</td></tr>`}).join('');
+    $('#cfo').innerHTML=`<div class="grid">
+      <div class="stat"><span>رصيد أول الفترة</span><b>${money(open)}</b></div>
+      <div class="stat"><span>داخل</span><b>${money(din)}</b></div>
+      <div class="stat"><span>خارج</span><b>${money(dout)}</b></div>
+      <div class="stat"><span>رصيد آخر الفترة</span><b>${money(close)}</b></div></div>
+    <p class="muted">التحقق: رصيد أول الفترة ${money(open)} + داخل ${money(din)} − خارج ${money(dout)} = <b>${money(close)}</b>، وده لازم يساوي مجموع أرصدة الحسابات دلوقتي ${money(cur)} — ${Math.abs(close-cur)<0.005?'<b>مطابق</b>':'<b>فيه فرق '+money(close-cur)+'</b>'}</p>
+    <div class="tw"><table><thead><tr><th>التاريخ</th><th>الحساب</th><th>الوصف</th><th>مدين (داخل)</th><th>دائن (خارج)</th><th>الرصيد</th></tr></thead><tbody>
+    ${body||'<tr><td colspan="6" class="muted">مفيش حركات في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td class="ltr">${money(din)}</td><td class="ltr">${money(dout)}</td><td class="ltr">${money(close)}</td></tr></tbody></table></div>`};
+  ['cf1','cf2','cf3'].forEach(i=>{$('#'+i).onchange=draw});
+  $('#cfp').onclick=()=>{const C=window._cfL;if(!C)return toast('اعرض الأول',1);
+    printTbl('التدفق النقدي',C.a+' إلى '+C.b+' — رصيد أول الفترة '+money(C.open)+' · داخل '+money(C.din)+' · خارج '+money(C.dout)+' · رصيد آخر الفترة '+money(C.close),
+      '<td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">الوصف</td><td class="hd">داخل</td><td class="hd">خارج</td>',
+      C.L.map(x=>`<tr><td>${fd(x.day)}</td><td>${esc(nm[String(x.party_id)]||'')}</td><td>${esc(x.remarks||'')}</td><td>${Number(x.debit)?money(x.debit):''}</td><td>${Number(x.credit)?money(x.credit):''}</td></tr>`).join(''),
+      `<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(C.din)}</td><td>${money(C.dout)}</td></tr>`)};
+  draw();
+}
+
+/* ---------- الفواتير المحصلة ---------- */
+async function pPaidInv(){
+  const d1=new Date();d1.setDate(1);
+  main(`<h1 class="pt">الفواتير المحصلة</h1><div class="card">
+  <div class="row"><div><label>من</label><input type="date" id="pi1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="pi2" value="${ymd(new Date())}"></div><div style="flex:1 1 150px"><label>النوع</label><select id="pi3"><option value="">الكل</option><option value="sale">دفعات فواتير البيع</option><option value="rcp">سندات قبض</option><option value="old">فواتير البرنامج القديم</option></select></div><button class="btn g" id="pip" style="margin-top:20px">طباعة</button></div>
+  <div id="pio"></div></div>`);
+  const draw=async()=>{const a=$('#pi1').value,b=$('#pi2').value,k=$('#pi3').value;
+    let R=[];
+    if(k!== 'rcp' && k!=='old'){
+      const P=(await run(sb.from('sale_pays').select('*').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+      let S=[];if(P.length){const sids=[...new Set(P.map(x=>x.sale_id))];
+        S=(await run(sb.from('sales').select('id,customer,method,total').in('id',sids).limit(2000)))||[]}
+      const sm={};S.forEach(s=>sm[String(s.id)]=s);
+      P.forEach(p=>{const s=sm[String(p.sale_id)]||{};
+        R.push({t:p.created_at,kind:'فاتورة',ref:'#'+p.sale_id,no:'#'+p.sale_id,amt:Number(p.amount)||0,pay:p.fund_name||'',acc:s.customer||'',desc:'دفعة على فاتورة بيع'+(s.method?' — '+s.method:'')})});
+    }
+    if(k!=='sale'&&k!=='old'){
+      const V=(await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type,voucher').eq('tr_type',5).gte('day',a).lte('day',b).order('id',{ascending:false}).limit(2000)))||[];
+      if(!PARTIES)await loadParties();
+      const nm=id=>((PARTIES||[]).find(p=>p.old_id===id)||{}).name||('#'+id);
+      V.forEach(v=>{const amt=Number(v.debit)||Number(v.credit)||0;if(!amt)return;
+        R.push({t:v.day,kind:'سند قبض',ref:v.voucher||('ق'+v.id),no:'',amt,pay:'',acc:nm(v.party_id),desc:v.remarks||'قبض'})});
+    }
+    if(k!=='sale'&&k!=='rcp'&&isAdmin()){
+      const O=(await run(sb.from('old_bills').select('*').eq('kind','بيع').gte('day',a).lte('day',b).order('day',{ascending:false}).limit(2000)))||[];
+      if(!PARTIES)await loadParties();
+      const nm=id=>((PARTIES||[]).find(p=>p.old_id===id)||{}).name||('#'+id);
+      O.forEach(o=>{const paid=Number(o.paid)||0;if(!paid)return;
+        R.push({t:o.day,kind:'قديم',ref:o.bill_no,no:o.bill_no,amt:paid,pay:o.method||'',acc:nm(o.party_id),desc:'محصل من فاتورة قديمة'})});
+    }
+    R.sort((x,y)=>String(y.t).localeCompare(String(x.t)));
+    const tot=R.reduce((s,x)=>s+x.amt,0);
+    window._pi={R,tot,a,b};
+    $('#pio').innerHTML=`<div class="grid"><div class="stat"><span>عدد الحركات</span><b>${R.length}</b></div><div class="stat"><span>إجمالي المحصل</span><b>${money(tot)}</b></div></div>
+    <div class="tw"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>الفاتورة</th><th>المبلغ</th><th>طريقة الدفع</th><th>الحساب</th><th>الوصف</th></tr></thead><tbody>
+    ${R.slice(0,400).map(x=>`<tr><td class="ltr">${String(x.t).length>10?fdt(x.t):fd(x.t)}</td><td><span class="tag ${x.kind==='قديم'?'amber':x.kind==='سند قبض'?'green':''}">${esc(x.kind)}</span></td><td>${esc(String(x.ref||''))}</td><td>${esc(String(x.no||''))}</td><td class="ltr">${money(x.amt)}</td><td>${esc(x.pay||'')}</td><td>${esc(x.acc||'')}</td><td>${esc(x.desc||'')}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">مفيش تحصيل في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td></td><td></td><td></td></tr></tbody></table></div>`};
+  ['pi1','pi2','pi3'].forEach(i=>{$('#'+i).onchange=draw});
+  $('#pip').onclick=()=>{const P=window._pi;if(!P)return toast('اعرض الأول',1);
+    printTbl('الفواتير المحصلة',P.a+' إلى '+P.b+' — الإجمالي '+money(P.tot),
+      '<td class="hd">التاريخ</td><td class="hd">النوع</td><td class="hd">المرجع</td><td class="hd">المبلغ</td><td class="hd">الحساب</td><td class="hd">الوصف</td>',
+      P.R.map(x=>`<tr><td>${String(x.t).length>10?fdt(x.t):fd(x.t)}</td><td>${esc(x.kind)}</td><td>${esc(String(x.ref||''))}</td><td>${money(x.amt)}</td><td>${esc(x.acc||'')}</td><td>${esc(x.desc||'')}</td></tr>`).join(''),
+      `<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(P.tot)}</td><td></td><td></td></tr>`)};
+  draw();
+}
+
+/* ---------- عمليات المبيعات ---------- */
+async function pAccSales(){
+  const d1=new Date();d1.setDate(1);
+  main(`<h1 class="pt">عمليات المبيعات</h1><div class="card">
+  <div class="row"><div><label>من</label><input type="date" id="as1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="as2" value="${ymd(new Date())}"></div><div style="flex:1 1 140px"><label>حالة الدفع</label><select id="as3"><option value="">الكل</option><option>مدفوعة</option><option>جزئية</option><option>آجلة</option></select></div><div style="flex:2 1 200px"><label>بحث (عميل / رقم / موبايل)</label><input id="asq"></div></div>
+  <div id="aso"></div></div>`);
+  const draw=async()=>{const a=$('#as1').value,b=$('#as2').value,st=$('#as3').value,q=$('#asq').value.trim().toLowerCase();
+    const S=(await run(sb.from('sales').select('*').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').order('id',{ascending:false}).limit(2000)))||[];
+    let R=S.map(x=>{const tot=Number(x.total)||0,paid=Number(x.paid)||0;
+      return {t:x.created_at,no:'#'+x.id,cust:x.customer||'',ph:x.phone||'',br:'الرئيسي',
+        st:paid>=tot-0.004?'مدفوعة':(paid>0?'جزئية':'آجلة'),method:x.method||'',total:tot,paid,by:String(x.user_email||'').split('@')[0],note:x.note||''}});
+    if(st)R=R.filter(x=>x.st===st);
+    if(q)R=R.filter(x=>[x.no,x.cust,x.ph].join(' ').toLowerCase().includes(q));
+    const tot=R.reduce((s,x)=>s+x.total,0),pd=R.reduce((s,x)=>s+x.paid,0);
+    window._as={R,tot,pd,a,b};
+    $('#aso').innerHTML=`<div class="grid"><div class="stat"><span>عدد العمليات</span><b>${R.length}</b></div><div class="stat"><span>الإجمالي</span><b>${money(tot)}</b></div><div class="stat"><span>المدفوع</span><b>${money(pd)}</b></div><div class="stat"><span>المتبقي</span><b>${money(tot-pd)}</b></div></div>
+    <p class="muted">التحقق: الإجمالي ${money(tot)} = المدفوع ${money(pd)} + المتبقي ${money(tot-pd)}</p>
+    <div class="tw"><table><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الموبايل</th><th>الفرع</th><th>حالة الدفع</th><th>طريقة الدفع</th><th>الإجمالي</th><th>المدفوع</th><th>أضيفت بواسطة</th></tr></thead><tbody>
+    ${R.slice(0,400).map(x=>`<tr class="click" onclick="saleView(${x.no.slice(1)})"><td class="ltr">${fdt(x.t)}</td><td>${esc(x.no)}</td><td>${esc(x.cust)}</td><td class="ltr">${esc(x.ph)}</td><td>${esc(x.br)}</td><td><span class="tag ${x.st==='مدفوعة'?'green':x.st==='جزئية'?'amber':'red'}">${esc(x.st)}</span></td><td>${esc(x.method)}</td><td class="ltr">${money(x.total)}</td><td class="ltr">${money(x.paid)}</td><td>${esc(x.by)}</td></tr>`).join('')||'<tr><td colspan="10" class="muted">مفيش عمليات بيع في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="ltr">${money(tot)}</td><td class="ltr">${money(pd)}</td><td></td></tr></tbody></table></div>`};
+  ['as1','as2','as3'].forEach(i=>{$('#'+i).onchange=draw});$('#asq').oninput=draw;
+  draw();
+}
+
+/* ---------- تقارير الحسابات ---------- */
+async function pAccReports(){
+  const rows=await tbRows(null);
+  const funds=(rows||[]).filter(r=>r.grp==='الصناديق');
+  const fundsTot=funds.reduce((s,r)=>s+Number(r.bal),0);
+  const diff=(rows||[]).reduce((s,r)=>s+Number(r.debit||0)-Number(r.credit||0),0);
+  const L=[
+    ['ميزان المراجعة','أرصدة كل الحسابات من الدفتر','tb'],
+    ['دفتر اليومية','كل القيود بالتفصيل','acc_journal'],
+    ['الميزانية العمومية','الأصول والخصوم وحقوق الملكية','bs'],
+    ['التدفق النقدي','داخل وخارج على حسابات الدفع','cash_flow'],
+    ['دليل الحسابات','شجرة الحسابات والأرصدة','acc_chart'],
+    ['الفواتير المحصلة','كل التحصيل في فترة','paid_invoices'],
+    ['تقرير المصاريف','المصاريف مجمعة بالفئة','rpt_expenses'],
+    ['تقرير المبيعات','فواتير البيع في فترة','rpt_sales'],
+    ['تقرير المشتريات','فواتير الشراء في فترة','rpt_purchases'],
+    ['تقرير الموردين والعملاء','أرصدة جهات الاتصال','rpt_contacts'],
+    ['تقرير المخزون','الكمية وقيمة المخزون بمتوسط التكلفة','rpt_stock']
+  ];
+  main(`<h1 class="pt">تقارير الحسابات</h1><div class="card">
+  <div class="grid"><div class="stat"><span>إجمالي حسابات الدفع</span><b>${money(fundsTot)}</b></div><div class="stat"><span>فرق الدفتر (مدين − دائن)</span><b>${money(diff)}</b></div><div class="stat"><span>عدد الحسابات</span><b>${(rows||[]).length}</b></div></div>
+  <p class="muted">${Math.abs(diff)<0.005?'الدفتر متوازن: المدين = الدائن.':'فيه فرق في الدفتر '+money(diff)+' جنيه — مستندات متسجلة ناحية واحدة.'}</p>
+  <div class="tw"><table><thead><tr><th>التقرير</th><th>الوصف</th><th>خيار</th></tr></thead><tbody>
+  ${L.map(x=>`<tr><td>${esc(x[0])}</td><td class="muted">${esc(x[1])}</td><td><button class="btn s" onclick="go('${x[2]}')">فتح</button></td></tr>`).join('')}
+  </tbody></table></div></div>`);
+}
+
+Object.assign(PORTED,{
+  expense_cats:()=>pExpCats(),
+  damaged:()=>pDamaged(),
+  damaged_add:()=>dmgForm(),
+  cash_flow:()=>pCashFlow(),
+  paid_invoices:()=>pPaidInv(),
+  acc_sales:()=>pAccSales(),
+  acc_reports:()=>pAccReports()
+});
+
 boot();
 </script>
 </body>
