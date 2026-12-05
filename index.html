@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m123';
+const APP_VER='v2-2026-12-05-m124';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1208,10 +1208,27 @@ async function pTopPurchases(){
   const d0=ymd(f),d1=ymd(t);
   main(`<div class="card"><h2>تقرير مشتريات المنتجات</h2><p class="muted">كل صنف في الفترة المختارة: الكمية اللي اشتريتها، إجمالي تكلفتها، ومتوسط تكلفة الوحدة، والفواتير والموردين اللي جت منهم.</p>
   <div class="row"><div><label>من</label><input type="date" id="puf" value="${d0}"></div><div><label>إلى</label><input type="date" id="put" value="${d1}"></div>
+  <div><label>بحث بالصنف</label>${srchInput('puq','اسم الصنف / SKU / الباركود')}</div>
   <button class="btn" id="pug" style="margin-top:20px">عرض</button><button class="btn g" id="pup" style="margin-top:20px">طباعة</button></div>
   <div class="row" style="margin-top:10px"><button class="btn g" id="puQ">حسب الكمية</button><button class="btn g" id="puC">حسب التكلفة</button></div>
   <div id="pur" style="margin-top:12px"><p class="muted">بيتم التحميل...</p></div></div>`);
   window._PU={sort:'qty',rows:null};
+  const paint=()=>{
+    const PU=window._PU||{};const q=$('#puq')?$('#puq').value:'';
+    let rows=(PU.raw||[]).slice();
+    if(q)rows=rows.filter(r=>{const it=(PU.byId||{})[r.key]||{};return srchHit(q,[r.name,it.name,it.sku,it.barcode,it.model])});
+    rows.sort(PU.sort==='cost'?(x,y)=>y.cost-x.cost:(x,y)=>y.qty-x.qty);
+    const T=rows.reduce((s,r)=>({qty:s.qty+r.qty,cost:s.cost+r.cost}),{qty:0,cost:0});
+    const T2={qty:T.qty,cost:T.cost,docs:PU.docs||0,docTotal:PU.docTotal||0,diff:T.cost-(PU.docTotal||0)};
+    window._PU=Object.assign({},PU,{rows:rows,T:T2,q:q});
+    const body=rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;const sup=Object.keys(r.supp).join('، ');
+      return `<tr class="click" onclick="puDocs(${i})"><td>${i+1}</td><td><u>${esc(r.name)}</u></td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
+    $('#pur').innerHTML=`<div class="grid"><div class="stat"><span>القطع المشتراة</span><b>${money(T.qty)}</b></div><div class="stat"><span>إجمالي التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>${q?'أصناف مطابقة':'عدد الفواتير'}</span><b>${money(q?rows.length:T2.docs)}</b></div></div>
+    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td><td class="hd">خيارات</td></tr>
+    ${body||`<tr><td colspan="8" class="muted">${q?'مفيش صنف مطابق للبحث':'مفيش مشتريات في الفترة دي'}</td></tr>`}
+    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.cost)}</td><td>${T.qty?money(T.cost/T.qty):'0'}</td><td>${T2.docs}</td><td></td><td></td></tr></table></div>
+    <p class="muted">${q?`بحث: ${esc(q)} — ${rows.length} صنف من ${(PU.raw||[]).length}، والأرقام فوق للمطابق بس.`:`تحقق: مجموع تكلفة السطور ${money(T.cost)} — مجموع فواتير الشراء في الفترة ${money(PU.docTotal||0)} — الفرق ${money(T2.diff)}.`}</p>`;
+  };
   const draw=async()=>{
     const from=$('#puf').value||d0,to=$('#put').value||d1;
     const a=new Date(from+'T00:00:00').toISOString(),b=new Date(to+'T23:59:59.999').toISOString();
@@ -1244,26 +1261,18 @@ async function pTopPurchases(){
         add(it?it.id:('n'+(l.item_name||'')),it?it.name:(l.item_name||''),q,q*c,pn[bill.party_id]||'—','#'+bill.bill_no,bill.old_id,'old',c);
       });
     });
-    const rows=Object.values(m);
-    rows.sort(window._PU.sort==='cost'?(x,y)=>y.cost-x.cost:(x,y)=>y.qty-x.qty);
-    const T=rows.reduce((s,r)=>({qty:s.qty+r.qty,cost:s.cost+r.cost}),{qty:0,cost:0});
-    const T2={qty:T.qty,cost:T.cost,docs:P.length+O.length,docTotal:docTotal,diff:T.cost-docTotal};
-    window._PU={sort:window._PU.sort,rows:rows,from:from,to:to,T:T2};
-    const body=rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;const sup=Object.keys(r.supp).join('، ');
-      return `<tr class="click" onclick="puDocs(${i})"><td>${i+1}</td><td><u>${esc(r.name)}</u></td><td class="ltr">${money(r.qty)}</td><td class="ltr">${money(r.cost)}</td><td class="ltr">${money(avg)}</td><td class="ltr">${Object.keys(r.docs).length}</td><td>${esc(sup)}</td><td>${itemMenuBtn(r.key)}</td></tr>`}).join('');
-    $('#pur').innerHTML=`<div class="grid"><div class="stat"><span>القطع المشتراة</span><b>${money(T.qty)}</b></div><div class="stat"><span>إجمالي التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>عدد الفواتير</span><b>${money(T2.docs)}</b></div></div>
-    <div class="tw" style="margin-top:10px"><table><tr><td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td><td class="hd">خيارات</td></tr>
-    ${body||'<tr><td colspan="8" class="muted">مفيش مشتريات في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td colspan="2">الإجمالي</td><td>${money(T.qty)}</td><td>${money(T.cost)}</td><td>${T.qty?money(T.cost/T.qty):'0'}</td><td>${T2.docs}</td><td></td><td></td></tr></table></div>
-    <p class="muted">تحقق: مجموع تكلفة السطور ${money(T.cost)} — مجموع فواتير الشراء في الفترة ${money(docTotal)} — الفرق ${money(T2.diff)}.</p>`;
+    const raw=Object.values(m);
+    window._PU={sort:window._PU.sort||'qty',raw:raw,from:from,to:to,docs:P.length+O.length,docTotal:docTotal,byId:byId};
+    paint();
   };
   $('#pug').onclick=draw;
-  $('#puQ').onclick=()=>{window._PU.sort='qty';draw()};
-  $('#puC').onclick=()=>{window._PU.sort='cost';draw()};
+  $('#puq').oninput=paint;
+  $('#puQ').onclick=()=>{window._PU.sort='qty';paint()};
+  $('#puC').onclick=()=>{window._PU.sort='cost';paint()};
   $('#pup').onclick=()=>{const P=window._PU;if(!P||!P.rows)return toast('اعرض التقرير الأول',1);
     const body=P.rows.map((r,i)=>{const avg=r.qty?r.cost/r.qty:0;
       return `<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${money(r.qty)}</td><td>${money(r.cost)}</td><td>${money(avg)}</td><td>${Object.keys(r.docs).length}</td><td>${esc(Object.keys(r.supp).join('، '))}</td></tr>`}).join('');
-    printTbl('تقرير مشتريات المنتجات',esc(P.from)+' إلى '+esc(P.to)+(P.sort==='cost'?' - مرتب بالتكلفة':' - مرتب بالكمية'),
+    printTbl('تقرير مشتريات المنتجات',esc(P.from)+' إلى '+esc(P.to)+(P.sort==='cost'?' - مرتب بالتكلفة':' - مرتب بالكمية')+(P.q?' - بحث: '+esc(P.q):''),
       '<td class="hd">#</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">إجمالي التكلفة</td><td class="hd">متوسط تكلفة الوحدة</td><td class="hd">فواتير</td><td class="hd">الموردون</td>',body,
       `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(P.T.qty)}</td><td>${money(P.T.cost)}</td><td>${P.T.qty?money(P.T.cost/P.T.qty):'0'}</td><td>${P.T.docs}</td><td></td></tr>`)};
   await draw();
@@ -2863,6 +2872,7 @@ async function printCN(id){
   const n=await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('id',id).single());
   showDoc(cnDocHTML(n));
 }
+
 /* ---------- reports: top items / item moves / purchases vs sales ---------- */
 function printTbl(title,sub,head,body,foot){
   const w=docWin();
@@ -4855,20 +4865,25 @@ async function pRptSales(){
 
 /* ---------- تقرير المصاريف ---------- */
 async function pRptExpenses(){
-  main(rptCard('تقرير المصاريف','المصاريف مجمعة بالفئة في الفترة.',
-    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
-  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
-    const L=(await run(sb.from('expenses').select('*').gte('day',a).lte('day',b).order('day',{ascending:false}).limit(4000)))||[];
+  main(rptCard('تقرير المصاريف','المصاريف مجمعة بالفئة في الفترة. البحث بيفلتر الفئات والإجمالي بيتبع المطابق.',
+    `${rptRange(RPT_FROM(),RPT_TO())}<div class="row" style="margin-top:8px"><div><label>بحث</label>${srchInput('eq','الفئة / الملاحظة / المبلغ')}</div></div><div id="rb"></div>`));
+  const paint=()=>{const R=window._reAll||[];const q=$('#eq')?$('#eq').value:'';
+    const L=q?R.filter(x=>srchHit(q,[String(x.category||'').trim()||'أخرى',x.note,x.amount])):R;
     const g={};L.forEach(x=>{const k=String(x.category||'').trim()||'أخرى';g[k]=g[k]||{n:0,s:0};g[k].n++;g[k].s+=Number(x.amount)||0});
     const keys=Object.keys(g).sort((a2,b2)=>g[b2].s-g[a2].s);
     const tot=L.reduce((s,x)=>s+Number(x.amount||0),0);
-    window._re={L,g,keys,tot,a,b};
+    const A=window._reA||{};
+    window._re={L,g,keys,tot,a:A.b,b:A.c,q};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد المصاريف</span><b>${L.length}</b></div><div class="stat"><span>الإجمالي</span><b>${money(tot)}</b></div></div>
     <div class="tw"><table><thead><tr><th>فئة المصاريف</th><th>العدد</th><th>المجموع</th></tr></thead><tbody>
-    ${keys.map((k,ki)=>`<tr class="click" onclick="expCatDrill(${ki})"><td><u>${esc(k)}</u></td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].s)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">مفيش مصاريف في الفترة دي</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td class="ltr">${L.length}</td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>`};
+    ${keys.map((k,ki)=>`<tr class="click" onclick="expCatDrill(${ki})"><td><u>${esc(k)}</u></td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].s)}</td></tr>`).join('')||`<tr><td colspan="3" class="muted">${q?'مفيش فئة مطابقة للبحث':'مفيش مصاريف في الفترة دي'}</td></tr>`}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td class="ltr">${L.length}</td><td class="ltr">${money(tot)}</td></tr></tbody></table></div>${q?`<p class="muted">بحث: ${esc(q)} — ${L.length} من ${R.length} مصروف.</p>`:''}`};
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const L=(await run(sb.from('expenses').select('*').gte('day',a).lte('day',b).order('day',{ascending:false}).limit(4000)))||[];
+    window._reAll=L;window._reA={b:a,c:b};paint()};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
-  $('#rp').onclick=()=>{const R=window._re;if(!R)return;printTbl('تقرير المصاريف',R.a+' إلى '+R.b+' — الإجمالي '+money(R.tot),'<td class="hd">فئة المصاريف</td><td class="hd">العدد</td><td class="hd">المجموع</td>',R.keys.map(k=>`<tr><td>${esc(k)}</td><td>${R.g[k].n}</td><td>${money(R.g[k].s)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td>${R.L.length}</td><td>${money(R.tot)}</td></tr>`)};
+  $('#eq').oninput=paint;
+  $('#rp').onclick=()=>{const R=window._re;if(!R)return;printTbl('تقرير المصاريف',R.a+' إلى '+R.b+(R.q?' — بحث: '+esc(R.q):'')+' — الإجمالي '+money(R.tot),'<td class="hd">فئة المصاريف</td><td class="hd">العدد</td><td class="hd">المجموع</td>',R.keys.map(k=>`<tr><td>${esc(k)}</td><td>${R.g[k].n}</td><td>${money(R.g[k].s)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td>${R.L.length}</td><td>${money(R.tot)}</td></tr>`)};
   draw();
 }
 
