@@ -303,6 +303,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 .pospay{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
 .pospay .btn{margin:0;padding:9px 6px;font-size:13px}
 @media(max-width:1100px){.posbody{flex-direction:column}.poscart{width:100%}}
+@media(max-width:700px){.postop{flex-wrap:wrap}.postop .pt{width:100%;font-size:20px}.postop .mut{font-size:12px}.postop .btn{font-size:12px;padding:7px 9px}.pospay{grid-template-columns:repeat(2,1fr)}}
 
 /* stub */
 .stub{background:#fff;border:1.5px dashed #c6d0e6;border-radius:14px;padding:50px 30px;text-align:center;color:var(--mut)}
@@ -320,7 +321,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-e1';
+const APP_VER='v2-2026-12-05-f1';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
