@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m76';
+const APP_VER='v2-2026-12-05-m77';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -454,7 +454,7 @@ function shell(){
   <div class="ver">${APP_VER}<br><a href="#" onclick="logout();return false" style="color:#7e8db3">تسجيل خروج</a></div></div>
  <div id="main"></div>`;
  
- if(!isAdmin()){document.querySelectorAll('#side [data-p]').forEach(b=>{if(ADMIN_ONLY.indexOf(b.dataset.p)>=0){const it=b.closest('.it');const sec=b.closest('.sec');b.remove();if(it&&!it.children.length&&sec)sec.remove()}})}
+ if(!isAdmin()){document.querySelectorAll('#side [data-p]').forEach(b=>{if(STAFF_OK.indexOf(b.dataset.p)<0){const it=b.closest('.it');const sec=b.closest('.sec');b.remove();if(it&&!it.children.length&&sec)sec.remove()}})}
  $('#burger').onclick=()=>openSide(!$('#side').classList.contains('open'));
  $('#scrim').onclick=()=>openSide(false);
  document.querySelectorAll('#side .sec>h3').forEach(h=>h.onclick=()=>{
@@ -986,7 +986,7 @@ async function pTopPurchases(){
   await draw();
 }
 function goRaw(p){
- if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
+ if(!isAdmin()&&STAFF_OK.indexOf(p)<0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side a[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
  const sec=document.querySelector(`#side .sec>h3[data-p="${p}"]`);if(sec)sec.style.color='#fff';
@@ -1039,7 +1039,7 @@ function pStub(p){
 
 /* ---------- favourites (m71) ---------- */
 let favs=[];
-function favList(){const o=[];TREE.forEach(s=>{if(s.page)o.push([s.page,s.t,s.ic,s.page==='favs'?'':s.t]);(s.items||[]).forEach(([p,t])=>o.push([p,t,s.ic,s.t]))});return o}
+function favList(){const o=[];const ok=k=>isAdmin()||STAFF_OK.indexOf(k)>=0;TREE.forEach(s=>{if(s.page&&ok(s.page))o.push([s.page,s.t,s.ic,s.page==='favs'?'':s.t]);(s.items||[]).forEach(([p,t])=>{if(ok(p))o.push([p,t,s.ic,s.t])})});return o}
 function favMeta(k){const m=favList().find(x=>x[0]===k);return m?{t:m[1],ic:m[2]}:{t:TITLES[k]||k,ic:'📌'}}
 const isFav=k=>favs.indexOf(k)>=0;
 async function loadFavs(){
@@ -1907,6 +1907,15 @@ async function pDrw(){
 
 /* ---------- non-admin guard (same list as the legacy app) ---------- */
 const ADMIN_ONLY=['acc','act','staff','bk','tb','bs','pf','rpt_top','rpt_item','rpt_bs'];
+/* m77: deny-by-default for staff. Everything not listed here redirects to home. */
+const STAFF_OK=['dash','favs',
+ 'sales','sale_add','pos','pos_list','draft_add','drafts','sale_returns','ret_new','quotes','quote_add','q_list','q_add',
+ 'purchases','purchase_add','purchase_returns','po',
+ 'items','item_add','update_price','labels','variants','items_import','opening_stock_import','stock_count','serials','price_groups','units','categories','brands','warranties',
+ 'transfers','transfer_add','damaged','damaged_add',
+ 'rep','rep_add','set_service_types',
+ 'expenses','expense_add','expense_cats',
+ 'customers','suppliers','contacts_import','my_account'];
 
 /* ---------- staff cash screen (pStaffBal) ---------- */
 async function pStaffBal(){
