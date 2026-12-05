@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m132';
+const APP_VER='v2-2026-12-05-m133';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -361,6 +361,12 @@ async function beep(ok){const a=await ac();if(!a||a.state!=='running')return;try
 window.beep=beep;
 function scanFind(items,q){const s=String(q||'').trim().toLowerCase();if(!s)return null;
  return items.find(i=>String(i.sku||'').trim().toLowerCase()===s)||items.find(i=>String(i.barcode||'').trim().toLowerCase()===s)||items.find(i=>String(i.no)===s)||items.find(i=>String(i.old_id||'').trim().toLowerCase()===s)||items.find(i=>String(i.serial||'').trim().toLowerCase()===s)||null}
+function codePrefixClash(items,q){
+  const s=String(q||'').trim().toLowerCase();if(!s)return true;
+  const codes=i=>[i.sku,i.barcode,i.no,i.old_id,i.serial].map(v=>(v==null?'':String(v).trim().toLowerCase())).filter(Boolean);
+  for(const i of (items||[])){for(const c of codes(i)){if(c!==s&&c.indexOf(s)===0)return true}}
+  return false;
+}
 function scanBind(inp,cfg){
  if(!inp||inp._scan)return;inp._scan=1;
  ['pointerdown','keydown'].forEach(ev=>inp.addEventListener(ev,()=>{ac()},{once:true}));
@@ -371,7 +377,7 @@ function scanBind(inp,cfg){
   if(ok===false)return;
   beep(true);inp.value='';if(cfg.clear)cfg.clear();toast('اتضاف للفاتورة: '+it.name+' — كود '+String(it.sku||it.no||''),0);
  };
- inp.addEventListener('input',()=>{clearTimeout(tmr);const q=inp.value.trim();if(!q)return;tmr=setTimeout(()=>{const ex=scanFind(cfg.items(),q);if(ex)tryAdd(ex)},380)});
+ inp.addEventListener('input',()=>{clearTimeout(tmr);const q=inp.value.trim();if(!q)return;tmr=setTimeout(()=>{if(inp.value.trim()!==q)return;const ex=scanFind(cfg.items(),q);if(!ex)return;if(codePrefixClash(cfg.items(),q))return;tryAdd(ex)},900)});
  inp.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const q=inp.value.trim();if(!q)return;const ex=scanFind(cfg.items(),q)||(cfg.firstMatch?cfg.firstMatch(q):null);if(!ex)return toast('مفيش صنف بالكود ده',1);tryAdd(ex)});
 }
 window.scanBind=scanBind;
