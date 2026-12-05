@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m34';
+const APP_VER='v2-2026-12-05-m35';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -411,6 +411,87 @@ function shell(){
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
 const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw(),set_service_types:()=>pServiceTypes(),suppliers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['الموردون','موردين','الموردين','موردون'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}}),customers:()=>pAcc2().then(()=>{const s=document.querySelector('#ag');if(!s)return;const w=['العملاء','عملاء','العميل'];const v=[...s.options].map(o=>o.value).find(x=>w.indexOf(x)>=0);if(v){s.value=v;s.dispatchEvent(new Event('change'))}})};
+/* ---------- Update Price (m35) ---------- */
+async function pUpdPrice(){
+  const its=(await run(sb.from('items').select('id,no,name,sku,price').order('name').limit(3000)))||[];
+  window._upItems=its;
+  main(`<h1 class="pt">Update Price</h1><div class="card">
+  <p class="muted">الخطوات: 1) نزّل أسعار المنتجات الحالية. 2) عدّل عمود price في الملف. 3) ارفع الملف. 4) راجع وأرسل.</p>
+  <div class="row"><button class="btn g" onclick="upExport()">تصدير أسعار المنتجات</button></div>
+  <div style="margin-top:12px"><label>ملف الأسعار (CSV)</label><input type="file" id="upf" accept=".csv,text/csv"></div>
+  <p class="row"><button class="btn" id="uppv">عرض ومراجعة</button><button class="btn g" onclick="go('items')">رجوع</button></p>
+  <div id="uptb" style="margin-top:12px"></div></div>`);
+  $('#uppv').onclick=async()=>{
+    const f=$('#upf').files[0]; if(!f) return toast('اختر ملف',1);
+    const rows=parseCSV((await f.text()).replace(/^\ufeff/,''));
+    if(!rows.length) return toast('الملف فاضي',1);
+    const hdr=rows[0].map(x=>String(x).trim().toLowerCase());
+    const ci=n=>hdr.findIndex(h=>h===n);
+    const iSku=ci('sku'), iName=ci('name')>=0?ci('name'):ci('اسم المنتج'), iPrice=ci('price')>=0?ci('price'):ci('السعر');
+    if(iSku<0&&iName<0) return toast('الملف لازم يكون فيه عمود SKU أو name',1);
+    if(iPrice<0) return toast('الملف لازم يكون فيه عمود price',1);
+    const start=((iSku>=0&&hdr[iSku]==='sku')||(iName>=0&&hdr[iName]==='name')||(iPrice>=0&&hdr[iPrice]==='price'))?1:1;
+    const its=window._upItems, out=[];
+    for(let k=start;k<rows.length;k++){
+      const r=rows[k]||[];
+      const sku=String(iSku>=0?(r[iSku]||''):'').trim().toLowerCase();
+      const nm=String(iName>=0?(r[iName]||''):'').trim();
+      const np=num(r[iPrice]);
+      let it=sku?its.find(x=>String(x.sku||'').trim().toLowerCase()===sku):null;
+      if(!it&&nm) it=its.find(x=>String(x.name||'').trim().toLowerCase()===nm.toLowerCase());
+      out.push({it:it,sku:sku,nm:nm,old:it?Number(it.price||0):null,np:np,st:!it?'غير موجود':(Number(it.price||0)===np?'زي ما هو':'هيتغير')});
+    }
+    window._upPlan=out;
+    const ch=out.filter(x=>x.it&&x.st==='هيتغير');
+    $('#uptb').innerHTML=`<div class="tw"><table><thead><tr><th>المنتج</th><th>SKU</th><th>السعر الحالي</th><th>السعر الجديد</th><th>الحالة</th></tr></thead><tbody>
+    ${out.slice(0,500).map(x=>`<tr><td>${esc(x.it?x.it.name:(x.nm||'-'))}</td><td class="ltr">${esc(x.sku||'')}</td><td class="ltr">${x.old==null?'-':money(x.old)}</td><td class="ltr">${money(x.np)}</td><td>${x.st==='غير موجود'?'<span class="tag red">غير موجود</span>':esc(x.st)}</td></tr>`).join('')}
+    </tbody></table></div><p class="muted">هيتغير ${ch.length} صنف من ${out.length} سطر.</p>
+    ${ch.length?`<p class="row"><button class="btn" id="upgo">إرسال (تحديث ${ch.length} صنف)</button></p>`:''}`;
+    const g=$('#upgo');
+    if(g) g.onclick=async()=>{
+      g.disabled=true; let n=0;
+      for(const x of ch){ await run(sb.from('items').update({price:x.np,updated_at:new Date().toISOString()}).eq('id',x.it.id)); n++ }
+      toast('تم تحديث أسعار '+n+' صنف'); go('update_price');
+    };
+  };
+}
+async function upExport(){
+  const its=window._upItems||[];
+  const rows=[['sku','name','price']].concat(its.map(i=>[String(i.sku||''),String(i.name||''),String(i.price==null?'':i.price)]));
+  const csv=rows.map(r=>r.map(v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(',')).join('\n');
+  const b=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='prices-'+ymd(new Date())+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+/* ---------- labels (m35) ---------- */
+async function pLabels(){
+  const its=(await run(sb.from('items').select('id,name,sku,price').order('name').limit(3000)))||[];
+  window._lbItems=its; window._lb=window._lb||[];
+  main(`<h1 class="pt">طباعة الملصقات</h1><div class="card">
+  <div class="row"><div style="flex:2 1 260px"><label>المنتج</label><input id="lq" placeholder="ابحث بالاسم أو SKU" autocomplete="off"></div><div><label>عدد الملصقات</label><input id="ln" type="number" min="1" value="1"></div><div><label>تاريخ التعبئة</label><input id="ld" type="date" value="${ymd(new Date())}"></div></div>
+  <div id="lr" style="margin:8px 0"></div>
+  <div class="tw"><table><thead><tr><th>المنتج</th><th style="width:110px">عدد الملصقات</th><th>السعر</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
+  <p class="row"><button class="btn" id="lgo">عرض</button><button class="btn g" onclick="go('items')">رجوع</button></p>
+  <p class="muted">اكتب اسم المنتج فوق، اضغط عليه عشان يضاف، حدد عدد الملصقات، وبعدين اضغط عرض.</p></div>`);
+  const q=$('#lq'), r=$('#lr');
+  const draw=()=>{ const tb=$('#lb'); if(!tb) return;
+    tb.innerHTML=window._lb.map((x,i)=>`<tr><td>${esc(x.name)}</td><td><input type="number" min="1" value="${x.n}" onchange="window._lb[${i}].n=Math.max(1,parseInt(this.value)||1);lblDraw()"></td><td class="ltr">${money(x.price)}</td><td><button class="btn g s" onclick="window._lb.splice(${i},1);lblDraw()">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">ضيف منتج بالاسم فوق</td></tr>' };
+  window.lblDraw=draw; draw();
+  q.oninput=()=>{ const v=q.value.trim().toLowerCase(); if(!v){r.innerHTML='';return}
+    const L=window._lbItems.filter(i=>[i.name,i.sku].join(' ').toLowerCase().includes(v)).slice(0,8);
+    r.innerHTML=L.map(i=>`<div class="click" style="padding:8px;border-bottom:1px solid var(--line);cursor:pointer" onclick="window._lblAdd('${i.id}')">${esc(i.name)} <span class="ltr muted">${esc(i.sku||'')}</span> <span style="float:left">${money(i.price)}</span></div>`).join('')||'<p class="muted">مفيش منتج بالاسم ده</p>' };
+  window._lblAdd=id=>{ const it=window._lbItems.find(x=>x.id===id); if(!it)return;
+    const n=Math.max(1,parseInt($('#ln').value)||1); const ex=window._lb.find(x=>x.id===id);
+    if(ex) ex.n+=n; else window._lb.push({id:id,name:it.name,sku:it.sku,price:Number(it.price||0),n:n});
+    q.value=''; r.innerHTML=''; draw(); };
+  $('#lgo').onclick=()=>{ if(!window._lb.length) return toast('ضيف منتج الأول',1); lblPrint() };
+}
+function lblPrint(){
+  const dv=$('#ld'); const d=dv?dv.value:ymd(new Date());
+  const cells=[]; (window._lb||[]).forEach(x=>{ for(let k=0;k<x.n;k++) cells.push(x) });
+  const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
+  showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
+}
+Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels()});
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
