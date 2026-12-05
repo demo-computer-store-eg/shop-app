@@ -321,7 +321,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-l1';
+const APP_VER='v2-2026-12-05-m1';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -409,7 +409,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع')};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع')};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -1464,6 +1464,67 @@ const SHAPES={
 };
 function pShaped(id){const c=SHAPES[id];if(!c){pStub(id);return}pShape(c)}
 
+/* ===== products section (real data, average cost) ===== */
+function hzGet(){try{return sessionStorage.getItem('hz')==='1'}catch(e){return false}}
+function hzSet(v){try{sessionStorage.setItem('hz',v?'1':'0')}catch(e){}}
+function hzBox(){return `<label class="noprint" style="display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#123a5c;cursor:pointer;padding:7px 6px;border:1px solid #c8d3ea;border-radius:8px;background:#f6f9ff"><input type="checkbox" id="hz"${hzGet()?' checked':''} style="width:18px;height:18px;accent-color:#0b3fb3;margin:0"> إخفاء الأصناف اللي مخزونها صفر</label>`}
+async function pInv(){
+  const sel2='*,item_costs(cost)';
+  const items=await run(sb.from('items').select(sel2).order('no',{ascending:false}).limit(3000));
+  window._items=items;
+  main(`<div class="card"><div class="row"><input id="q" placeholder="بحث بالاسم / الموديل / السيريال"><select id="qc" class="fit"><option value="">كل الأقسام</option>${[...new Set(items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+  <button class="btn" onclick="itemForm()">+ صنف جديد</button><button class="btn g" onclick="exportItems()">تصدير CSV</button>${isAdmin()?'<button class="btn g" onclick="importForm()">استيراد CSV</button>':''}${hzBox()}</div>
+  <div class="muted" id="cnt"></div><div class="tw"><table><thead><tr><th>#</th><th>الصنف</th><th>القسم</th><th>الموديل</th><th>السيريال</th><th>الكمية</th><th>السعر</th><th>التكلفة</th></tr></thead><tbody id="tb"></tbody></table></div></div>`);
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),c=$('#qc').value,hz=hzGet();
+    const base=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial,i.brand,i.category,i.no].join(' ').toLowerCase().includes(q)));
+    const L=hz?base.filter(i=>(i.qty||0)>0):base;
+    $('#cnt').textContent=L.length+' صنف'+(hz?' — مخفي '+base.filter(i=>(i.qty||0)<=0).length+' صنف مخزونهم صفر':'');
+    $('#tb').innerHTML=L.slice(0,300).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td></tr>`).join('')+(L.length>300?'<tr><td colspan="8" class="muted">اعرض أول 300 نتيجة، استخدم البحث</td></tr>':'')};
+  $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
+}
+async function itemForm(id){
+  const it=id?window._items.find(x=>x.id===id):{qty:1,min_qty:0,price:0,condition:'استيراد'};
+  const cost=it.item_costs?.cost??'';
+  let moves=[];if(id)moves=await run(sb.from('stock_moves').select('*').eq('item_id',id).order('id',{ascending:false}).limit(8));
+  modal(`<h2>${id?'تعديل صنف #'+it.no:'صنف جديد'}</h2><form id="if">
+  <div class="f2">${fld('الاسم','name',it.name,'text','required')}${sel('القسم','category',CATS,it.category)}${fld('الماركة','brand',it.brand)}${fld('الموديل','model',it.model)}${fld('السيريال','serial',it.serial,'text','class="ltr"')}${fld('SKU / الباركود','sku',it.sku,'text','class="ltr"')}${sel('الحالة','condition',CONDS,it.condition)}
+  ${fld('الكمية'+(id?' (تتغير من الجرد/الاستلام)':''),'qty',it.qty,'number',id?'readonly':'min="0"')}${fld('حد التنبيه','min_qty',it.min_qty,'number')}${fld('سعر البيع','price',it.price,'number','step="any"')}${isAdmin()?fld('سعر التكلفة','cost',cost,'number','step="any"'):fld('سعر التكلفة','cost',cost,'number','readonly')}${fld('مكان التخزين','location',it.location)}</div>
+  <label>ملاحظات / مواصفات</label><textarea name="notes">${esc(it.notes)}</textarea>
+  <p class="row"><button class="btn">حفظ</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn g" onclick="recvForm('${id}')">استلام بضاعة</button><button type="button" class="btn r" onclick="delItem('${id}')">حذف</button>`:''}</p></form>
+  ${moves.length?`<h3>آخر الحركات</h3><table>${moves.map(m=>`<tr><td>${fdt(m.ts)}</td><td class="ltr">${m.delta>0?'+':''}${m.delta}</td><td>${esc(m.reason)}</td><td>${esc((m.user_email||'').split('@')[0])}</td></tr>`).join('')}</table>`:''}`);
+  $('#if').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);
+    const row={sku:(f.sku||'').trim(),name:f.name.trim(),category:f.category,brand:f.brand,model:f.model,serial:f.serial,condition:f.condition,min_qty:parseInt(f.min_qty)||0,price:num(f.price),location:f.location,notes:f.notes,updated_at:new Date().toISOString()};
+    if(!id)row.qty=parseInt(f.qty)||0;
+    const r=id?await run(sb.from('items').update(row).eq('id',id).select().single()):await run(sb.from('items').insert(row).select().single());
+    if(isAdmin()&&f.cost!=='')await run(sb.from('item_costs').upsert({item_id:r.id,cost:num(f.cost)}));
+    closeModal();toast('تم الحفظ');pInv()};
+}
+function recvForm(id){
+  const it=window._items.find(x=>x.id===id);
+  modal(`<h2>استلام بضاعة: ${esc(it.name)}</h2><form id="rf"><div class="f2">${fld('الكمية','qty','1','number','min="1" required')}${fld('سعر التكلفة للوحدة (اختياري)','cost',it.item_costs?.cost??'','number','step="any"')}${fld('المورد','supplier')}</div><p class="row"><button class="btn">استلام</button><button type="button" class="btn g" onclick="itemForm('${id}')">رجوع</button></p></form>`);
+  $('#rf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);await run(sb.rpc('receive_stock',{p_item:id,p_qty:parseInt(f.qty),p_cost:f.cost===''?null:num(f.cost),p_supplier:f.supplier}));closeModal();toast('تم الاستلام');pInv()};
+}
+async function delItem(id){if(!confirm('حذف الصنف نهائيا؟'))return;await run(sb.from('items').delete().eq('id',id));closeModal();pInv()}
+function csvEsc(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportItems(){
+  const rows=[['name','category','brand','model','serial','condition','qty','min_qty','price','cost','location','notes']];
+  window._items.forEach(i=>rows.push([i.name,i.category,i.brand,i.model,i.serial,i.condition,i.qty,i.min_qty,i.price,i.item_costs?.cost??'',i.location,i.notes]));
+  const b=new Blob(['\ufeff'+rows.map(r=>r.map(csvEsc).join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='inventory-'+ymd(new Date())+'.csv';a.click();
+}
+function parseCSV(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';if(r.some(x=>x!==''))rows.push(r);r=[]}else c+=ch}
+  r.push(c);if(r.some(x=>x!==''))rows.push(r);return rows}
+function importForm(){
+  modal(`<h2>استيراد أصناف من ملف CSV</h2><p class="muted">الأعمدة بالترتيب (الصف الأول عناوين): name, category, brand, model, serial, condition, qty, min_qty, price, cost, location, notes. يمكن تصدير ملف الآن واستخدامه كنموذج.</p><input type="file" id="cf" accept=".csv,text/csv"><p class="row"><button class="btn" id="ci">استيراد</button><button class="btn g" onclick="closeModal()">إلغاء</button></p>`);
+  $('#ci').onclick=async()=>{const f=$('#cf').files[0];if(!f)return toast('اختر ملف',1);const rows=parseCSV((await f.text()).replace(/^\ufeff/,'')).slice(1);
+    let n=0;for(let i=0;i<rows.length;i+=100){const part=rows.slice(i,i+100).filter(r=>r[0]);
+      const data=await run(sb.from('items').insert(part.map(r=>({name:r[0],category:r[1],brand:r[2],model:r[3],serial:r[4],condition:r[5],qty:parseInt(r[6])||0,min_qty:parseInt(r[7])||0,price:num(r[8]),location:r[10],notes:r[11]}))).select('id'));
+      const cs=data.map((d,k)=>({item_id:d.id,cost:num(part[k][9])})).filter((c,k)=>part[k][9]!==undefined&&part[k][9]!=='');
+      if(cs.length)await run(sb.from('item_costs').insert(cs));n+=data.length}
+    closeModal();toast('تم استيراد '+n+' صنف');pInv()};
+}
+
+/* ---------- sell ---------- */
 boot();
 </script>
 </body>
