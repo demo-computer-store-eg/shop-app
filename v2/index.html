@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m18';
+const APP_VER='v2-2026-12-05-m19';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -399,6 +399,7 @@ function shell(){
   <div class="ver">${APP_VER}<br><a href="#" onclick="logout();return false" style="color:#7e8db3">تسجيل خروج</a></div></div>
  <div id="main"></div>`;
  
+ if(!isAdmin()){document.querySelectorAll('#side button[data-p]').forEach(b=>{if(ADMIN_ONLY.indexOf(b.dataset.p)>=0){const it=b.closest('.it');const sec=b.closest('.sec');b.remove();if(it&&!it.children.length&&sec)sec.remove()}})}
  $('#burger').onclick=()=>openSide(!$('#side').classList.contains('open'));
  $('#scrim').onclick=()=>openSide(false);
  document.querySelectorAll('#side .sec>h3').forEach(h=>h.onclick=()=>{
@@ -407,8 +408,9 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>pBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw()};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew(),ret_s:()=>pRet('sale'),ret_p:()=>pRet('purchase'),inv:()=>pInv(),exp:()=>pExp(),act:()=>pAct(),tb:()=>pTb(),bs:()=>pBs(),pf:()=>pPf(),rpt_bs:()=>pBuySell(),rpt_item:()=>pItemMoves(),acc:()=>pAcc2(),bal:()=>isAdmin()?pBal():pStaffBal(),rep:()=>pRep(),repairs:()=>pRep(),count:()=>pCount(),ser:()=>pSer(),serial:()=>pSer(),bk:()=>pBk(),staff:()=>pStaff(),me:()=>pMe(),drw:()=>pDrw()};
 function go(p){
+ if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
  const sec=document.querySelector(`#side .sec>h3[data-p="${p}"]`);if(sec)sec.style.color='#fff';
@@ -1116,6 +1118,51 @@ async function pDrw(){
   const b=Number(r.balance);
   main(`<h1 class="pt">رصيد DEMO</h1><div class="card"><h2>رصيد ${esc(r.name||'DEMO')}</h2><div class="grid"><div class="stat"><span>الرصيد الحالي في الدرج</span><b>${money(b)}</b></div></div><p class="muted">للعرض فقط. قارن الرقم ده بالفلوس الموجودة فعلا في الدرج.</p>
   <h3>آخر الحركات</h3><div class="tw"><table><tr><th>التاريخ</th><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد بعدها</th></tr>${(r.rows||[]).map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.remarks||'')}</td><td>${x.debit>0?money(x.debit):''}</td><td>${x.credit>0?money(x.credit):''}</td><td>${money(x.bal)}</td></tr>`).join('')}</table></div></div>`);
+}
+
+/* ---------- non-admin guard (same list as the legacy app) ---------- */
+const ADMIN_ONLY=['acc','act','staff','bk','tb','bs','pf','rpt_top','rpt_item','rpt_bs'];
+
+/* ---------- staff cash screen (pStaffBal) ---------- */
+async function pStaffBal(){
+  let cl,sl;
+  try{[cl,sl]=await Promise.all([run(sb.rpc('customer_list')),run(sb.rpc('supplier_list'))])}catch(e){return main(`<h1 class="pt">قبض وصرف</h1><div class="card"><span class="tag red">تعذر تحميل الحسابات</span><p class="muted">${esc((e&&(e.message||e.details))||'')}</p></div>`)}
+  window._sp=(cl||[]).map(x=>({old_id:x.old_id,name:x.name,phone:x.phone,grp:x.grp||'العملاء'})).concat((sl||[]).map(x=>({old_id:x.old_id,name:x.name,phone:x.phone,grp:'الموردون'})));
+  main(`<h1 class="pt">قبض وصرف</h1><div class="card"><h2>قبض وصرف</h2><p class="muted">اضغط قبض أو صرف، وبعدين اختار الحساب. بيتسجل على خزنة DEMO.</p>
+  <div class="row" style="gap:8px"><button class="btn" style="flex:1;background:var(--green);font-size:18px;padding:14px" onclick="sqKind('pay_in')">قبض<small style="display:block;font-size:12px;font-weight:normal">استلام مبلغ من حساب</small></button><button class="btn r" style="flex:1;font-size:18px;padding:14px" onclick="sqKind('pay_out')">صرف<small style="display:block;font-size:12px;font-weight:normal">دفع مبلغ لحساب</small></button></div><div id="qbf"></div></div>`);
+}
+function sqKind(k){
+  window._qk=k;window._qp=null;
+  const t=k==='pay_in'?'قبض من حساب':'صرف لحساب';
+  $('#qbf').innerHTML=`<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><b>${t}</b>
+  <div style="margin-top:8px"><label>الحساب (ابحث بالاسم أو الموبايل واضغط عليه)</label><input id="qq" autocomplete="off" placeholder="اكتب اسم الحساب أو رقم الموبايل"></div>
+  <div id="ql"></div><div id="qc"></div>
+  <div class="row" style="margin-top:8px"><div><label>المبلغ</label><input id="qa" type="number" step="any" inputmode="decimal"></div><div><label>ملاحظة</label><input id="qn"></div></div>
+  <p class="muted" style="margin-top:8px">الصندوق: <b>DEMO (الدرج)</b></p>
+  <button class="btn ${k==='pay_in'?'':'r'}" style="margin-top:10px;${k==='pay_in'?'background:var(--green)':''}" onclick="sqSave()">تسجيل ${k==='pay_in'?'القبض':'الصرف'}</button>`;
+  $('#qq').oninput=()=>sqList($('#qq').value);
+  sqList('');
+}
+function sqList(q){
+  q=(q||'').trim().toLowerCase();const qd=q.replace(/\D/g,'');
+  const L=(window._sp||[]).filter(p=>!q||String(p.name||'').toLowerCase().includes(q)||(qd&&String(p.phone||'').replace(/\D/g,'').includes(qd)));
+  $('#ql').innerHTML=`<div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px">${L.slice(0,30).map(p=>`<div class="click" style="padding:8px;border-bottom:1px solid var(--line)" onclick="sqPick(${p.old_id})">${esc(p.name)} <span class="muted">${esc(p.grp||'')}</span> ${p.phone?'<span class="ltr muted">'+esc(p.phone)+'</span>':''}</div>`).join('')||'<p class="muted" style="padding:8px">مفيش حساب بالاسم ده</p>'}</div>`;
+}
+function sqPick(id){
+  window._qp=id;const p=(window._sp||[]).find(x=>x.old_id===id);
+  if(!p)return;
+  $('#qq').value=p.name;$('#ql').innerHTML='';
+  $('#qc').innerHTML=`<p style="margin-top:6px">الحساب المختار: <b>${esc(p.name)}</b> (${esc(p.grp||'')}) <button class="btn g s" onclick="sqKind(window._qk)">تغيير</button></p>`;
+  $('#qa').focus();
+}
+async function sqSave(){
+  const k=window._qk,id=window._qp,a=num($('#qa').value),n=$('#qn').value;
+  if(!id)return toast('اختار الحساب الأول',1);if(!(a>0))return toast('اكتب المبلغ',1);
+  const p=(window._sp||[]).find(x=>x.old_id===id);
+  if(!confirm((k==='pay_in'?'قبض ':'صرف ')+money(a)+' '+(k==='pay_in'?'من':'ل')+' حساب '+p.name+' - الصندوق: DEMO؟'))return;
+  const {error}=await sb.rpc('staff_add_entry',{p_party:id,p_kind:k,p_amount:a,p_note:n});
+  if(error)return toast(/Could not find|schema cache/i.test(error.message||'')?'القبض والصرف لسه مش مفعّل لحسابك':((error&&(error.message||error.details))||'تعذر التسجيل'),1);
+  toast('تم التسجيل على خزنة DEMO');sqKind(k);
 }
 
 async function pQuote(){
