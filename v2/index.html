@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m22';
+const APP_VER='v2-2026-12-05-m23';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -382,6 +382,7 @@ async function boot(){
  if(localStorage.getItem('demo_nr')==='1'&&!sessionStorage.getItem('demo_ok')){await sb.auth.signOut();localStorage.removeItem('demo_nr')}
  const {data:{session}}=await sb.auth.getSession();
  if(!session)return showLogin();
+ await loadShop();
  const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
  me=p;
  if(!p||!p.active){$('#app').innerHTML='<div class="login"><h1>DEMO</h1><p style="text-align:center">حسابك في انتظار موافقة المدير.</p><p style="text-align:center"><button class="btn g" onclick="logout()">خروج</button></p></div>';return}
@@ -712,7 +713,7 @@ async function printStmt(id){
     h+=`<tr><td>${esc(r.day)}</td><td>${esc((r.remarks||'')+(nm?' ← '+nm:''))}</td><td>${r.debit>0?money(r.debit):''}</td><td>${r.credit>0?money(r.credit):''}</td><td>${money(run_)}</td></tr>`;run_-=net}
   const bal=p.balance>0?'عليه '+money(p.balance):p.balance<0?'له '+money(-p.balance):'صفر';
   const w=docWin();
-  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:760px;margin:auto;font-size:12px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}td,th{border-bottom:1px dashed #999;padding:4px;text-align:right}h2,p{text-align:center;margin:4px}</style></head><body><div style="text-align:center"><img src="${LOGO}" style="width:130px;height:130px;border-radius:50%;display:block;margin:0 auto -4px"></div><h2 style="margin:9px 0 1px">DEMO Computer Store</h2><p style="margin:0">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>01100605106</p><hr><h2>كشف حساب: ${esc(p.name)}</h2><p>${esc(p.grp||'')}${p.phone?' | '+esc(p.phone):''}</p><p>الرصيد الحالي: <b>${bal}</b> - ${fdt(new Date().toISOString())}</p><table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (عليه)</th><th>دائن (له)</th><th>الرصيد</th></tr></thead>${h}</table>${trunc?'<p style="color:#b00"><b>تنبيه: الكشف مقطوع - معروض آخر '+all.length+' حركة فقط.</b></p>':''}<p>عدد الحركات: ${all.length}</p></body></html>`);w.document.close();
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:760px;margin:auto;font-size:12px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}td,th{border-bottom:1px dashed #999;padding:4px;text-align:right}h2,p{text-align:center;margin:4px}</style></head><body><div style="text-align:center"><img src="${LOGO}" style="width:130px;height:130px;border-radius:50%;display:block;margin:0 auto -4px"></div><h2 style="margin:9px 0 1px">${esc(SHOP.name)}</h2><p style="margin:0">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>${esc(SHOP.phone)}</p><hr><h2>كشف حساب: ${esc(p.name)}</h2><p>${esc(p.grp||'')}${p.phone?' | '+esc(p.phone):''}</p><p>الرصيد الحالي: <b>${bal}</b> - ${fdt(new Date().toISOString())}</p><table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (عليه)</th><th>دائن (له)</th><th>الرصيد</th></tr></thead>${h}</table>${trunc?'<p style="color:#b00"><b>تنبيه: الكشف مقطوع - معروض آخر '+all.length+' حركة فقط.</b></p>':''}<p>عدد الحركات: ${all.length}</p></body></html>`);w.document.close();
 }
 async function editPhone(id){
   const p=(PARTIES||[]).find(x=>x.old_id===id);if(!p)return;
@@ -971,12 +972,12 @@ function repairDocHTML(r){
   return '<style>'+SALE_CSS+REP_CSS+'</style><div class="page en rep">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Sale Order</div><div class="n">#'+esc(r.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
-   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'<div class="ident"><div class="names"><h1>'+esc(SHOP.name)+'</h1><p class="sl">'+esc(SHOP.sub)+'</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(r.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(r.phone?esc(r.phone):'—')+'</span></div>'+(r.address?'<div class="row"><span>Address</span><span class="addr" dir="auto">'+esc(r.address)+'</span></div>':'')+'</div>'
-   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:41mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
@@ -1010,7 +1011,7 @@ async function printRep(id){
   let r=(window._reps||[]).find(x=>x.id===id);
   if(!r)r=await run(sb.from('repairs').select('*').eq('id',id).single());
   const w=docWin();
-  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:380px;margin:auto}p{margin:5px 0}h2{text-align:center}</style></head><body><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>DEMO - إيصال صيانة</h2><p style="text-align:center">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>01100605106</p><hr><p><b>رقم:</b> ${r.id} | ${fdt(r.created_at)}</p><p><b>العميل:</b> ${esc(r.customer)} ${esc(r.phone)}</p><p><b>الجهاز:</b> ${esc(r.device)} ${esc(r.serial)}</p><p><b>الخدمة:</b> ${esc(r.service)}</p><p><b>المشكلة:</b> ${esc(r.problem)}</p><p><b>السعر:</b> ${money(r.price)} | <b>العربون:</b> ${money(r.deposit)} | <b>المتبقي:</b> ${money(r.price-r.deposit)}</p><p><b>الحالة:</b> ${esc(r.status)}</p><hr><p style="text-align:center">يرجى إحضار هذا الإيصال عند الاستلام</p></body></html>`);
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:380px;margin:auto}p{margin:5px 0}h2{text-align:center}</style></head><body><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>DEMO - إيصال صيانة</h2><p style="text-align:center">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>${esc(SHOP.phone)}</p><hr><p><b>رقم:</b> ${r.id} | ${fdt(r.created_at)}</p><p><b>العميل:</b> ${esc(r.customer)} ${esc(r.phone)}</p><p><b>الجهاز:</b> ${esc(r.device)} ${esc(r.serial)}</p><p><b>الخدمة:</b> ${esc(r.service)}</p><p><b>المشكلة:</b> ${esc(r.problem)}</p><p><b>السعر:</b> ${money(r.price)} | <b>العربون:</b> ${money(r.deposit)} | <b>المتبقي:</b> ${money(r.price-r.deposit)}</p><p><b>الحالة:</b> ${esc(r.status)}</p><hr><p style="text-align:center">يرجى إحضار هذا الإيصال عند الاستلام</p></body></html>`);
   w.document.close();
 }
 async function printRepInv(id){
@@ -1018,7 +1019,7 @@ async function printRepInv(id){
   if(!r)r=await run(sb.from('repairs').select('*').eq('id',id).single());
   const w=docWin();
   const paid=(+r.deposit||0)+(+r.received||0),rem=Math.max(0,(+r.price||0)-paid);
-  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:380px;margin:auto;font-size:13px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #999;padding:4px;text-align:right}h2,p{text-align:center;margin:4px}</style></head><body><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>DEMO Computer Store</h2><p>٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>01100605106</p><hr><p>بيع #ص${r.id} - ${fdt(r.delivered_at||r.created_at)}</p><p>${esc(r.customer||'')}</p><table><tr><th>الصنف</th><th>كمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr><tr><td>${esc(r.service||'')}${r.device?' - '+esc(r.device):''}${r.serial?'<br><small>S/N: '+esc(r.serial)+'</small>':''}${r.problem?'<br><small>'+esc(r.problem)+'</small>':''}</td><td>1</td><td>${money(r.price)}</td><td>${money(r.price)}</td></tr></table><h3>الإجمالي: ${money(r.price)}</h3><p>المدفوع: ${money(paid)}${r.deposit>0?' (منها عربون '+money(r.deposit)+')':''}${rem>0?' - المتبقي: '+money(rem)+' (على الحساب)':''}</p><p>شكرا لتعاملكم معنا</p></body></html>`);
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:380px;margin:auto;font-size:13px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #999;padding:4px;text-align:right}h2,p{text-align:center;margin:4px}</style></head><body><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>${esc(SHOP.name)}</h2><p>٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3<br>${esc(SHOP.phone)}</p><hr><p>بيع #ص${r.id} - ${fdt(r.delivered_at||r.created_at)}</p><p>${esc(r.customer||'')}</p><table><tr><th>الصنف</th><th>كمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr><tr><td>${esc(r.service||'')}${r.device?' - '+esc(r.device):''}${r.serial?'<br><small>S/N: '+esc(r.serial)+'</small>':''}${r.problem?'<br><small>'+esc(r.problem)+'</small>':''}</td><td>1</td><td>${money(r.price)}</td><td>${money(r.price)}</td></tr></table><h3>الإجمالي: ${money(r.price)}</h3><p>المدفوع: ${money(paid)}${r.deposit>0?' (منها عربون '+money(r.deposit)+')':''}${rem>0?' - المتبقي: '+money(rem)+' (على الحساب)':''}</p><p>شكرا لتعاملكم معنا</p></body></html>`);
   w.document.close();
 }
 
@@ -1263,6 +1264,18 @@ async function recDel(id){
   toast('تم الحذف');pRecords(ctx.kind);
 }
 
+
+/* ---------- shop identity (settings drive every printed document) ---------- */
+const SHOP={name:'DEMO Computer Store',sub:'All Computer services',phone:'01100605106',email:'democomputerstore@gmail.com',addr:'7 Sphinx Square, Computer Mall - 1st Floor F3'};
+const SHOP_KEYS={name:['اسم المحل','الاسم','name','shop_name'],sub:['الوصف','الشعار النصي','sub','tagline'],phone:['التليفون','الموبايل','الهاتف','phone','tel'],email:['الإيميل','البريد','email'],addr:['العنوان','address']};
+async function loadShop(){
+  try{
+    const R=(await run(sb.from('app_records').select('name,value').eq('kind','set_company')))||[];
+    R.forEach(x=>{const n=String(x.name||'').trim(),v=String(x.value||'').trim();if(!n||!v)return;
+      for(const k in SHOP_KEYS){if(SHOP_KEYS[k].indexOf(n)>=0){SHOP[k]=v;break}}});
+  }catch(e){}
+}
+
 async function pQuote(){
   QSRC=await run(sb.from('items').select('id,name,model,serial,sku,qty,price,category').order('name').limit(3000));
   if(!QED)QC=[];
@@ -1378,12 +1391,12 @@ function quoteDocHTML(q){
   return '<style>'+SALE_CSS+'</style><div class="page en sale">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Quotation</div><div class="n">#'+esc(q.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
-   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'<div class="ident"><div class="names"><h1>'+esc(SHOP.name)+'</h1><p class="sl">'+esc(SHOP.sub)+'</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(q.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(q.phone?esc(q.phone):'-')+'</span></div></div>'
-   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
@@ -1519,12 +1532,12 @@ function cnDocHTML(n){
   return '<style>'+SALE_CSS+SALE_ADDR_CSS+'</style><div class="page en sale">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Credit Note</div><div class="n">#'+esc(n.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
-   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'<div class="ident"><div class="names"><h1>'+esc(SHOP.name)+'</h1><p class="sl">'+esc(SHOP.sub)+'</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
    +'<div class="box"><h3>'+(isS?'Customer Details':'Supplier Details')+'</h3><div class="row"><span>Name</span><span>'+esc(n.party_name||'—')+'</span></div><div class="row"><span>Type</span><span>'+(isS?'Sales Return':'Purchase Return')+'</span></div></div>'
-   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
@@ -1718,7 +1731,7 @@ function repReceiptHTML(r){
   return '<style>'+SALE_CSS+REC_CSS+'</style><div class="page en rec">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Repair Receipt</div><div class="n">#'+esc(r.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
-   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'<div class="ident"><div class="names"><h1>'+esc(SHOP.name)+'</h1><p class="sl">'+esc(SHOP.sub)+'</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
@@ -1726,9 +1739,9 @@ function repReceiptHTML(r){
    +'<div class="row"><span>Name</span><span>'+esc(r.customer||'\u2014')+'</span></div>'
    +'<div class="row"><span>Phone</span><span class="ltr">'+(r.phone?esc(r.phone):'\u2014')+'</span></div>'+(r.address?'<div class="row"><span>Address</span><span class="addr" dir="auto">'+esc(r.address)+'</span></div>':'')+'</div>'
    +'<div class="box"><h3>Our Details</h3>'
-   +'<div class="row"><span>Phone</span><span class="ltr">01100605106</span></div>'
-   +'<div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div>'
-   +'<div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
+   +'<div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div>'
+   +'<div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div>'
+   +'<div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
    +'<div class="box"><h3>Device Details</h3>'
    +'<div class="row"><span>Device</span><span>'+esc(r.device||'\u2014')+'</span></div>'
@@ -1764,12 +1777,12 @@ function saleDocHTML(s){
   return '<style>'+SALE_CSS+SALE_ADDR_CSS+'</style><div class="page en sale">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Sale Order</div><div class="n">#'+esc(s.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
-   +'<div class="ident"><div class="names"><h1>DEMO Computer Store</h1><p class="sl">All Computer services</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
+   +'<div class="ident"><div class="names"><h1>'+esc(SHOP.name)+'</h1><p class="sl">'+esc(SHOP.sub)+'</p></div><img class="logo" src="'+LOGO+'" alt=""></div>'
    +'</div>'
    +'<div class="wrap">'
    +'<div class="info">'
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(s.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(s.phone?esc(s.phone):'—')+'</span></div>'+(s.address?'<div class="row"><span>Address</span><span class="addr" dir="auto">'+esc(s.address)+'</span></div>':'')+'</div>'
-   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">01100605106</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">democomputerstore@gmail.com</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">7 Sphinx Square, Computer Mall - 1st Floor F3</span></div></div>'
+   +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
    +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
@@ -1918,7 +1931,7 @@ async function purView(id){
 async function printPur(id){
   const p=await run(sb.from('purchases').select('*,purchase_lines(*)').eq('id',id).single());
   const w=docWin();
-  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>شراء ${id}</title><style>body{font-family:Tahoma;max-width:380px;margin:auto;font-size:13px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #999;padding:4px;text-align:right}h2,p{text-align:center;margin:4px}</style></head><body><style>@media print{.noprint{display:none!important}}</style><div class="noprint" style="position:sticky;top:0;background:#fff;padding:10px;text-align:center;border-bottom:1px solid #bbb;z-index:9"><button onclick="var u='${location.origin+location.pathname}';window.close();setTimeout(function(){location.href=u},400)" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#1e6bff;color:#fff">✕ إغلاق والرجوع للتطبيق</button> <button onclick="print()" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#eef2f7">طباعة</button></div><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>DEMO Computer Store</h2><p>فاتورة شراء #${p.id} - ${fdt(p.created_at)}</p><p>${esc(p.supplier||'')}</p><table><tr><th>الصنف</th><th>كمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>${p.purchase_lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.qty}</td><td>${money(l.cost)}</td><td>${money(l.cost*l.qty)}</td></tr>`).join('')}</table><h3>الإجمالي: ${money(p.total)}</h3><p>المدفوع: ${money(p.paid)} ${p.total>p.paid?' - المتبقي: '+money(p.total-p.paid):''}</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>شراء ${id}</title><style>body{font-family:Tahoma;max-width:380px;margin:auto;font-size:13px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #999;padding:4px;text-align:right}h2,p{text-align:center;margin:4px}</style></head><body><style>@media print{.noprint{display:none!important}}</style><div class="noprint" style="position:sticky;top:0;background:#fff;padding:10px;text-align:center;border-bottom:1px solid #bbb;z-index:9"><button onclick="var u='${location.origin+location.pathname}';window.close();setTimeout(function(){location.href=u},400)" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#1e6bff;color:#fff">✕ إغلاق والرجوع للتطبيق</button> <button onclick="print()" style="font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#eef2f7">طباعة</button></div><div style="text-align:center"><img src="${LOGO}" style="width:90px;height:90px;border-radius:50%"></div><h2>${esc(SHOP.name)}</h2><p>فاتورة شراء #${p.id} - ${fdt(p.created_at)}</p><p>${esc(p.supplier||'')}</p><table><tr><th>الصنف</th><th>كمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>${p.purchase_lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.qty}</td><td>${money(l.cost)}</td><td>${money(l.cost*l.qty)}</td></tr>`).join('')}</table><h3>الإجمالي: ${money(p.total)}</h3><p>المدفوع: ${money(p.paid)} ${p.total>p.paid?' - المتبقي: '+money(p.total-p.paid):''}</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();
 }
 async function editSale(id){const s=await run(sb.from('sales').select('*,sale_lines(*),sale_pays(*)').eq('id',id).single());
   const ids=s.sale_lines.filter(l=>l.item_id).map(l=>l.item_id);const cur={};if(ids.length){(await run(sb.from('items').select('id,qty').in('id',ids))).forEach(i=>cur[i.id]=i.qty)}
