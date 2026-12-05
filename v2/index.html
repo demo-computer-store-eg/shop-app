@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m104';
+const APP_VER='v2-2026-12-05-m105';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2349,7 +2349,7 @@ function quoteDocHTML(q){
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(q.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(q.phone?esc(q.phone):'-')+'</span></div></div>'
    +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
-   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th>'+(hasV?'<th class="c" style="width:28mm">VAT</th>':'')</tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th>'+(hasV?'<th class="c" style="width:28mm">VAT</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
    +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(q.note||'No notes')+'</span><span></span></div><div class="row"><span>Valid until</span><span>'+esc(untilTxt)+' ('+vd+' days)</span></div></div></div>'
    +'<div class="totals">'
