@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m47';
+const APP_VER='v2-2026-12-05-m48';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3161,7 +3161,7 @@ function printBs(B){
 async function pPf(){
   const t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1);
   const d0=ymd(f),d1=ymd(t);
-  main(`<div class="card"><h2>تقرير الأرباح</h2><p class="muted">الإيراد ناقص التكلفة لكل صنف ولكل عميل ولكل فاتورة. الأرباح محسوبة بنفس طريقة البرنامج: سعر البيع - تكلفة القطعة.</p>
+  main(`<div class="card"><h2>تقرير الأرباح</h2><p class="muted">الإيراد ناقص التكلفة لكل صنف ولكل عميل ولكل فاتورة (الربح الإجمالي)، وبعده مصاريف الفترة وصافي الربح = الربح الإجمالي - المصاريف. التكلفة بمتوسط التكلفة مش FIFO.</p>
   <div class="row"><div><label>من</label><input type="date" id="pff" value="${d0}"></div><div><label>إلى</label><input type="date" id="pft" value="${d1}"></div>
   <button class="btn" id="pfg" style="margin-top:20px">عرض</button><button class="btn g" id="pfp" style="margin-top:20px">طباعة</button></div>
   <div class="row" style="margin-top:10px"><button class="btn g" id="pfA">حسب الصنف</button><button class="btn g" id="pfB">حسب العميل</button><button class="btn g" id="pfC">حسب الفاتورة</button></div>
@@ -3172,6 +3172,12 @@ async function pPf(){
     const lines=await pfLines(from,to);
     window._PF={by:window._PF.by,lines,from,to};
     const T=pfTotals(lines);
+    const EXP=(await run(sb.from('expenses').select('day,amount,category').gte('day',from).lte('day',to).limit(4000)))||[];
+    const eg={};EXP.forEach(x=>{const k=String(x.category||'').trim()||'أخرى';if(!eg[k])eg[k]={n:0,s:0};eg[k].n++;eg[k].s+=Number(x.amount)||0});
+    const ekeys=Object.keys(eg).sort((a,b)=>eg[b].s-eg[a].s);
+    const eTot=EXP.reduce((s2,x)=>s2+(Number(x.amount)||0),0);
+    const net=T.profit-eTot;
+    window._PF.exp={EXP:EXP,eg:eg,ekeys:ekeys,eTot:eTot,net:net};
     const rows=pfAgg(lines,window._PF.by).sort((a,b)=>(b.rev-b.cost)-(a.rev-a.cost));
     const isInv=window._PF.by==='doc';
     const head=isInv?'<td class="hd">الفاتورة</td><td class="hd">التاريخ</td><td class="hd">العميل</td><td class="hd">الإيراد</td><td class="hd">التكلفة</td><td class="hd">الربح</td><td class="hd">الهامش</td>'
@@ -3185,7 +3191,13 @@ async function pPf(){
     $('#pfr').innerHTML=`<div class="grid"><div class="stat"><span>الإيراد</span><b>${money(T.rev)}</b></div><div class="stat"><span>التكلفة</span><b>${money(T.cost)}</b></div><div class="stat"><span>الربح</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div><div class="stat"><span>الهامش</span><b>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</b></div></div>
     <div class="tw" style="margin-top:10px"><table><tr>${head}</tr>${body}
     <tr style="background:var(--line);font-weight:bold"><td colspan="${isInv?3:2}">الإجمالي</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></table></div>
-    <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'} عدد السطور: ${lines.length}</p>`;
+    <p class="muted">${T.noCost?`فيه ${T.noCost} سطر إيرادهم ${money(T.noCostRev)} جنيه من غير تكلفة مسجلة - الربح محسوب عليهم كامل.`:'كل السطور ليها تكلفة مسجلة.'} عدد السطور: ${lines.length}</p>
+    <h3 style="margin-top:16px">مصاريف الفترة</h3>
+    <div class="tw"><table><tr><td class="hd">فئة المصاريف</td><td class="hd">العدد</td><td class="hd">المبلغ</td></tr>
+    ${ekeys.map(k=>`<tr><td>${esc(k)}</td><td class="ltr">${eg[k].n}</td><td class="ltr">${money(eg[k].s)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">مفيش مصاريف في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>إجمالي المصاريف</td><td class="ltr">${EXP.length}</td><td class="ltr">${money(eTot)}</td></tr></table></div>
+    <div class="grid" style="margin-top:10px"><div class="stat"><span>الربح الإجمالي</span><b style="color:${T.profit>=0?'var(--green)':'var(--red)'}">${money(T.profit)}</b></div><div class="stat"><span>المصاريف</span><b>${money(eTot)}</b></div><div class="stat"><span>صافي الربح</span><b style="color:${net>=0?'var(--green)':'var(--red)'}">${money(net)}</b></div><div class="stat"><span>هامش صافي</span><b>${T.rev?(net/T.rev*100).toFixed(1):'0'}%</b></div></div>
+    <p class="muted">تحقق: الإيراد ${money(T.rev)} - التكلفة ${money(T.cost)} = الربح الإجمالي ${money(T.profit)}؛ الربح الإجمالي ${money(T.profit)} - المصاريف ${money(eTot)} = صافي الربح ${money(net)}. المصاريف دي هي نفسها اللي في تقرير المصاريف لنفس الفترة.</p>`;
   };
   const setBy=b=>{window._PF.by=b;draw()};
   $('#pfA').onclick=()=>setBy('item');$('#pfB').onclick=()=>setBy('cust');$('#pfC').onclick=()=>setBy('doc');
@@ -3207,6 +3219,8 @@ function printPf(P){
   <table><tr>${head}</tr><tbody>${body}
   <tr class="tot"><td colspan="2">الإجمالي</td><td>${money(T.rev)}</td><td>${money(T.cost)}</td><td>${money(T.profit)}</td><td>${T.rev?(T.profit/T.rev*100).toFixed(1):'0'}%</td></tr></tbody></table>
   ${T.noCost?`<p>${T.noCost} سطر من غير تكلفة مسجلة (إيراد ${money(T.noCostRev)} جنيه) - مش داخل في الربح</p>`:''}
+  ${P.exp?`<h2 style="margin-top:16px">مصاريف الفترة</h2><table><tr><td class="hd">فئة المصاريف</td><td class="hd">العدد</td><td class="hd">المبلغ</td></tr>${P.exp.ekeys.map(k=>`<tr><td>${esc(k)}</td><td>${P.exp.eg[k].n}</td><td>${money(P.exp.eg[k].s)}</td></tr>`).join('')||'<tr><td colspan="3">مفيش مصاريف في الفترة دي</td></tr>'}<tr class="tot"><td>إجمالي المصاريف</td><td>${P.exp.EXP.length}</td><td>${money(P.exp.eTot)}</td></tr></table>
+  <table style="margin-top:10px"><tr class="tot"><td>الربح الإجمالي</td><td>${money(T.profit)}</td></tr><tr class="tot"><td>المصاريف</td><td>${money(P.exp.eTot)}</td></tr><tr class="tot"><td>صافي الربح</td><td>${money(P.exp.net)}</td></tr><tr class="tot"><td>هامش صافي</td><td>${T.rev?(P.exp.net/T.rev*100).toFixed(1):'0'}%</td></tr></table>`:''}
   </body></html>`);
   w.document.close();
 }
