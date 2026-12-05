@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m29';
+const APP_VER='v2-2026-12-05-m30';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2902,13 +2902,15 @@ async function pExpCats(){
 const DMG_TAG='تالف';
 async function pDamaged(){
   const L=(await run(sb.from('stock_moves').select('*').ilike('reason','%'+DMG_TAG+'%').order('id',{ascending:false}).limit(800)))||[];
-  const tot=L.reduce((s,x)=>s-Math.min(0,Number(x.delta)||0),0);
-  window._dmg=L;
+  const undone={};L.forEach(x=>{const m=/تراجع عن تالف #(\d+)/.exec(x.reason||'');if(m)undone[m[1]]=1});
+  const isUndo=x=>/^تراجع عن تالف/.test(x.reason||'');
+  const tot=L.filter(x=>!isUndo(x)&&!undone[String(x.id)]).reduce((s,x)=>s-Math.min(0,Number(x.delta)||0),0);
+  window._dmg=L;window._dmgUndone=undone;
   main(`<h1 class="pt">المخزون التالف</h1><div class="card">
   <div class="row"><button class="btn" onclick="go('damaged_add')">+ أضف تالف</button><button class="btn g" id="dp">طباعة</button></div>
   <p class="muted">كل سطر هنا اتخصم فعلاً من مخزون الصنف. إجمالي الوحدات التالفة: <b>${money(tot)}</b> وحدة على ${L.length} حركة.</p>
   <div class="tw"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>أضيفت بواسطة</th><th>خيار</th></tr></thead><tbody>
-  ${L.map(x=>{const canc=/\[ملغي\]/.test(x.reason||'');return `<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}${canc?' <span class="tag amber">ملغي</span>':''}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td><td>${(isAdmin()&&!canc&&Number(x.delta)<0)?`<button class="btn g s" onclick="dmgUndo(${x.id},'${x.item_id}',${Math.abs(Number(x.delta)||0)},'${String(x.reason||'').replace(/'/g,'')}')">تراجع</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">مفيش تالف مسجل</td></tr>'}
+  ${L.map(x=>{const u=isUndo(x),canc=!!undone[String(x.id)];return `<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${u?'+':''}${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}${canc?' <span class="tag amber">ملغي</span>':''}${u?' <span class="tag green">تراجع</span>':''}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td><td>${(isAdmin()&&!canc&&!u&&Number(x.delta)<0)?`<button class="btn g s" onclick="dmgUndo(${x.id},'${x.item_id}',${Math.abs(Number(x.delta)||0)},'${String(x.reason||'').replace(/'/g,'')}')">تراجع</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">مفيش تالف مسجل</td></tr>'}
   </tbody></table></div></div>`);
   $('#dp').onclick=()=>{if(!L.length)return toast('مفيش تالف مسجل',1);
     printTbl('المخزون التالف','إجمالي '+money(tot)+' وحدة على '+L.length+' حركة',
@@ -3098,7 +3100,6 @@ window.dmgUndo=async function(mid,itemId,qty,reason){
   const r=await run(sb.from('items').select('id,qty').eq('id',itemId).single());
   const now=Number(r.qty)||0;
   await run(sb.rpc('adjust_stock',{p_item:itemId,p_new:now+q,p_reason:'تراجع عن تالف #'+mid}));
-  try{await sb.from('stock_moves').update({reason:String(reason||'').replace(/\s*\[ملغي\]\s*$/,'')+' [ملغي]'}).eq('id',mid)}catch(e){}
   toast('تم التراجع — الكمية رجعت');pDamaged();
 };
 
@@ -3176,12 +3177,14 @@ async function pRptDamaged(){
     `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
   const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
     const L=(await run(sb.from('stock_moves').select('*').ilike('reason','%تالف%').gte('ts',a+'T00:00:00').lte('ts',b+'T23:59:59').order('id',{ascending:false}).limit(1000)))||[];
-    const live=L.filter(x=>!/\[ملغي\]/.test(x.reason||''));
+    const undone={};L.forEach(x=>{const m=/تراجع عن تالف #(\d+)/.exec(x.reason||'');if(m)undone[m[1]]=1});
+    const isU=x=>/^تراجع عن تالف/.test(x.reason||'');
+    const live=L.filter(x=>!isU(x)&&!undone[String(x.id)]);
     const tot=live.reduce((s,x)=>s-Math.min(0,Number(x.delta)||0),0);
     window._rd={L,live,tot,a,b};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الحركات</span><b>${L.length}</b></div><div class="stat"><span>وحدات تالفة (بعد التراجع)</span><b>${money(tot)}</b></div><div class="stat"><span>ملغية</span><b>${L.length-live.length}</b></div></div>
     <div class="tw"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>بواسطة</th></tr></thead><tbody>
-    ${L.map(x=>`<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}${/\[ملغي\]/.test(x.reason||'')?' <span class="tag amber">ملغي</span>':''}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش تالف في الفترة دي</td></tr>'}
+    ${L.map(x=>`<tr><td class="ltr">${fdt(x.ts)}</td><td>${esc(x.item_name||('#'+x.item_id))}</td><td class="ltr">${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}${undone[String(x.id)]?' <span class="tag amber">ملغي</span>':''}${isU(x)?' <span class="tag green">تراجع</span>':''}</td><td class="ltr">${esc(String(x.user_email||'').split('@')[0])}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش تالف في الفترة دي</td></tr>'}
     </tbody></table></div>`};
   ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
   $('#rp').onclick=()=>{const R=window._rd;if(!R)return;printTbl('تقرير المخزون التالف',R.a+' إلى '+R.b+' — وحدات تالفة '+money(R.tot),'<td class="hd">التاريخ</td><td class="hd">الصنف</td><td class="hd">الكمية</td><td class="hd">السبب</td>',R.L.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc(x.item_name||'')}</td><td>${money(Math.abs(Number(x.delta)||0))}</td><td>${esc(x.reason||'')}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td>${money(R.tot)}</td><td></td></tr>`)};
