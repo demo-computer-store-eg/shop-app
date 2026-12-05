@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m115';
+const APP_VER='v2-2026-12-05-m116';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1176,7 +1176,7 @@ function bootRoute(){
   go(isAdmin()?'dash':'sale_add',true);
 }
 window.addEventListener('hashchange',()=>{try{bootRoute()}catch(e){}});
-function main(h){MDRILL.length=0;$('#main').innerHTML=h;try{pageFavBtn()}catch(e){}try{const h=$('#main').querySelector('h1.pt');let t='';if(h){const c=h.cloneNode(true);c.querySelectorAll('button,input,select,svg').forEach(function(x){x.remove()});t=c.textContent.replace(/\s+/g,' ').trim()}setDocTitle(page,t)}catch(e){}}
+function main(h){MDRILL.length=0;$('#main').innerHTML=h;try{pageFavBtn()}catch(e){}try{const cl=function(el){const c=el.cloneNode(true);c.querySelectorAll('button,input,select,svg').forEach(function(x){x.remove()});return c.textContent.replace(/\s+/g,' ').trim()};let t='';const h=$('#main').querySelector('h1.pt');if(h)t=cl(h);if(!t){const h2=$('#main').querySelector('h2');if(h2)t=cl(h2)}setDocTitle(page,t)}catch(e){}}
 
 /* ---------- stub for screens not built yet ---------- */
 const STUB_TXT={
