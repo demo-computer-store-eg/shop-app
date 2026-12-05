@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m30';
+const APP_VER='v2-2026-12-05-m31';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3317,6 +3317,32 @@ Object.assign(PORTED,{
   rpt_service:()=>pRptService(),
   rpt_salesrep:()=>pRptSalesRep()
 });
+
+/* ================= m31: users + roles ================= */
+async function pRoles(){
+  const P=(await run(sb.from('profiles').select('id,name,email,role,active').order('created_at')))||[];
+  const adm=P.filter(p=>p.role==='admin'),stf=P.filter(p=>p.role!=='admin');
+  const nAdmin=ADMIN_ONLY.length;
+  window._roles={P,adm,stf};
+  main(`<h1 class="pt">الصلاحيات</h1>
+  <div class="card"><h2>الأدوار</h2>
+  <div class="tw"><table><thead><tr><th>الدور</th><th>الوصف</th><th>عدد المستخدمين</th><th>خيار</th></tr></thead><tbody>
+  <tr><td><b>مدير</b></td><td class="muted">كل الشاشات، تعديل الحسابات والدفتر، اعتماد الجرد، التراجع عن التالف، وإدارة الموظفين.</td><td class="ltr">${adm.length}</td><td><button class="btn s" onclick="go('staff')">إدارة</button></td></tr>
+  <tr><td><b>موظف</b></td><td class="muted">البيع والشراء والصيانة والمخزون والقبض على الحسابات — من غير ${nAdmin} شاشة إدارة.</td><td class="ltr">${stf.length}</td><td><button class="btn s" onclick="go('staff')">إدارة</button></td></tr>
+  </tbody></table></div>
+  <p class="muted">الدورين دول هما اللي الكود بيعتمد عليهم فعلاً، وكل صلاحية فيهم مطبقة على الشاشات نفسها. أي دور مخصص محتاج بناء.</p></div>
+  <div class="card"><h2>المستخدمين</h2>
+  <div class="row"><button class="btn g" id="rlp">طباعة</button><button class="btn" onclick="go('staff')">إضافة / تعديل مستخدم</button></div>
+  <div class="tw"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th></tr></thead><tbody>
+  ${P.map(p=>`<tr><td>${esc(p.name||'')}</td><td class="ltr">${esc(p.email||'')}</td><td>${p.role==='admin'?'مدير':'موظف'}</td><td>${p.active?'<span class="tag green">نشط</span>':'<span class="tag amber">موقوف</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش مستخدمين</td></tr>'}
+  </tbody></table></div></div>`);
+  $('#rlp').onclick=()=>{const R=window._roles;
+    printTbl('الصلاحيات','مدير '+R.adm.length+' · موظف '+R.stf.length,
+      '<td class="hd">الاسم</td><td class="hd">البريد</td><td class="hd">الدور</td><td class="hd">الحالة</td>',
+      R.P.map(p=>`<tr><td>${esc(p.name||'')}</td><td>${esc(p.email||'')}</td><td>${p.role==='admin'?'مدير':'موظف'}</td><td>${p.active?'نشط':'موقوف'}</td></tr>`).join(''),
+      `<tr class="tot"><td>الإجمالي</td><td></td><td>${R.P.length}</td><td></td></tr>`)};
+}
+Object.assign(PORTED,{users:()=>pStaff(),roles:()=>pRoles()});
 
 boot();
 </script>
