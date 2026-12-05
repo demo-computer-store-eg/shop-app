@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m37';
+const APP_VER='v2-2026-12-05-m38';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -548,6 +548,7 @@ function lkSet(items){
 }
 function lkDl(){
   if(!window._lkC) lkSet(window._items||[]);
+  if(!(window._lkC||[]).length) window._lkC=CATS.slice();
   return `<datalist id="dlCat">${(window._lkC||[]).map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist><datalist id="dlBr">${(window._lkB||[]).map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>`;
 }
 async function pCats(){
@@ -2608,6 +2609,7 @@ async function pInv(){
   $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
 }
 async function itemForm(id){
+  if(!window._items){ try{ window._items=await run(sb.from('items').select('id,name,category,brand').order('name').limit(3000)) }catch(e){} }
   const it=id?window._items.find(x=>x.id===id):{qty:1,min_qty:0,price:0,condition:'استيراد'};
   const cost=it.item_costs?.cost??'';
   let moves=[];if(id)moves=await run(sb.from('stock_moves').select('*').eq('item_id',id).order('id',{ascending:false}).limit(8));
@@ -3684,7 +3686,6 @@ async function pMfgSettings(){
   <p class="muted">إعدادات التصنيع محفوظة مع باقي إعدادات البرنامج، وبتتطبق على أوامر الإنتاج الجديدة.</p></div>`);
   $('#ms').onclick=async()=>{await mfgSet('consume',$('#m1').checked?'1':'0');await mfgSet('costfrom',$('#m2').checked?'1':'0');toast('تم الحفظ');pMfgSettings()};
 }
-
 /* ---------- تقرير التصنيع ---------- */
 async function pMfgReport(){
   main(rptCard('تقرير التصنيع','الكمية المنتجة وتكلفتها من أوامر الإنتاج المسجلة.',
