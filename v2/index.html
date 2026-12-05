@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m5';
+const APP_VER='v2-2026-12-05-m6';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -407,7 +407,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct()};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs()};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -525,6 +525,57 @@ function qDraw(){
     +'<td><button class="btn g s" onclick="QC.splice('+i+',1);qDraw()">✕</button></td></tr>'}).join('')
     :'<tr><td colspan="5" class="muted">لسه مفيش بنود - ابحث فوق واضغط على الصنف، أو استخدم "بند حر"</td></tr>';
   var t=qSum(),el=$('#qtt');if(el)el.textContent=money(t.tot);
+}
+
+/* ---------- payment accounts: dashboard + journal ---------- */
+async function pAccDash(){
+  const rows=await tbRows(null);
+  const funds=rows.filter(r=>r.grp==='الصناديق');
+  const tot=funds.reduce((s,r)=>s+Number(r.bal),0);
+  const tbDiff=rows.reduce((s,r)=>s+Number(r.debit)-Number(r.credit),0);
+  main(`<h1 class="pt">لوحة الحسابات</h1>
+  <div class="card"><h2>حسابات الدفع (الخزائن)</h2>
+  <p class="muted">كل صندوق / فيزا / محفظة ورصيده من الدفاتر. نفس الأرصدة دي هي اللي بتظهر في "الخزائن" جوه الميزانية العمومية.</p>
+  <div class="cards">${funds.map(f=>`<div class="card" style="margin:0"><div class="mut">${esc(f.name)}</div><div style="font-size:22px;font-weight:700;margin:4px 0">${money(f.bal)}</div><div class="mut">مدين ${money(f.debit)} · دائن ${money(f.credit)}</div></div>`).join('')||'<p class="muted">مفيش حسابات دفع مسجلة</p>'}</div>
+  <p style="margin-top:14px;font-size:15px">إجمالي حسابات الدفع: <b>${money(tot)}</b></p>
+  <p class="muted">${Math.abs(tbDiff)>0.004?'فيه فرق في الدفتر '+money(tbDiff)+' جنيه — مستندات متسجلة ناحية واحدة.':'الدفتر متوازن: المدين = الدائن.'}</p>
+  <div class="row"><button class="btn" id="adj">قيود اليومية</button><button class="btn g" id="adc">دليل الحسابات</button></div></div>`);
+  $('#adj').onclick=()=>go('acc_journal');
+  $('#adc').onclick=()=>go('acc_chart');
+}
+async function pJournal(){
+  const l=await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).limit(800));
+  const rows=await tbRows(null);
+  const nm={};(rows||[]).forEach(r=>{nm[String(r.party_id)]=r.name});
+  window._JL={l:l||[],nm};
+  main(`<h1 class="pt">قيد اليومية</h1><div class="card">
+  <div class="row"><div><label>من</label><input type="date" id="jf1"></div><div><label>إلى</label><input type="date" id="jf2"></div><div style="flex:2 1 220px"><label>بحث (حساب أو بيان)</label><input id="jq" placeholder="اكتب اسم الحساب أو البيان"></div></div>
+  <div class="row"><button class="btn" id="jgo">عرض</button><button class="btn g" id="jp">طباعة</button></div>
+  <div id="jr" style="margin-top:12px"></div></div>`);
+  const draw=()=>{
+    const f1=$('#jf1').value,f2=$('#jf2').value,q=($('#jq').value||'').trim().toLowerCase();
+    let L=window._JL.l.slice();
+    if(f1)L=L.filter(x=>String(x.day||'')>=f1);
+    if(f2)L=L.filter(x=>String(x.day||'')<=f2);
+    if(q)L=L.filter(x=>((window._JL.nm[String(x.party_id)]||'')+' '+(x.remarks||'')).toLowerCase().indexOf(q)>=0);
+    const d=L.reduce((s,x)=>s+Number(x.debit||0),0),c=L.reduce((s,x)=>s+Number(x.credit||0),0);
+    window._JD={L,d,c};
+    $('#jr').innerHTML=`<p class="muted">${L.length} قيد · مدين ${money(d)} · دائن ${money(c)} · ${Math.abs(d-c)>0.004?'<b>فرق '+money(d-c)+' جنيه</b>':'متوازن'}</p>
+    <div class="tw"><table><tr><td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">البيان</td></tr>
+    ${L.slice(0,400).map(x=>`<tr><td class="ltr">${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td class="ltr">${money(d)}</td><td class="ltr">${money(c)}</td><td></td></tr></table></div>`;
+  };
+  $('#jgo').onclick=draw;
+  $('#jp').onclick=()=>{
+    if(!window._JD)return toast('اعرض القيود الأول',1);
+    const {L,d,c}=window._JD,w=docWin();
+    w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;max-width:820px;margin:auto;font-size:12px;color:#000}h2{text-align:center;margin:6px 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px dashed #999;padding:4px;text-align:right;color:#000}td.hd{font-weight:bold;background:#f2f2f2;border-bottom:2px solid #000;border-top:2px solid #000}tr.tot td{font-weight:bold;background:#f2f2f2;border-top:2px solid #000}</style></head><body>
+    <h2>قيد اليومية - DEMO</h2><table><tr><td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">البيان</td></tr>
+    ${L.map(x=>`<tr><td>${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td>${Number(x.debit)?money(x.debit):''}</td><td>${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
+    <tr class="tot"><td>الإجمالي</td><td></td><td>${money(d)}</td><td>${money(c)}</td><td></td></tr></table></body></html>`);
+    w.document.close();
+  };
+  draw();
 }
 async function pQuote(){
   QSRC=await run(sb.from('items').select('id,name,model,serial,sku,qty,price,category').order('name').limit(3000));
