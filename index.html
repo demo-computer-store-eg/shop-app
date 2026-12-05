@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m118';
+const APP_VER='v2-2026-12-05-m119';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -422,6 +422,139 @@ function pageLabel(p){
   }catch(e){}
   return '';
 }
+/* ---------- كشف حساب مفصّل للطباعة / PDF (m119) ---------- */
+function docNum(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})}
+function docBal(v){v=Number(v)||0;return v>0?'عليه '+docNum(v):v<0?'له '+docNum(-v):'0'}
+function docEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+async function stmtDoc(id){
+  if(!PARTIES)await loadParties();
+  const p=(PARTIES||[]).find(x=>x.old_id===id);if(!p)return toast('الحساب مش موجود',1);
+  const F=(stmt.id===id?(stmt.f||''):''),T=(stmt.id===id?(stmt.t||''):'');
+  toast('بيتجهز الكشف…');
+  const opening=F?await ledSum(id,F,'lt'):await ledSum(id,'1900-01-01','lt');
+  const closing=T?await ledSum(id,T,'lte'):await ledSum(id,'9999-12-31','lte');
+  let rows=[],off=0;
+  for(;;){
+    let q=sb.from('ledger').select('*').eq('party_id',id);
+    if(F)q=q.gte('day',F);
+    if(T)q=q.lte('day',T);
+    const r=(await run(q.order('day',{ascending:true}).order('id',{ascending:true}).range(off,off+999)))||[];
+    rows=rows.concat(r);if(r.length<1000)break;off+=1000;if(off>30000)break;
+  }
+  const purIds=[...new Set(rows.filter(r=>r.purchase_id!=null).map(r=>r.purchase_id))];
+  const saleIds=[...new Set(rows.filter(r=>r.sale_id!=null).map(r=>r.sale_id))];
+  let purs=[],sales=[],cns=[];
+  try{if(purIds.length)purs=(await run(sb.from('purchases').select('*,purchase_lines(*)').in('id',purIds).order('id')))||[]}catch(e){}
+  try{if(saleIds.length)sales=(await run(sb.from('sales').select('*,sale_lines(*)').in('id',saleIds).order('id')))||[]}catch(e){}
+  try{cns=(await run(sb.from('credit_notes').select('*,credit_note_lines(*)').eq('party_id',id).order('id')))||[]}catch(e){}
+  if(F)cns=cns.filter(c=>String(c.created_at||'').slice(0,10)>=F);
+  if(T)cns=cns.filter(c=>String(c.created_at||'').slice(0,10)<=T);
+  const fundName=oid=>{const f=(FUNDS||[]).find(x=>x.old_id===oid);return f?f.name:''};
+  const pays=rows.filter(r=>r.purchase_id==null&&r.sale_id==null&&r.bill_id==null&&r.expense_id==null&&r.transfer_id==null&&r.repair_id==null&&(Number(r.debit)||Number(r.credit)));
+  const S=[];
+  const lineRow=(i,l)=>{const qty=Number(l.qty||0),unit=Number(l.cost!=null?l.cost:(l.price!=null?l.price:l.unit||0)),tot=l.total!=null?Number(l.total):qty*unit;
+    return `<tr><td class="c">${i+1}</td><td class="d">${docEsc(l.name||l.item_name||'')}</td><td class="c n">${docNum(qty)}</td><td class="c n">${docNum(unit)}</td><td class="c n">${docNum(tot)}</td></tr>`};
+  const docBlock=(title,no,day,method,lines,total,paid)=>`
+    <table class="lines"><thead><tr><th class="c" style="width:30px">#</th><th>الصنف / الوصف</th><th class="c" style="width:52px">الكمية</th><th class="c" style="width:82px">سعر الوحدة</th><th class="c" style="width:88px">إجمالي السطر</th></tr></thead>
+    <tbody><tr class="grp"><td colspan="5">${docEsc(title)} #${no} &nbsp;·&nbsp; التاريخ: ${docEsc(day)} &nbsp;·&nbsp; طريقة الدفع: ${docEsc(method||'آجل')}</td></tr>
+    ${lines.map(lineRow).join('')||'<tr><td colspan="5" class="mut">مفيش سطور</td></tr>'}
+    <tr class="tot"><td colspan="5"><span>إجمالي الفاتورة <b>${docNum(total)}</b></span><span>مدفوع <b>${docNum(paid)}</b></span><span>المتبقي <b>${docNum(Number(total)-Number(paid))}</b></span></td></tr>
+    </tbody></table>`;
+  if(purs.length){S.push('<h2>المشتريات في الفترة</h2>');
+    purs.forEach(x=>S.push(docBlock('فاتورة شراء',x.id,String(x.created_at||'').slice(0,10),x.method,x.purchase_lines||[],x.total,x.paid)));
+    S.push(`<table class="lines"><tr class="sum"><td colspan="4">إجمالي المشتريات في الفترة (${purs.length} فواتير)</td><td class="c n">${docNum(purs.reduce((s,x)=>s+Number(x.total||0),0))}</td></tr>
+      <tr class="sum2"><td colspan="4">إجمالي المدفوع من المشتريات</td><td class="c n">${docNum(purs.reduce((s,x)=>s+Number(x.paid||0),0))}</td></tr></table>`);}
+  if(sales.length){S.push('<h2>المبيعات في الفترة</h2>');
+    sales.forEach(x=>S.push(docBlock('فاتورة بيع',x.id,String(x.created_at||'').slice(0,10),x.method,x.sale_lines||[],x.total,x.paid)));
+    S.push(`<table class="lines"><tr class="sum"><td colspan="4">إجمالي المبيعات في الفترة (${sales.length} فواتير)</td><td class="c n">${docNum(sales.reduce((s,x)=>s+Number(x.total||0),0))}</td></tr></table>`);}
+  if(cns.length){S.push('<h2>المرتجعات في الفترة</h2>');
+    cns.forEach(x=>S.push(docBlock(x.kind==='sale'?'إشعار مرتجع مبيعات':'إشعار مرتجع مشتريات',x.id,String(x.created_at||'').slice(0,10),(x.settle==='cash'?'نقدي':'على الحساب'),x.credit_note_lines||[],x.total,0)));}
+  if(pays.length){S.push('<h2>المدفوعات والحركات المالية</h2>');
+    S.push(`<table class="pay"><thead><tr><th class="c" style="width:30px">#</th><th class="c" style="width:86px">التاريخ</th><th>البيان</th><th class="c" style="width:86px">الصندوق</th><th class="c" style="width:80px">مدين</th><th class="c" style="width:80px">دائن</th></tr></thead><tbody>
+      ${pays.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c n">${docEsc(String(r.day||'').slice(0,10))}</td><td>${docEsc(r.remarks||'')}${r.counter_id!=null?' ← '+docEsc(fundName(r.counter_id)):''}</td><td class="c">${docEsc(fundName(r.counter_id))}</td><td class="c n">${Number(r.debit)?docNum(r.debit):''}</td><td class="c n">${Number(r.credit)?docNum(r.credit):''}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="4" style="text-align:left">الإجمالي</td><td class="c n">${docNum(pays.reduce((s,r)=>s+Number(r.debit||0),0))}</td><td class="c n">${docNum(pays.reduce((s,r)=>s+Number(r.credit||0),0))}</td></tr></tfoot></table>`);}
+  const sumPur=purs.reduce((s,x)=>s+Number(x.total||0),0),sumSales=sales.reduce((s,x)=>s+Number(x.total||0),0),sumCN=cns.reduce((s,x)=>s+Number(x.total||0),0);
+  const sumDr=pays.reduce((s,r)=>s+Number(r.debit||0),0),sumCr=pays.reduce((s,r)=>s+Number(r.credit||0),0);
+  const calc=`<div class="calc"><div class="t">الرصيد الختامي</div><div class="b">
+    <div class="row2"><span>الرصيد الافتتاحي</span><span>${docBal(opening)}</span></div>
+    ${sumPur?`<div class="row2"><span>+ مشتريات الفترة</span><span>${docNum(sumPur)}</span></div>`:''}
+    ${sumSales?`<div class="row2"><span>− مبيعات الفترة</span><span>${docNum(sumSales)}</span></div>`:''}
+    ${sumCN?`<div class="row2"><span>− مرتجعات الفترة</span><span>${docNum(sumCN)}</span></div>`:''}
+    ${sumCr?`<div class="row2"><span>+ مدفوع له / دائن</span><span>${docNum(sumCr)}</span></div>`:''}
+    ${sumDr?`<div class="row2"><span>− مدفوع منه / مدين</span><span>${docNum(sumDr)}</span></div>`:''}
+    <div class="ln"></div>
+    <div class="row2"><span class="big">الرصيد الختامي${T?' في '+docEsc(T):''}</span><span class="big">${docBal(closing)}</span></div></div></div>`;
+  const head=`<div class="head"><img class="logo" src="${LOGO}"><div class="shop"><div class="nm">${docEsc(SHOP.name)}</div><div class="sub">${docEsc(SHOP.sub||'')}</div><div class="ad">٧ ميدان سفنكس - كمبيوتر مول - الدور الأول F3 · ت: ${docEsc(SHOP.phone||'')}</div></div><div class="badge">كشف حساب</div></div>
+    <table class="info"><tr><td class="k">الحساب</td><td><b>${docEsc(p.name)}</b></td><td class="k">النوع</td><td>${docEsc(p.grp||'')}</td><td class="k">الموبايل</td><td>${docEsc(p.phone||'غير مسجل')}</td></tr>
+    <tr><td class="k">الفترة</td><td colspan="3">${F||T?('من '+docEsc(F||'أول حركة')+' إلى '+docEsc(T||'آخر حركة')):'كل الحركات'}</td><td class="k">تاريخ الإصدار</td><td>${docEsc(fdt(new Date().toISOString()).slice(0,10))}</td></tr></table>
+    <div class="open">الرصيد الافتتاحي${F?' قبل '+docEsc(F):''}: <b>${docBal(opening)}</b></div>`;
+  const note=`<div class="note">الرصيد "له" يعني أن المحل مدين للحساب، و"عليه" يعني العكس. الأرقام مقروءة من دفاتر البرنامج بتاريخ ${docEsc(fdt(new Date().toISOString()).slice(0,10))} من غير أي تعديل على البيانات.</div>`;
+  const w=docWin();
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${docEsc(p.name)}</title><style>
+  @page{size:A4;margin:0}
+  body{font-family:Tahoma,'Noto Naskh Arabic',sans-serif;color:#12203a;font-size:10.5pt;margin:0;background:#eef1f6}
+  .bar{position:fixed;top:0;left:0;right:0;background:#1b2a52;color:#fff;padding:8px 12px;display:flex;gap:10px;align-items:center;z-index:9;font-size:14px}
+  .bar button{font-family:inherit;font-size:14px;padding:6px 14px;border:0;border-radius:6px;background:#fff;color:#1b2a52;cursor:pointer}
+  .pg{width:210mm;min-height:297mm;background:#fff;margin:0 auto;position:relative;padding:12mm 10mm 18mm;box-sizing:border-box;page-break-after:always}
+  .pg:last-of-type{page-break-after:auto}
+  .ft{position:absolute;bottom:7mm;left:10mm;right:10mm;font-size:8pt;color:#5a6a8c;display:flex;justify-content:space-between;border-top:1px solid #d7deeb;padding-top:3px}
+  .head{display:flex;align-items:center;gap:10px;border-bottom:2.5px solid #1b2a52;padding-bottom:5px}
+  .logo{width:58px;height:58px;border-radius:50%;object-fit:cover}
+  .shop{flex:1}.shop .nm{font-weight:700;font-size:15pt;color:#1b2a52}.shop .sub{font-size:9pt;color:#5a6a8c}.shop .ad{font-size:9pt;color:#33415c}
+  .badge{background:#1b2a52;color:#fff;font-size:11pt;padding:5px 12px;border-radius:6px}
+  table.info{width:100%;border-collapse:collapse;margin-top:8px;font-size:9pt}
+  table.info td{border:1px solid #c9d2e3;padding:3px 7px}
+  table.info td.k{background:#eef2f9;color:#33415c;white-space:nowrap}
+  .open{margin-top:7px;background:#eef2f9;border:1px solid #c9d2e3;border-right:4px solid #1b2a52;padding:4px 10px;font-size:10.5pt}
+  h2{font-size:11pt;color:#1b2a52;margin:8px 0 3px;border-bottom:1.5px solid #d7deeb;padding-bottom:3px}
+  table.lines,table.pay{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:6px}
+  table.lines th,table.pay th{background:#1b2a52;color:#fff;font-weight:400;padding:3px 6px;border:1px solid #1b2a52}
+  table.lines td,table.pay td{border:1px solid #c9d2e3;padding:1.5px 6px}
+  tr.grp td{background:#e6ecf7;border-top:1.5px solid #1b2a52;font-weight:700;color:#1b2a52;font-size:8.8pt;padding:3px 7px}
+  tr.tot td{background:#eef2f9}
+  tr.tot span{margin-left:22px;font-size:9.5pt;color:#33415c}
+  tr.sum td{background:#eef2f9;font-weight:700}
+  tr.sum2 td{background:#f6f8fc;color:#5a6a8c}
+  .c{text-align:center}.d{text-align:right}.n{font-variant-numeric:tabular-nums}.mut{color:#5a6a8c}
+  .calc{border:1.5px solid #1b2a52;border-radius:6px;margin-top:8px;overflow:hidden}
+  .calc .t{background:#1b2a52;color:#fff;padding:4px 10px;font-size:10pt}
+  .calc .b{padding:5px 10px;font-size:10pt}
+  .calc .row2{display:flex;justify-content:space-between;padding:2px 0}
+  .calc .ln{border-top:1px dashed #c9d2e3;margin:4px 0}
+  .calc .big{font-weight:700;font-size:12pt;color:#1b2a52}
+  .note{margin-top:5px;font-size:8.2pt;color:#5a6a8c;line-height:1.4}
+  @media print{.bar{display:none}body{background:#fff}.pg{margin:0}}
+  </style></head><body>
+  <div class="bar"><button onclick="window.print()">طباعة / حفظ PDF</button><span>كشف حساب ${docEsc(p.name)}${F||T?' — '+docEsc(F||'البداية')+' إلى '+docEsc(T||'الآن'):''}</span></div>
+  <div id="meas" style="position:absolute;left:-9999px;top:0;width:190mm;padding:0"></div>
+  <div id="pages"></div>
+  <script>
+  var SEC=${JSON.stringify(S)},HEAD=${JSON.stringify(head)},NOTE=${JSON.stringify(note)};
+  var MAXH=Math.floor(267*3.7795);
+  function mk(cls,html){var d=document.createElement('div');d.className=cls||'';d.innerHTML=html;return d}
+  var meas=document.getElementById('meas');
+  function add(el){meas.appendChild(el);var h=el.getBoundingClientRect().height;meas.removeChild(el);return h}
+  var pages=[],cur=null,curH=0;
+  var headH=add(mk('',HEAD));
+  function newPage(){cur=[];curH=0;pages.push(cur)}
+  newPage();
+  var firstH=headH;
+  SEC.forEach(function(html){
+    var el=mk('',html),h=add(el);
+    var avail=MAXH-(pages.length===1?firstH:0)-curH;
+    if(h>avail&&curH>0){newPage();avail=MAXH}
+    cur.push(html);curH+=h;
+  });
+  var total=pages.length,out='';
+  pages.forEach(function(list,i){
+    out+='<div class="pg">'+(i===0?HEAD:'')+list.join('')+(i===total-1?NOTE:'')+
+      '<div class="ft"><span>أُعدّ من دفاتر '+${JSON.stringify(SHOP.name)}+' بتاريخ '+${JSON.stringify(fdt(new Date().toISOString()).slice(0,10))}+'</span><span>صفحة '+(i+1)+' من '+total+'</span></div></div>';
+  });
+  document.getElementById('pages').innerHTML=out;
+  <\/script></body></html>`);
+  w.document.close();
+}
+
 /* ---------- auth ---------- */
 function showLogin(signup){
  $('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:8px"><img src="${LOGO}" alt="DEMO" style="height:156px;width:156px;object-fit:cover;border-radius:50%;display:inline-block"></div><form id="lf">
@@ -1727,7 +1860,7 @@ async function stmt(id,off=0,append=false,f,t){
   modal(`<h2>كشف حساب: ${esc(p.name)}</h2><p>${esc(p.grp||'')} | موبايل: <b class="ltr">${esc(p.phone||'غير مسجل')}</b>${['العملاء','الموردون'].includes(String(p.grp||'').trim())&&isAdmin()?` <button class="btn g s" onclick="editPhone(${id})">تعديل الموبايل</button>`:''} | الرصيد الحالي: <b>${balTxt(p.balance)}</b></p>
   ${bar}${openLine}<div class="tw" style="max-height:50vh;overflow:auto"><table><tr><th>التاريخ</th><th>البيان</th><th>مدين (عليه)</th><th>دائن (له)</th><th>الرصيد</th>${isAdmin()?'<th></th>':''}</tr>${stmt.html}</table></div>${closeLine}
   <div class="card" style="margin:8px 0"><b>تسجيل حركة على الحساب (بتتجمع كلها في نفس الكشف وتتصافى مع الرصيد)</b><div class="row"><select id="ek" class="fit"><option value="pay_in">قبضت منه / اقترضت منه (له)</option><option value="pay_out">دفعت له / أقرضته (عليه)</option><option value="buy_from">اشتريت منه بضاعة (له)</option><option value="sell_to">بعت له بضاعة (عليه)</option></select><input id="ea" type="number" step="any" placeholder="المبلغ"><select id="ef2" class="fit" title="الصندوق (للقبض والدفع)">${fundOpts()}</select><input id="en" placeholder="ملاحظة"><button class="btn" onclick="addEntry(${id})">تسجيل</button></div></div>
-  <p class="row">${rows.length===N?`<button class="btn g" onclick="stmt(${id},${off+N},true)">عرض الأقدم</button>`:'<span class="muted">انتهى الكشف</span>'}<button class="btn g" onclick="printStmt(${id})">طباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
+  <p class="row">${rows.length===N?`<button class="btn g" onclick="stmt(${id},${off+N},true)">عرض الأقدم</button>`:'<span class="muted">انتهى الكشف</span>'}<button class="btn g" onclick="printStmt(${id})">طباعة</button><button class="btn g" onclick="stmtDoc(${id})">كشف مفصّل للطباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
   $('#sgo').onclick=()=>{const a=$('#sf').value,b=$('#st').value;if(a&&b&&a>b)return toast('تاريخ البداية بعد النهاية',1);stmt(id,0,false,a,b)};
   $('#sall').onclick=()=>stmt(id,0,false,'','');
 }
@@ -2312,7 +2445,6 @@ async function recDel(id){
   try{await run(sb.from('app_records').delete().eq('id',id))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الحذف',1)}
   toast('تم الحذف');pRecords(ctx.kind);
 }
-
 
 /* ---------- shop identity (settings drive every printed document) ---------- */
 const SHOP_DEF={name:'DEMO Computer Store',sub:'All Computer services',phone:'01100605106',email:'democomputerstore@gmail.com',addr:'7 Sphinx Square, Computer Mall - 1st Floor F3'};
