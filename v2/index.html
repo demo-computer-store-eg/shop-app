@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m56';
+const APP_VER='v2-2026-12-05-m57';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -340,21 +340,21 @@ const TREE=[
  {t:'الرئيسية',ic:'🏠',page:'dash'},
  {t:'إدارة المستخدمين',ic:'👥',items:[['users','المستخدمين'],['roles','الصلاحيات'],['brokers','السماسرة']]},
  {t:'جهات الاتصال',ic:'📇',items:[['suppliers','الموردين'],['customers','العملاء'],['contacts_import','استيراد جهات الاتصال']]},
- {t:'المنتجات',ic:'📦',items:[['items','قائمة المنتجات'],['item_add','أضف منتجًا'],['update_price','Update Price'],['labels','طباعة الملصقات'],['variants','التباينات'],['items_import','استيراد المنتجات'],['opening_stock_import','استيراد المخزون الافتتاحي'],['price_groups','مجموعة أسعار البيع'],['units','الوحدات'],['categories','الأصناف'],['brands','العلامات التجارية'],['warranties','الضمانات']]},
+ {t:'المنتجات',ic:'📦',items:[['items','قائمة المنتجات'],['item_add','أضف منتجًا'],['update_price','Update Price'],['labels','طباعة الملصقات'],['variants','التباينات'],['items_import','استيراد المنتجات'],['opening_stock_import','استيراد المخزون الافتتاحي'],['stock_count','الجرد'],['serials','فحص سيريال'],['price_groups','مجموعة أسعار البيع'],['units','الوحدات'],['categories','الأصناف'],['brands','العلامات التجارية'],['warranties','الضمانات']]},
  {t:'تصنيع',ic:'🏭',items:[['recipe','وصفة'],['production','إنتاج'],['mfg_settings','إعدادات'],['mfg_report','تقرير التصنيع']]},
  {t:'المشتريات',ic:'🛒',items:[['po','طلبية الشراء'],['purchases','قائمة المشتريات'],['purchase_add','أضف مشتريات'],['purchase_returns','قائمة مرتجع المشتريات']]},
- {t:'المبيعات',ic:'💵',items:[['sales','كل المبيعات'],['sale_add','إضافة بيع'],['pos_list','قائمة نقطة البيع'],['pos','نقطة بيع'],['draft_add','إضافة مسودة'],['drafts','قائمة المسودات'],['quote_add','إضافة اقتباس'],['quotes','قائمة بيان الاسعار'],['sale_returns','قائمة مرتجع المبيعات'],['shipments','الشحنات'],['discounts','خصومات'],['sales_import','استيراد المبيعات']]},
+ {t:'المبيعات',ic:'💵',items:[['sales','كل المبيعات'],['sale_add','إضافة بيع'],['pos_list','قائمة نقطة البيع'],['pos','نقطة بيع'],['draft_add','إضافة مسودة'],['drafts','قائمة المسودات'],['quote_add','إضافة اقتباس'],['quotes','قائمة بيان الاسعار'],['sale_returns','قائمة مرتجع المبيعات'],['ret_new','مرتجع جديد'],['shipments','الشحنات'],['discounts','خصومات'],['sales_import','استيراد المبيعات']]},
  {t:'الصيانة',ic:'🧰',items:[['rep','قائمة الصيانة'],['rep_add','جهاز جديد'],['set_service_types','أنواع الخدمة']]},
  {t:'تحويلات المخزون',ic:'🔁',items:[['transfers','قائمة تحويلات المخزون'],['transfer_add','إضافة تحويل مخزون']]},
  {t:'المخزون التالف',ic:'🗑️',items:[['damaged','قائمة المخزون التالف'],['damaged_add','أضف تالف']]},
  {t:'المصاريف',ic:'💸',items:[['expenses','قائمة المصاريف'],['expense_add','إضافة المصاريف'],['expense_cats','فئات المصاريف']]},
- {t:'الحسابات',ic:'📒',items:[['accounts','قائمة الحسابات'],['balance_sheet','الميزانية'],['trial_balance','ميزان المراجعة'],['cash_flow','التدفق النقدي'],['paid_invoices','الفواتير المحصلة']]},
+ {t:'الحسابات',ic:'📒',items:[['accounts','قائمة الحسابات'],['balance_sheet','الميزانية'],['trial_balance','ميزان المراجعة'],['acc_balances','أرصدة الحسابات'],['drawings','مسحوبات'],['cash_flow','التدفق النقدي'],['paid_invoices','الفواتير المحصلة']]},
  {t:'حسابات الدفع',ic:'💳',items:[['acc_dashboard','لوحة الحسابات'],['acc_chart','دليل الحسابات'],['acc_journal','قيد اليومية'],['acc_transfer','تحويل'],['acc_sales','عمليات المبيعات'],['acc_balance','الميزانية'],['acc_reports','التقارير'],['acc_settings','إعدادات']]},
  {t:'التقارير',ic:'📊',items:[['rpt_pl','تقرير الربح/الخسارة'],['rpt_ps','مشتريات ومبيعات'],['rpt_tax','تقرير الضرائب'],['rpt_contacts','تقرير الموردين والعملاء'],['rpt_stock','تقرير المخزون'],['rpt_damaged','تقرير المخزون التالف'],['rpt_trending','المنتجات الشائعة'],['rpt_items','تقرير العناصر'],['rpt_item_purchases','تقرير مشتريات المنتجات'],['rpt_item_sales','تقرير مبيعات المنتجات'],['rpt_purchases','تقرير المشتريات'],['rpt_sales','تقرير المبيعات'],['rpt_expenses','تقرير المصاريف'],['rpt_shift','تقرير المناوبة'],['rpt_salesrep','تقرير مندوب المبيعات'],['rpt_service','تقرير موظفي الخدمة'],['rpt_activity','سجل النشاطات']]},
  {t:'حجوزات',ic:'📅',page:'bookings'},
  {t:'الطلبات',ic:'🧾',page:'orders'},
  {t:'نماذج الإشعارات',ic:'🔔',page:'notif_templates'},
- {t:'إعدادات',ic:'⚙️',items:[['set_company','إعدادات الشركة'],['set_branches','فروع النشاط'],['set_invoice','اعدادات الفواتير'],['set_barcode','اعدادات الباركود'],['set_printers','طابعات الايصالات'],['set_tax','معدلات الضرائب'],['set_service_types','أنواع الخدمة']]},
+ {t:'إعدادات',ic:'⚙️',items:[['set_company','إعدادات الشركة'],['set_branches','فروع النشاط'],['set_invoice','اعدادات الفواتير'],['set_barcode','اعدادات الباركود'],['set_printers','طابعات الايصالات'],['set_tax','معدلات الضرائب'],['set_service_types','أنواع الخدمة'],['backup','نسخة احتياطية'],['my_account','حسابي']]},
  {t:'Crm',ic:'🤝',items:[['crm_dash','لوحة Crm'],['crm_leads','يؤدي'],['crm_followups','المتابعات'],['crm_campaigns','الحملات'],['crm_contact_login','تسجيل دخول جهات الاتصال'],['crm_reports','التقارير'],['crm_proposal_template','نموذج الاقتراح'],['crm_proposals','اقتراحات'],['crm_sources','المصادر'],['crm_life_stage','مرحلة الحياة'],['crm_followup_cat','Followup Category'],['crm_settings','إعدادات']]},
  {t:'HRM',ic:'🧑‍💼',items:[['hrm_dash','لوحة HRM'],['hrm_leave_type','نوع الإجازة'],['hrm_leave','غادر'],['hrm_attendance','الحضور'],['hrm_payroll','كشف رواتب'],['hrm_holiday','يوم الاجازة'],['hrm_departments','الإدارات'],['hrm_designations','تسميات'],['hrm_sales_targets','Sales Targets'],['hrm_settings','إعدادات']]},
  {t:'أساسيات',ic:'🧰',items:[['ess_tasks','المهام'],['ess_docs','وثيقة'],['ess_memos','المذكرات'],['ess_reminder','تذكير'],['ess_messages','الرسائل'],['ess_kb','قاعدة المعرفة'],['ess_settings','إعدادات']]},
@@ -492,7 +492,7 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{rep_add:()=>repForm(),update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport(),transfers:()=>{ensureRecKeys();pRecords('transfers')},transfer_add:()=>{ensureRecKeys();pRecords('transfers')},crm_contact_login:()=>{ensureRecKeys();pRecords('crm_contact_login')},crm_reports:()=>pCrmReports()});
+Object.assign(PORTED,{stock_count:()=>pCount(),serials:()=>pSer(),acc_balances:()=>pBal(),drawings:()=>isAdmin()?pDrw():pStaffBal(),backup:()=>pBk(),my_account:()=>pMe(),rep_add:()=>repForm(),update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport(),transfers:()=>{ensureRecKeys();pRecords('transfers')},transfer_add:()=>{ensureRecKeys();pRecords('transfers')},crm_contact_login:()=>{ensureRecKeys();pRecords('crm_contact_login')},crm_reports:()=>pCrmReports()});
 /* ---------- variants (m36) ---------- */
 async function pVars(){
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
