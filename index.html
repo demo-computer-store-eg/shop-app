@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m126';
+const APP_VER='v2-2026-12-05-m127';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -4694,23 +4694,37 @@ async function pRptTax(){
 async function pRptContacts(){
   if(!PARTIES)await loadParties();
   const grps=[...new Set((PARTIES||[]).map(p=>p.grp||'أخرى'))].sort();
-  main(rptCard('تقرير الموردين والعملاء','الأرصدة من الدفتر: "عليه" = مدين للمحل، "له" = المحل مدين له.',
-    `<div class="row"><div style="flex:1 1 170px"><label>النوع</label><select id="ct"><option value="">الكل</option><option value="c">العملاء</option><option value="s">الموردون</option>${grps.map(g=>`<option value="g:${esc(g)}">${esc(g)}</option>`).join('')}</select></div><div style="flex:1 1 170px"><label>بحث</label><input id="cq"></div><label class="fit" style="margin-top:20px"><input type="checkbox" id="cz" checked style="width:auto"> إخفاء الأرصدة الصفرية</label><button class="btn g" id="cp" style="margin-top:20px">طباعة</button></div><div id="rb"></div>`));
+  main(rptCard('تقرير الموردين والعملاء','الأرصدة من الدفتر حتى التاريخ المختار: "عليه" = مدين للمحل، "له" = المحل مدين له. لو حددت "من" بيظهر عمود حركة الفترة.',
+    `<div class="row"><div><label>من (اختياري)</label><input type="date" id="c1"></div><div><label>الأرصدة حتى</label><input type="date" id="c2" value="${ymd(new Date())}"></div><div style="flex:1 1 150px"><label>النوع</label><select id="ct"><option value="">الكل</option><option value="c">العملاء</option><option value="s">الموردون</option>${grps.map(g=>`<option value="g:${esc(g)}">${esc(g)}</option>`).join('')}</select></div><div style="flex:1 1 160px"><label>بحث</label>${srchInput('cq','الاسم / الموبايل')}</div><label class="fit" style="margin-top:20px"><input type="checkbox" id="cz" checked style="width:auto"> إخفاء الأرصدة الصفرية</label><button class="btn g" id="cp" style="margin-top:20px">طباعة</button></div><div id="rb"></div>`));
   const isC=p=>{const g=String(p.grp||'');return g.includes('عميل')||g.includes('عملاء')};
   const isS=p=>{const g=String(p.grp||'');return g.includes('مورد')};
-  const draw=()=>{const t=$('#ct').value,q=$('#cq').value.trim().toLowerCase(),z=$('#cz').checked;
-    let L=(PARTIES||[]).slice();
+  const balOn=async day=>{const R=(await run(sb.rpc('party_balances_on',{p_day:day})))||[];const m={};(R||[]).forEach(x=>{m[x.party_id]=Number(x.bal)||0});return m};
+  const paint=()=>{const A=window._cA||{};const t=$('#ct').value,q=$('#cq').value,z=$('#cz').checked;
+    const bal=A.bal||{},prev=A.prev,mv=(prev!=null);
+    const get=(m,k)=>m&&m[k]!==undefined?Number(m[k]):0;
+    let L=(PARTIES||[]).map(p=>({name:p.name,grp:p.grp,phone:p.phone,old_id:p.old_id,balance:get(bal,p.old_id),move:mv?get(bal,p.old_id)-get(prev,p.old_id):null}));
     if(t==='c')L=L.filter(isC);else if(t==='s')L=L.filter(isS);else if(t.startsWith('g:'))L=L.filter(p=>String(p.grp||'أخرى')===t.slice(2));
-    if(q)L=L.filter(p=>String(p.name||'').toLowerCase().includes(q)||String(p.phone||'').includes(q));
+    L=L.filter(p=>srchHit(q,[p.name,p.phone]));
     if(z)L=L.filter(p=>Math.abs(Number(p.balance)||0)>0.004);
     const on=L.filter(p=>p.balance>0).reduce((s,p)=>s+Number(p.balance),0),lh=-L.filter(p=>p.balance<0).reduce((s,p)=>s+Number(p.balance),0);
-    window._rc={L,on,lh};
+    window._rc={L,on,lh,a:A.a,b:A.b,q,mv};
     $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الحسابات</span><b>${L.length}</b></div><div class="stat"><span>مجموع "عليه"</span><b>${money(on)}</b></div><div class="stat"><span>مجموع "له"</span><b>${money(lh)}</b></div><div class="stat"><span>الصافي</span><b>${money(on-lh)}</b></div></div>
-    <div class="tw"><table><thead><tr><th>الاسم</th><th>النوع</th><th>الموبايل</th><th>عليه</th><th>له</th></tr></thead><tbody>
-    ${L.slice().sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance)).slice(0,400).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.grp||'')}</td><td class="ltr">${esc(p.phone||'')}</td><td class="ltr">${p.balance>0?money(p.balance):''}</td><td class="ltr">${p.balance<0?money(-p.balance):''}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش حسابات</td></tr>'}
-    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td><td class="ltr">${money(on)}</td><td class="ltr">${money(lh)}</td></tr></tbody></table></div>`};
-  ['ct','cq','cz'].forEach(i=>{$('#'+i).oninput=draw;$('#'+i).onchange=draw});
-  $('#cp').onclick=()=>{const R=window._rc;if(!R)return;printTbl('تقرير الموردين والعملاء','عليه '+money(R.on)+' · له '+money(R.lh),'<td class="hd">الاسم</td><td class="hd">النوع</td><td class="hd">الموبايل</td><td class="hd">عليه</td><td class="hd">له</td>',R.L.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.grp||'')}</td><td>${esc(p.phone||'')}</td><td>${p.balance>0?money(p.balance):''}</td><td>${p.balance<0?money(-p.balance):''}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td></td><td></td><td>${money(R.on)}</td><td>${money(R.lh)}</td></tr>`)};
+    <p class="muted">الأرصدة حتى ${esc(A.b||'')}${A.a?' · حركة الفترة من '+esc(A.a)+' إلى '+esc(A.b):''}${q?' · بحث: '+esc(q):''}</p>
+    <div class="tw"><table><thead><tr><th>الاسم</th><th>النوع</th><th>الموبايل</th>${mv?'<th>حركة الفترة</th>':''}<th>عليه</th><th>له</th></tr></thead><tbody>
+    ${L.slice().sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance)).slice(0,400).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.grp||'')}</td><td class="ltr">${esc(p.phone||'')}</td>${mv?`<td class="ltr">${p.move?money(p.move):''}</td>`:''}<td class="ltr">${p.balance>0?money(p.balance):''}</td><td class="ltr">${p.balance<0?money(-p.balance):''}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">مفيش حسابات</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td></td>${mv?`<td class="ltr">${money(L.reduce((s,p)=>s+Number(p.move||0),0))}</td>`:''}<td class="ltr">${money(on)}</td><td class="ltr">${money(lh)}</td></tr></tbody></table></div>`};
+  const draw=async()=>{const a=$('#c1').value,b=$('#c2').value||ymd(new Date());
+    const bal=await balOn(b);
+    let prev=null;
+    if(a){const d=new Date(a+'T00:00:00');d.setDate(d.getDate()-1);prev=await balOn(ymd(d))}
+    window._cA={bal,prev,a,b};paint()};
+  ['ct','cz','cq'].forEach(i=>{$('#'+i).oninput=paint;$('#'+i).onchange=paint});
+  ['c1','c2'].forEach(i=>$('#'+i).onchange=draw);
+  $('#cp').onclick=()=>{const R=window._rc;if(!R)return;
+    printTbl('تقرير الموردين والعملاء','الأرصدة حتى '+(R.b||'')+(R.a?' — حركة من '+R.a:'')+(R.q?' — بحث: '+R.q:'')+' · عليه '+money(R.on)+' · له '+money(R.lh),
+      '<td class="hd">الاسم</td><td class="hd">النوع</td><td class="hd">الموبايل</td>'+(R.mv?'<td class="hd">حركة الفترة</td>':'')+'<td class="hd">عليه</td><td class="hd">له</td>',
+      R.L.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.grp||'')}</td><td>${esc(p.phone||'')}</td>${R.mv?`<td>${p.move?money(p.move):''}</td>`:''}<td>${p.balance>0?money(p.balance):''}</td><td>${p.balance<0?money(-p.balance):''}</td></tr>`).join(''),
+      `<tr class="tot"><td>الإجمالي</td><td></td><td></td>${R.mv?`<td>${money(R.L.reduce((s,p)=>s+Number(p.move||0),0))}</td>`:''}<td>${money(R.on)}</td><td>${money(R.lh)}</td></tr>`)};
   draw();
 }
 
