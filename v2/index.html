@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m57';
+const APP_VER='v2-2026-12-05-m58';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -388,7 +388,7 @@ async function boot(){
  const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
  me=p;
  if(!p||!p.active){$('#app').innerHTML='<div class="login"><h1>DEMO</h1><p style="text-align:center">حسابك في انتظار موافقة المدير.</p><p style="text-align:center"><button class="btn g" onclick="logout()">خروج</button></p></div>';return}
- shell();go(isAdmin()?'dash':'sale_add');
+ shell();bootRoute();
 }
 
 /* ---------- shell ---------- */
@@ -929,7 +929,7 @@ async function pTopPurchases(){
       `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(P.T.qty)}</td><td>${money(P.T.cost)}</td><td>${P.T.qty?money(P.T.cost/P.T.qty):'0'}</td><td>${P.T.docs}</td><td></td></tr>`)};
   await draw();
 }
-function go(p){
+function goRaw(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -941,6 +941,31 @@ function go(p){
  pStub(p);
  openSide(false);
 }
+function routeOk(k){
+  if(!k)return false;
+  if(k==='dash')return true;
+  if(typeof PORTED!=='undefined'&&PORTED[k])return true;
+  if(typeof REC!=='undefined'&&REC[k])return true;
+  if(typeof SHAPES!=='undefined'&&SHAPES[k])return true;
+  return false;
+}
+function go(p,fromHash){
+  goRaw(p);
+  try{
+    const cur=page;
+    if(location.hash.slice(1)!==cur){
+      if(fromHash)history.replaceState(null,'','#'+cur);
+      else history.pushState(null,'','#'+cur);
+    }
+  }catch(e){}
+}
+function bootRoute(){
+  let h='';
+  try{h=decodeURIComponent((location.hash||'').slice(1)).trim()}catch(e){h=(location.hash||'').slice(1)}
+  if(routeOk(h))return go(h,true);
+  go(isAdmin()?'dash':'sale_add',true);
+}
+window.addEventListener('hashchange',()=>{try{bootRoute()}catch(e){}});
 function main(h){$('#main').innerHTML=h}
 
 /* ---------- stub for screens not built yet ---------- */
