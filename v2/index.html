@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m54';
+const APP_VER='v2-2026-12-05-m55';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -344,6 +344,7 @@ const TREE=[
  {t:'تصنيع',ic:'🏭',items:[['recipe','وصفة'],['production','إنتاج'],['mfg_settings','إعدادات'],['mfg_report','تقرير التصنيع']]},
  {t:'المشتريات',ic:'🛒',items:[['po','طلبية الشراء'],['purchases','قائمة المشتريات'],['purchase_add','أضف مشتريات'],['purchase_returns','قائمة مرتجع المشتريات']]},
  {t:'المبيعات',ic:'💵',items:[['sales','كل المبيعات'],['sale_add','إضافة بيع'],['pos_list','قائمة نقطة البيع'],['pos','نقطة بيع'],['draft_add','إضافة مسودة'],['drafts','قائمة المسودات'],['quote_add','إضافة اقتباس'],['quotes','قائمة بيان الاسعار'],['sale_returns','قائمة مرتجع المبيعات'],['shipments','الشحنات'],['discounts','خصومات'],['sales_import','استيراد المبيعات']]},
+ {t:'الصيانة',ic:'🧰',items:[['rep','قائمة الصيانة'],['rep_add','جهاز جديد'],['set_service_types','أنواع الخدمة']]},
  {t:'تحويلات المخزون',ic:'🔁',items:[['transfers','قائمة تحويلات المخزون'],['transfer_add','إضافة تحويل مخزون']]},
  {t:'المخزون التالف',ic:'🗑️',items:[['damaged','قائمة المخزون التالف'],['damaged_add','أضف تالف']]},
  {t:'المصاريف',ic:'💸',items:[['expenses','قائمة المصاريف'],['expense_add','إضافة المصاريف'],['expense_cats','فئات المصاريف']]},
@@ -491,7 +492,7 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport(),transfers:()=>{ensureRecKeys();pRecords('transfers')},transfer_add:()=>{ensureRecKeys();pRecords('transfers')},crm_contact_login:()=>{ensureRecKeys();pRecords('crm_contact_login')},crm_reports:()=>pCrmReports()});
+Object.assign(PORTED,{rep_add:()=>repForm(),update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands(),crm_dash:()=>pCrmDash(),hrm_dash:()=>pHrmDash(),contacts_import:()=>pContactsImport(),opening_stock_import:()=>pOpeningStock(),sales_import:()=>pSalesImport(),transfers:()=>{ensureRecKeys();pRecords('transfers')},transfer_add:()=>{ensureRecKeys();pRecords('transfers')},crm_contact_login:()=>{ensureRecKeys();pRecords('crm_contact_login')},crm_reports:()=>pCrmReports()});
 /* ---------- variants (m36) ---------- */
 async function pVars(){
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
