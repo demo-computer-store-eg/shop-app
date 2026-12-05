@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m24';
+const APP_VER='v2-2026-12-05-m25';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -383,6 +383,7 @@ async function boot(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session)return showLogin();
  await loadShop();
+ await loadInv();
  const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
  me=p;
  if(!p||!p.active){$('#app').innerHTML='<div class="login"><h1>DEMO</h1><p style="text-align:center">حسابك في انتظار موافقة المدير.</p><p style="text-align:center"><button class="btn g" onclick="logout()">خروج</button></p></div>';return}
@@ -995,7 +996,7 @@ async function printRepDoc(id){
   const r=await run(sb.from('repairs').select('*').eq('id',id).single());
   try{r.parts=(await run(sb.from('repair_parts').select('*').eq('repair_id',id).order('id')))||[]}catch(e){r.parts=[]}
   const w=docWin();
-  w.document.write(repairDocHTML(r));
+  w.document.write(withInv(repairDocHTML(r)));
   w.document.close();
   if(typeof salePngBlob==='function')window._saleShare=()=>salePngBlob();
 }
@@ -1003,7 +1004,7 @@ async function printRepReceipt(id){
   let r=(window._reps||[]).find(x=>x.id===id);
   if(!r)r=await run(sb.from('repairs').select('*').eq('id',id).single());
   const w=docWin();
-  w.document.write(repReceiptHTML(r));
+  w.document.write(withInv(repReceiptHTML(r)));
   w.document.close();
   if(typeof salePngBlob==='function')window._saleShare=()=>salePngBlob();
 }
@@ -1276,6 +1277,27 @@ async function loadShop(){
     R.forEach(x=>{const n=String(x.name||'').trim(),v=String(x.value||'').trim();if(!n||!v)return;
       for(const k in SHOP_KEYS){if(SHOP_KEYS[k].indexOf(n)>=0){SHOP[k]=v;break}}});
   }catch(e){}
+}
+
+
+/* ---------- invoice settings (terms & footer on every printed document) ---------- */
+const INV={terms:'',footer:''};
+const INV_KEYS={terms:['الشروط','شروط','terms'],footer:['التذييل','تذييل','footer']};
+async function loadInv(){
+  INV.terms='';INV.footer='';
+  try{
+    const R=(await run(sb.from('app_records').select('name,value').eq('kind','set_invoice')))||[];
+    R.forEach(x=>{const n=String(x.name||'').trim(),v=String(x.value||'').trim();if(!n||!v)return;
+      for(const k in INV_KEYS){if(INV_KEYS[k].indexOf(n)>=0){INV[k]=v;break}}});
+  }catch(e){}
+}
+function withInv(h){
+  let extra='';
+  if(INV.terms)extra+='<div class="th" style="direction:rtl;margin-top:6px">'+esc(INV.terms)+'</div>';
+  if(INV.footer)extra+='<div class="th" style="margin-top:4px">'+esc(INV.footer)+'</div>';
+  if(!extra)return h;
+  const i=h.lastIndexOf('</div>');
+  return i<0?h+extra:h.slice(0,i)+extra+h.slice(i);
 }
 
 async function pQuote(){
@@ -1761,7 +1783,7 @@ async function printRepReceipt(id){
   if(!r)r=await run(sb.from('repairs').select('*').eq('id',id).single());
   try{await Promise.race([Promise.all([document.fonts.load('700 26px "Noto Kufi Arabic"'),document.fonts.load('400 11.5px "Noto Sans Arabic"'),document.fonts.load('700 15px "Noto Sans Arabic"')]),new Promise(r2=>setTimeout(r2,1500))])}catch(e){}
   const w=docWin();
-  w.document.write(repReceiptHTML(r));
+  w.document.write(withInv(repReceiptHTML(r)));
   w.document.close();
   window._saleShare=()=>salePngBlob();
 }
