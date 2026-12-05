@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m124';
+const APP_VER='v2-2026-12-05-m125';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -451,6 +451,7 @@ async function stmtDoc(id){
     const r=(await run(q.order('day',{ascending:true}).order('id',{ascending:true}).range(off,off+999)))||[];
     rows=rows.concat(r);if(r.length<1000)break;off+=1000;if(off>30000)break;
   }
+  const PN=await loadPartNotes(rows);
   const purIds=[...new Set(rows.filter(r=>r.purchase_id!=null).map(r=>r.purchase_id))];
   const saleIds=[...new Set(rows.filter(r=>r.sale_id!=null).map(r=>r.sale_id))];
   let purs=[],sales=[],cns=[];
@@ -460,7 +461,9 @@ async function stmtDoc(id){
   if(F)cns=cns.filter(c=>String(c.created_at||'').slice(0,10)>=F);
   if(T)cns=cns.filter(c=>String(c.created_at||'').slice(0,10)<=T);
   const fundName=oid=>{const f=(FUNDS||[]).find(x=>x.old_id===oid);return f?f.name:''};
-  const pays=rows.filter(r=>r.purchase_id==null&&r.sale_id==null&&r.bill_id==null&&r.expense_id==null&&r.transfer_id==null&&r.repair_id==null&&(Number(r.debit)||Number(r.credit)));
+  const isPartRow=r=>/^قطع صيانة #\d+/.test(String(r.remarks||''));
+  const partRows=rows.filter(r=>isPartRow(r)&&(Number(r.debit)||Number(r.credit)));
+  const pays=rows.filter(r=>!isPartRow(r)&&r.purchase_id==null&&r.sale_id==null&&r.bill_id==null&&r.expense_id==null&&r.transfer_id==null&&r.repair_id==null&&(Number(r.debit)||Number(r.credit)));
   const S=[];
   const lineRow=(i,l)=>{const qty=Number(l.qty||0),unit=Number(l.cost!=null?l.cost:(l.price!=null?l.price:l.unit||0)),tot=l.total!=null?Number(l.total):qty*unit;
     return `<tr><td class="c">${i+1}</td><td class="d">${docEsc(l.name||l.item_name||'')}</td><td class="c n">${docNum(qty)}</td><td class="c n">${docNum(unit)}</td><td class="c n">${docNum(tot)}</td></tr>`};
@@ -479,12 +482,18 @@ async function stmtDoc(id){
     S.push(`<table class="lines"><tr class="sum"><td colspan="4">إجمالي المبيعات في الفترة (${sales.length} فواتير)</td><td class="c n">${docNum(sales.reduce((s,x)=>s+Number(x.total||0),0))}</td></tr></table>`);}
   if(cns.length){S.push('<h2>المرتجعات في الفترة</h2>');
     cns.forEach(x=>S.push(docBlock(x.kind==='sale'?'إشعار مرتجع مبيعات':'إشعار مرتجع مشتريات',x.id,String(x.created_at||'').slice(0,10),(x.settle==='cash'?'نقدي':'على الحساب'),x.credit_note_lines||[],x.total,0)));}
+  if(partRows.length){S.push('<h2>قطع صيانة (مشتريات من المورد)</h2>');
+    S.push(`<table class="lines"><thead><tr><th class="c" style="width:30px">#</th><th class="c" style="width:80px">التاريخ</th><th>القطعة</th><th class="c" style="width:70px">صيانة</th><th class="c" style="width:90px">المبلغ</th></tr></thead><tbody>
+      ${partRows.map((r,i)=>{const m=String(r.remarks||'').match(/^قطع صيانة #(\d+).*\[ق(\d+)\]/);const info=(PN||{})[m?Number(m[2]):-1]||{};const d=info.note||'';const dev=info.device||'';
+        return `<tr><td class="c">${i+1}</td><td class="c n">${docEsc(String(r.day||'').slice(0,10))}</td><td>${docEsc(d||info.problem||dev||'من غير وصف')}${d&&dev?' <span class="mut">('+docEsc(dev)+')</span>':''}</td><td class="c">${m?'#'+m[1]:''}</td><td class="c n">${docNum(Number(r.credit||0)-Number(r.debit||0))}</td></tr>`}).join('')}
+      </tbody><tr class="sum"><td colspan="4">إجمالي قطع الصيانة (${partRows.length})</td><td class="c n">${docNum(partRows.reduce((s,r)=>s+Number(r.credit||0)-Number(r.debit||0),0))}</td></tr></table>`);}
   if(pays.length){S.push('<h2>المدفوعات والحركات المالية</h2>');
     S.push(`<table class="pay"><thead><tr><th class="c" style="width:30px">#</th><th class="c" style="width:86px">التاريخ</th><th>البيان</th><th class="c" style="width:86px">الصندوق</th><th class="c" style="width:80px">مدين</th><th class="c" style="width:80px">دائن</th></tr></thead><tbody>
       ${pays.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c n">${docEsc(String(r.day||'').slice(0,10))}</td><td>${docEsc(r.remarks||'')}${r.counter_id!=null?' ← '+docEsc(fundName(r.counter_id)):''}</td><td class="c">${docEsc(fundName(r.counter_id))}</td><td class="c n">${Number(r.debit)?docNum(r.debit):''}</td><td class="c n">${Number(r.credit)?docNum(r.credit):''}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="4" style="text-align:left">الإجمالي</td><td class="c n">${docNum(pays.reduce((s,r)=>s+Number(r.debit||0),0))}</td><td class="c n">${docNum(pays.reduce((s,r)=>s+Number(r.credit||0),0))}</td></tr></tfoot></table>`);}
   const sumPur=purs.reduce((s,x)=>s+Number(x.total||0),0),sumSales=sales.reduce((s,x)=>s+Number(x.total||0),0),sumCN=cns.reduce((s,x)=>s+Number(x.total||0),0);
   const sumDr=pays.reduce((s,r)=>s+Number(r.debit||0),0),sumCr=pays.reduce((s,r)=>s+Number(r.credit||0),0);
+  const sumParts=partRows.reduce((s,r)=>s+Number(r.credit||0)-Number(r.debit||0),0);
   const calc=`<div class="calc"><div class="t">الرصيد الختامي</div><div class="b">
     <div class="row2"><span>الرصيد الافتتاحي</span><span>${docBal(opening)}</span></div>
     ${sumPur?`<div class="row2"><span>+ مشتريات الفترة</span><span>${docNum(sumPur)}</span></div>`:''}
@@ -492,6 +501,7 @@ async function stmtDoc(id){
     ${sumCN?`<div class="row2"><span>− مرتجعات الفترة</span><span>${docNum(sumCN)}</span></div>`:''}
     ${sumCr?`<div class="row2"><span>+ مدفوع له / دائن</span><span>${docNum(sumCr)}</span></div>`:''}
     ${sumDr?`<div class="row2"><span>− مدفوع منه / مدين</span><span>${docNum(sumDr)}</span></div>`:''}
+    ${sumParts?`<div class="row2"><span>+ قطع صيانة من المورد</span><span>${docNum(sumParts)}</span></div>`:''}
     <div class="ln"></div>
     <div class="row2"><span class="big">الرصيد الختامي${T?' في '+docEsc(T):''}</span><span class="big">${docBal(closing)}</span></div></div></div>`;
   S.push(calc);
@@ -1837,6 +1847,23 @@ async function ledSum(pid,day,op){
   return sum;
 }
 function balTxt(v){v=Number(v)||0;return v>0?'عليه '+money(v):v<0?'له '+money(-v):'صفر'}
+async function loadPartNotes(rows){
+  const ids=[...new Set((rows||[]).map(r=>{const m=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);return m?Number(m[1]):null}).filter(x=>x!=null))];
+  if(!ids.length)return {};
+  const P=(await run(sb.from('repair_parts').select('id,repair_id,note').in('id',ids)))||[];
+  const rids=[...new Set(P.map(x=>x.repair_id).filter(x=>x!=null))];
+  const R=rids.length?((await run(sb.from('repairs').select('id,device,customer,problem').in('id',rids)))||[]):[];
+  const rd={};(R||[]).forEach(x=>{rd[x.id]=x});
+  const out={};(P||[]).forEach(x=>{const rp=rd[x.repair_id]||{};out[x.id]={note:String(x.note||'').trim(),repair:x.repair_id,device:String(rp.device||'').trim(),customer:String(rp.customer||'').trim(),problem:String(rp.problem||'').trim()}});
+  return out;
+}
+function partLabel(r,PN){
+  const m=String(r.remarks||'').match(/^قطع صيانة #(\d+).*\[ق(\d+)\]/);
+  if(!m)return r.remarks||'';
+  const info=(PN||{})[Number(m[2])]||{};
+  const d=info.note||info.problem||info.device||'';
+  return 'قطع صيانة: '+(d||'من غير وصف')+' · صيانة #'+m[1];
+}
 async function stmt(id,off=0,append=false,f,t){
   if(!PARTIES)await loadParties();if(!FUNDS.length)await loadFunds();
   const p=(PARTIES||[]).find(x=>x.old_id===id);if(!p)return toast('الحساب مش موجود',1);
@@ -1851,6 +1878,7 @@ async function stmt(id,off=0,append=false,f,t){
   if(F)q=q.gte('day',F);
   if(T)q=q.lte('day',T);
   const rows=(await run(q.order('day',{ascending:false}).order('id',{ascending:false}).range(off,off+N-1)))||[];
+  const PN=await loadPartNotes(rows);
   if(!append){stmt.run=Number(closing);stmt.html=''}
   const canView=typeof stmtView==='function';
   let h='';
@@ -1858,7 +1886,8 @@ async function stmt(id,off=0,append=false,f,t){
     const nm=r.counter_id!=null?((PARTIES||[]).find(x=>x.old_id===r.counter_id)||{}).name||'':'';
     const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const rtn=String(r.remarks||'').match(/^مرتجع\s+فاتورة\s+قديمة\s*#(\d+)/);
     const vw=r.repair_id!=null?['r',r.repair_id]:r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:r.expense_id!=null?['e',r.expense_id]:rpm?['r',Number(rpm[1])]:rtn?['obn',rtn[1]]:null;
-    h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc((r.remarks||'')+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}</td>`:''}</tr>`;
+    const lbl=partLabel(r,PN);
+    h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc(lbl+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}</td>`:''}</tr>`;
     stmt.run-=net}
   stmt.html+=h;
   const bar=`<div class="row" style="align-items:flex-end;gap:8px;margin:6px 0"><div><label>من</label><input type="date" id="sf" value="${esc(F)}"></div><div><label>إلى</label><input type="date" id="st" value="${esc(T)}"></div><button class="btn s" id="sgo" style="margin-bottom:2px">عرض</button><button class="btn g s" id="sall" style="margin-bottom:2px">الكل</button><span class="muted" style="margin-bottom:6px">${ranged?'معروض الفترة بس':'كل الحركات'}</span></div>`;
@@ -1885,10 +1914,11 @@ async function printStmt(id){
     const r=(await run(q.order('day',{ascending:false}).order('id',{ascending:false}).range(off,off+N-1)))||[];
     all=all.concat(r);if(r.length<N)break;if(all.length>=CAP){trunc=true;break}off+=N
   }
+  const PN=await loadPartNotes(all);
   let run_=Number(closing),h='';
   for(const r of all){const net=Number(r.debit)-Number(r.credit);
     const nm=r.counter_id!=null?((PARTIES||[]).find(x=>x.old_id===r.counter_id)||{}).name||'':'';
-    h+=`<tr><td>${esc(r.day)}</td><td>${esc((r.remarks||'')+(nm?' ← '+nm:''))}</td><td>${r.debit>0?money(r.debit):''}</td><td>${r.credit>0?money(r.credit):''}</td><td>${money(run_)}</td></tr>`;run_-=net}
+    h+=`<tr><td>${esc(r.day)}</td><td>${esc(partLabel(r,PN)+(nm?' ← '+nm:''))}</td><td>${r.debit>0?money(r.debit):''}</td><td>${r.credit>0?money(r.credit):''}</td><td>${money(run_)}</td></tr>`;run_-=net}
   const bal=ranged?balTxt(closing):balTxt(p.balance);
   const per=ranged?`<p>الفترة: ${esc(F||'من البداية')} إلى ${esc(T||'آخر حركة')}</p><p>رصيد افتتاحي قبل ${esc(F||'أول حركة')}: <b>${balTxt(opening)}</b></p>`:'';
   const w=docWin();
