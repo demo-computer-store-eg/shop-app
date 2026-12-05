@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m96';
+const APP_VER='v2-2026-12-05-m97';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2611,7 +2611,7 @@ function loadH2C(){
     _h2c.then(res,rej);
   });
 }
-async function docCanvas(){
+async function docCanvas(px){
   var root=document.querySelector('#docov .dc .page')||document.querySelector('#docov .dc');
   if(!root)throw new Error('no doc');
   var h2c=await loadH2C();
@@ -2619,7 +2619,8 @@ async function docCanvas(){
   root.style.zoom='1';
   await new Promise(function(r){setTimeout(r,150)});
   var w=Math.round(root.offsetWidth)||794,h=Math.round(root.offsetHeight)||1122;
-  var scale=Math.max(1,(docPaper()==='A5'?874:1240)/w);
+  var target=px||(docPaper()==='A5'?874:1240);
+  var scale=Math.max(1,target/w);
   var cv;
   try{
     cv=await h2c(root,{scale:scale,backgroundColor:'#ffffff',useCORS:true,logging:false,width:w,height:h,windowWidth:document.documentElement.clientWidth,scrollX:0,scrollY:0});
@@ -2652,11 +2653,50 @@ function pdfFromJpeg(jpg,w,h,pw,ph){
   push('trailer\n<</Size 6 /Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
 }
+async function deflateBytes(u8){
+  var cs=new CompressionStream('deflate');
+  var wr=cs.writable.getWriter();wr.write(u8);wr.close();
+  var ab=await new Response(cs.readable).arrayBuffer();
+  return new Uint8Array(ab);
+}
+function pdfImage(img,w,h,pw,ph,filter){
+  var enc=new TextEncoder(),parts=[],off=0,o=[];
+  function push(x){var bb=(typeof x==='string')?enc.encode(x):x;parts.push(bb);off+=bb.length}
+  push('%PDF-1.4\n');
+  o[1]=off;push('1 0 obj\n<</Type /Catalog /Pages 2 0 R>>\nendobj\n');
+  o[2]=off;push('2 0 obj\n<</Type /Pages /Kids [3 0 R] /Count 1>>\nendobj\n');
+  o[3]=off;push('3 0 obj\n<</Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources <</XObject <</Im0 5 0 R>>>> /Contents 4 0 R>>\nendobj\n');
+  var content='q\n'+pw+' 0 0 '+ph+' 0 0 cm\n/Im0 Do\nQ\n';
+  o[4]=off;push('4 0 obj\n<</Length '+content.length+'>>\nstream\n'+content+'endstream\nendobj\n');
+  o[5]=off;push('5 0 obj\n<</Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter '+filter+' /Length '+img.length+'>>\nstream\n');
+  push(img);push('\nendstream\nendobj\n');
+  var xref=off,x='xref\n0 6\n0000000000 65535 f \n';
+  for(var i=1;i<=5;i++)x+=('0000000000'+o[i]).slice(-10)+' 00000 n \n';
+  push(x);
+  push('trailer\n<</Size 6 /Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function pdfFromCanvas(cv,pw,ph){
+  if(window.CompressionStream){
+    try{
+      var W=cv.width,H=cv.height;
+      var px=cv.getContext('2d').getImageData(0,0,W,H).data;
+      var raw=new Uint8Array(H*(W*3+1)),p=0;
+      for(var y=0;y<H;y++){
+        raw[p++]=0;var so=y*W*4;
+        for(var x=0;x<W;x++){raw[p++]=px[so];raw[p++]=px[so+1];raw[p++]=px[so+2];so+=4}
+      }
+      var comp=await deflateBytes(raw);
+      return pdfImage(comp,W,H,pw,ph,'/FlateDecode');
+    }catch(e){}
+  }
+  var jpg=b64Bytes(cv.toDataURL('image/jpeg',0.96).split(',')[1]);
+  return pdfImage(jpg,cv.width,cv.height,pw,ph,'/DCTDecode');
+}
 async function docPdfBlob(){
-  var cv=await docCanvas();
-  var jpg=b64Bytes(cv.toDataURL('image/jpeg',0.92).split(',')[1]);
   var a5=docPaper()==='A5';
-  return pdfFromJpeg(jpg,cv.width,cv.height,a5?419.53:595.28,a5?595.28:841.89);
+  var cv=await docCanvas(a5?1748:2480);
+  return pdfFromCanvas(cv,a5?419.53:595.28,a5?595.28:841.89);
 }
 function docFileBase(){
   var slug='document',num='';
