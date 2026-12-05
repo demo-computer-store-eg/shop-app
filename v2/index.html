@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m86';
+const APP_VER='v2-2026-12-05-m87';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2603,7 +2603,7 @@ async function shareDoc(){
   if(dc)dc.innerHTML='<p style="text-align:center;font-size:14px">اضغط مطولا على الصورة ثم اختر "حفظ" أو "مشاركة" أو "طباعة"</p><img src="'+u+'" style="width:100%;max-width:760px;display:block;margin:auto;border:1px solid #ccc">';
 }
 function docPaper(){try{return localStorage.getItem('demo_paper_'+((me&&me.id)||''))==='A5'?'A5':'A4'}catch(e){return 'A4'}}
-function applyPaper(){const p=docPaper(),st=document.getElementById('docpg');if(!st)return;st.textContent='@page{size:'+p+'}'+(p==='A5'?'#docov .dc .page{zoom:.7048}':'')}
+function applyPaper(){const p=docPaper(),st=document.getElementById('docpg');if(!st)return;st.textContent='@page{size:'+p+'}'+(p==='A5'?'#docov .dc{zoom:.7048}':'')}
 function setPaper(v){try{localStorage.setItem('demo_paper_'+((me&&me.id)||''),v==='A5'?'A5':'A4')}catch(e){}applyPaper()}
 function showDoc(html){
   closeDoc();
