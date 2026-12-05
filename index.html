@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m131';
+const APP_VER='v2-2026-12-05-m132';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -3826,7 +3826,7 @@ async function pBuy(){const _t=NAVSEQ;
   <div class="f2"><div><label>المورد</label><input name="sup" list="bl" autocomplete="off" placeholder="اختر من الحسابات أو اكتب اسم"><datalist id="bl">${CL.map(c=>`<option value="${esc(c.name)}" label="${c.grp&&c.grp.trim()!=='العملاء'?esc(c.name+' ('+c.grp.trim()+')'):esc(c.name)}">`).join('')}</datalist></div>${fld('الموبايل','ph')}</div>
   <h3 style="margin:14px 0 6px">الأصناف</h3><input id="bq" name="buy_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="br" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:120px">سعر الشراء للوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>
-  <p><button class="btn g s" id="bnew">+ صنف جديد (غير مسجل في المخزون)</button></p>
+  <p><button class="btn g s" id="bnew">+ إضافة صنف جديد</button></p>
   <h3 style="margin:14px 0 6px;border-top:1px solid #ddd;padding-top:12px">الدفع</h3>
   <div class="f2">${isAdmin()?`<div><label>الدفع من</label><select name="meth">${fundOpts()}<option value="credit">آجل (على الحساب)</option></select></div>`:`<div><label>الدفع من</label><select name="meth"><option value="82">DEMO (الدرج)</option><option value="credit">آجل (على حساب المورد)</option></select></div>`}${fld('المدفوع','paid','','number','step="any" placeholder="الكل"')}</div>
   ${fld('ملاحظة','note')}<h2 style="margin-top:14px">الإجمالي: <span id="bt" class="ltr">0</span></h2><button class="btn" id="bgo">${EDP?'حفظ التعديل':'تأكيد الشراء'}</button>${EDP?' <button class="btn g" onclick="BUY=[];go(\'purch\')">إلغاء التعديل</button>':''}</div>`);
@@ -3840,7 +3840,46 @@ async function pBuy(){const _t=NAVSEQ;
     $('#br').innerHTML=L.map(i=>`<button class="btn g s" style="margin:2px" data-id="${i.id}">${esc(i.name)} | بالمخزون ${i.qty}${i.serial?' | '+esc(i.serial):''}</button>`).join('')||'<span class="muted">لا نتائج - استخدم "صنف جديد"</span>';
     $('#br').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.id);const ex=BUY.find(l=>l.item_id===i.id);if(ex)ex.qty++;else BUY.push({item_id:i.id,name:i.name,serial:i.serial,qty:1,cost:0});$('#bq').value='';$('#br').innerHTML='';draw()})};
   scanBind($('#bq'),{items:()=>items,allowZero:true,addLine:i=>{const ex=BUY.find(l=>l.item_id===i.id);if(ex)ex.qty++;else BUY.push({item_id:i.id,name:i.name,serial:i.serial,qty:1,cost:0});draw();$('#br').innerHTML='';return true},firstMatch:q=>items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(q))[0]});
-  $('#bnew').onclick=()=>{const n=prompt('اسم الصنف الجديد');if(!n)return;const c=num(prompt('سعر الشراء للوحدة'));const p=num(prompt('سعر البيع'));const q=parseInt(prompt('الكمية','1'))||1;const sr=prompt('السيريال (اتركه فاضي لو مفيش)')||'';BUY.push({name:n,serial:sr,price:p,qty:q,cost:c,isnew:true});draw()};
+    $('#bnew').onclick=()=>{
+    const cats=[...new Set([...(typeof CATS!=='undefined'?CATS:[])].concat((items||[]).map(i=>String(i.category||'').trim()).filter(Boolean)))];
+    const brands=[...new Set((items||[]).map(i=>String(i.brand||'').trim()).filter(Boolean))];
+    modal(`<h2>إضافة صنف جديد</h2><p class="muted">الصنف بيتسجل في المخزون بالكود والبيانات (نفس قواعد شاشة المنتجات)، وبعد الحفظ بيتضاف سطر في نفس فاتورة الشراء من غير ما تسيب الشاشة.</p>
+    <form id="bnf"><div class="f2">
+      ${fld('اسم الصنف','name','','text','required')}
+      ${fld('الكود / SKU (اختياري)','sku','','text','class="ltr" placeholder="فاضي = يتاخد رقم الصنف"')}
+      ${fld('القسم','category','','text','list="dlBC"')}
+      ${fld('الماركة','brand','','text','list="dlBB"')}
+      ${fld('الموديل','model')}
+      ${fld('السيريال','serial','','text','class="ltr"')}
+      ${sel('الحالة','condition',CONDS,'جديد')}
+      ${fld('الكمية','qty','1','number','min="1" step="1" required')}
+      ${fld('سعر الشراء للوحدة','cost','','number','step="any" required')}
+      ${fld('سعر البيع','price','','number','step="any"')}
+    </div>
+    <datalist id="dlBC">${cats.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
+    <datalist id="dlBB">${brands.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
+    <p class="row"><button class="btn" type="submit">حفظ وإضافة للفاتورة</button><button class="btn g" type="button" onclick="closeModal()">إلغاء</button></p></form>`);
+    $('#bnf').onsubmit=async e=>{
+      e.preventDefault();
+      const f=readForm(e.target);
+      const nm=String(f.name||'').trim();
+      if(!nm)return toast('اكتب اسم الصنف',1);
+      const row={sku:String(f.sku||'').trim(),barcode:null,name:nm,category:String(f.category||'').trim(),brand:String(f.brand||'').trim(),model:String(f.model||'').trim(),serial:String(f.serial||'').trim(),condition:f.condition||'جديد',is_service:false,min_qty:0,price:num(f.price),location:'',notes:'',updated_at:new Date().toISOString(),qty:0};
+      let r=null;
+      try{r=await run(sb.from('items').insert(row).select().single())}catch(err){return toast('مش عارف أحفظ الصنف: '+ERR(err),1)}
+      if(!r||!r.id)return toast('مش عارف أحفظ الصنف',1);
+      if(!row.sku&&r.no!=null){try{await run(sb.from('items').update({sku:String(r.no)}).eq('id',r.id));r.sku=String(r.no)}catch(err){}}
+      if(isAdmin()&&String(f.cost||'')!==''){try{await run(sb.from('item_costs').upsert({item_id:r.id,cost:num(f.cost)}))}catch(err){}}
+      items.push({id:r.id,name:row.name,model:row.model,serial:row.serial,sku:r.sku,no:r.no,old_id:r.old_id,barcode:null,qty:0,price:row.price,category:row.category,brand:row.brand,condition:row.condition});
+      const q=Math.max(1,parseInt(f.qty)||1),cost=num(f.cost);
+      const ex=BUY.find(l=>String(l.item_id)===String(r.id));
+      if(ex){ex.qty=(+ex.qty||0)+q;ex.cost=cost}
+      else BUY.push({item_id:r.id,name:row.name,serial:row.serial,qty:q,cost:cost});
+      closeModal();draw();
+      const bq=$('#bq');if(bq){bq.value='';$('#br').innerHTML=''}
+      toast('اتسجل الصنف '+row.name+' واتضاف للفاتورة',0);
+    };
+  };
   $('#bgo').onclick=async()=>{if(!BUY.length)return toast('الفاتورة فارغة',1);const tot=BUY.reduce((s,l)=>s+l.qty*l.cost,0);
     const f={sup:$('[name=sup]').value,meth:$('[name=meth]').value,paid:$('[name=paid]').value,note:$('[name=note]').value,ph:$('[name=ph]').value.trim()};
     const cred=f.meth==='credit';let paid=f.paid===''?(cred?0:tot):num(f.paid);if(!isAdmin())paid=Math.min(paid,tot);
