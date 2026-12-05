@@ -285,6 +285,22 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 .bars .b:hover .tip{display:block}
 .bars-d{display:flex;gap:4px;direction:ltr;margin-top:6px}
 .bars-d span{flex:1;text-align:center;font-size:10px;color:var(--mut)}
+
+.sp{flex:1}
+.postop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.posbody{display:flex;gap:14px;align-items:flex-start}
+.poscart{width:430px;flex-shrink:0}
+.posprods{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.ptile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:3px;text-align:right;font-size:13px;color:var(--txt)}
+.ptile:hover{border-color:var(--blue2);box-shadow:0 2px 8px rgba(11,63,179,.15)}
+.ptile b{font-size:13px;color:var(--navy)}
+.ptile .ltr{direction:ltr;text-align:left;font-weight:700;color:var(--blue)}
+.postot{display:flex;gap:12px;align-items:center;font-size:16px;font-weight:800;color:var(--navy);border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.pospay{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.pospay .btn{margin:0;padding:9px 6px;font-size:13px}
+@media(max-width:1100px){.posbody{flex-direction:column}.poscart{width:100%}}
+
 /* stub */
 .stub{background:#fff;border:1.5px dashed #c6d0e6;border-radius:14px;padding:50px 30px;text-align:center;color:var(--mut)}
 .stub .ic{font-size:40px;margin-bottom:10px}
@@ -301,7 +317,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-b1';
+const APP_VER='v2-2026-12-05-c1';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -385,7 +401,7 @@ function shell(){
    h.parentElement.classList.toggle('open')});
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
-const PORTED={sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع')};
+const PORTED={pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع')};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -398,10 +414,15 @@ function go(p){
 function main(h){$('#main').innerHTML=h}
 
 /* ---------- stub for screens not built yet ---------- */
+const STUB_TXT={
+ shipments:'متابعة حالة شحن كل فاتورة (حالة شحن، شخص توصيل، مستندات). البيانات دي لسه مش متسجلة في نظامنا — هتشتغل لما نضيفها، وفواتيرك نفسها في "كل المبيعات" زي ما هي.',
+ discounts:'قواعد خصم مجدولة على أصناف أو علامات أو فترات. نظامنا دلوقتي بيستخدم خصم على مستوى الفاتورة — الشاشة دي إضافة جديدة هتتبني.',
+ sales_import:'رفع ملف Excel بفواتير بيع قديمة من نظام تاني. لو محتاج تنقل فواتير من برنامج قديم قول لنا وهنجهزهالك.',
+};
 function pStub(p){
  main(`<h1 class="pt">${esc(TITLES[p]||p)}</h1>
  <div class="stub"><div class="ic">🚧</div><h2>${esc(TITLES[p]||'')}</h2>
- <p>الشاشة دي قيد البناء في النسخة الجديدة، وهتشتغل على نفس بياناتك الحالية من غير ما تدخل أي حاجة من جديد.<br>النسخة القديمة شغالة زي ما هي لحد ما النسخة دي تكمل.</p></div>`);
+ <p>${STUB_TXT[p]||'الشاشة دي قيد البناء في النسخة الجديدة، وهتشتغل على نفس بياناتك الحالية من غير ما تدخل أي حاجة من جديد.'}<br>النسخة القديمة شغالة زي ما هي لحد ما النسخة دي تكمل.</p></div>`);
 }
 
 /* ---------- dashboard ---------- */
@@ -413,46 +434,62 @@ async function fetchAll(table,sel,order){
   out.push(...(data||[]));if(!data||data.length<1000)break;off+=1000}
  return out}
 async function pDash(){
- main(`<h1 class="pt">الرئيسية</h1><div class="greet" id="gr">...</div><p style="margin:-8px 0 14px"><button class="btn g" style="margin:0;padding:7px 16px;font-size:13px" onclick="toast('تصفية حسب التاريخ هتتفعل مع أول شاشة شغالة',0)">تصفية حسب التاريخ</button></p><div class="cards" id="cd"></div><div class="chart" id="ch"><h2>المبيعات في آخر 30 يومًا</h2><div class="mut">جاري التحميل...</div></div><div class="chart" id="ch2" style="margin-top:14px"><h2>السنة المالية الحالية</h2><div class="mut">جاري التحميل...</div></div>`);
+ const td=ymd(new Date());
+ main(`<h1 class="pt">الرئيسية</h1><div class="greet" id="gr">...</div>
+ <div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:12px 16px"><div><label style="margin:0">من</label><input type="date" id="f1" value="${td}" style="width:auto"></div><div><label style="margin:0">إلى</label><input type="date" id="f2" value="${td}" style="width:auto"></div><button class="btn g" id="fgo" style="margin:0;padding:9px 18px">تصفية حسب التاريخ</button></div>
+ <div class="cards" id="cd"></div>
+ <div class="chart" id="ch"><h2>المبيعات في آخر 30 يومًا</h2><div class="mut">جاري التحميل...</div></div>
+ <div class="chart" id="ch2" style="margin-top:14px"><h2>السنة المالية الحالية</h2><div class="mut">جاري التحميل...</div></div>`);
  $('#gr').textContent='مرحبا '+(me.name||'').toUpperCase();
- const t0=new Date();t0.setHours(0,0,0,0);t0.setDate(t0.getDate()-29);const d30=ymd(t0);
- const [sales,purch,exp,cn,oldS]=await Promise.all([
-  fetchAll('sales','total,paid,created_at',{col:'id'}),
-  fetchAll('purchases','total,paid,created_at',{col:'id'}),
-  fetchAll('expenses','amount,day',{col:'id'}),
-  fetchAll('credit_notes','*',{col:'id'}),
-  fetchAll('old_bills','kind,amount,day,old_bill_lines(qty,price,cost,ret_qty)',{col:'old_id'}),
- ]);
- const oldNet=o=>Number(o.amount)-o.old_bill_lines.reduce((s,l)=>s+(Number(l.ret_qty)||0)*Number(l.price),0);
- const oldSales=oldS.filter(o=>o.kind==='بيع'),oldPur=oldS.filter(o=>o.kind==='شراء');
- const totS=sales.reduce((s,x)=>s+Number(x.total),0)+oldSales.reduce((s,x)=>s+oldNet(x),0);
- const unpdS=sales.reduce((s,x)=>s+Math.max(0,Number(x.total)-Number(x.paid??x.total)),0);
- const totP=purch.reduce((s,x)=>s+Number(x.total),0)+oldPur.reduce((s,x)=>s+Number(x.amount),0);
- const unpdP=purch.reduce((s,x)=>s+Math.max(0,Number(x.total)-Number(x.paid??x.total)),0);
- const cnS=cn.filter(x=>x.kind==='sale'),cnP=cn.filter(x=>x.kind==='purchase');
- const totCnS=cnS.reduce((s,x)=>s+Number(x.total),0),pdCnS=cnS.reduce((s,x)=>s+Number(x.paid||0),0);
- const totCnP=cnP.reduce((s,x)=>s+Number(x.total),0),pdCnP=cnP.reduce((s,x)=>s+Number(x.paid||0),0);
- const totE=exp.reduce((s,x)=>s+Number(x.amount),0);
- const net=totS-totP-totE;
  const card=(t,v,s,cls)=>`<div class="dcard${cls?' '+cls:''}"><div class="t">${t}</div><div class="v">${money(v)}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
- $('#cd').innerHTML=
-  card('اجمالي المبيعات',totS)+
-  card('NET',net,'', 'net'+(net<0?' neg':''))+
-  card('الفواتير الغير مدفوعة',unpdS)+
-  card('اجمالى مرتجع المبيعات',totCnS,'اجمالى مرتجع المبيعات مدفوع '+money(pdCnS)+'<br>اجمالى مرتجع المبيعات مستحق '+money(totCnS-pdCnS))+
-  card('إجمالي المشتريات',totP)+
-  card('المشتريات الغير مدفوعة',unpdP)+
-  card('اجمالى مرتجع المشتريات',totCnP,'اجمالى مرتجع المشتريات مدفوع '+money(pdCnP)+'<br>اجمالى مرتجع المشتريات مستحق '+money(totCnP-pdCnP))+
-  card('مصروف',totE);
+ const oldNet=o=>Number(o.amount)-o.old_bill_lines.reduce((s,l)=>s+(Number(l.ret_qty)||0)*Number(l.price),0);
+ const drawCards=async()=>{
+  const f1=$('#f1').value,f2=$('#f2').value;
+  const a=new Date(f1+'T00:00:00'),b=new Date(f2+'T23:59:59');
+  const [sales,purch,exp,cn,oldS]=await Promise.all([
+   run(sb.from('sales').select('total,paid,created_at').gte('created_at',a.toISOString()).lte('created_at',b.toISOString()).limit(8000)),
+   run(sb.from('purchases').select('total,paid').gte('created_at',a.toISOString()).lte('created_at',b.toISOString()).limit(8000)),
+   run(sb.from('expenses').select('amount,day').gte('day',f1).lte('day',f2).limit(8000)),
+   run(sb.from('credit_notes').select('*').gte('created_at',a.toISOString()).lte('created_at',b.toISOString()).limit(8000)),
+   run(sb.from('old_bills').select('kind,amount,day,old_bill_lines(qty,price,ret_qty)').gte('day',f1).lte('day',f2).limit(8000)),
+  ]);
+  const oldSales=oldS.filter(o=>o.kind==='بيع'),oldPur=oldS.filter(o=>o.kind==='شراء');
+  const totS=sales.reduce((s,x)=>s+Number(x.total),0)+oldSales.reduce((s,x)=>s+oldNet(x),0);
+  const unpdS=sales.reduce((s,x)=>s+Math.max(0,Number(x.total)-Number(x.paid??x.total)),0);
+  const totP=purch.reduce((s,x)=>s+Number(x.total),0)+oldPur.reduce((s,x)=>s+Number(x.amount),0);
+  const unpdP=purch.reduce((s,x)=>s+Math.max(0,Number(x.total)-Number(x.paid??x.total)),0);
+  const cnS=cn.filter(x=>x.kind==='sale'),cnP=cn.filter(x=>x.kind==='purchase');
+  const totCnS=cnS.reduce((s,x)=>s+Number(x.total),0),pdCnS=cnS.reduce((s,x)=>s+Number(x.paid||0),0);
+  const totCnP=cnP.reduce((s,x)=>s+Number(x.total),0),pdCnP=cnP.reduce((s,x)=>s+Number(x.paid||0),0);
+  const totE=exp.reduce((s,x)=>s+Number(x.amount),0);
+  const net=totS-totP-totE;
+  $('#cd').innerHTML=
+   card('اجمالي المبيعات',totS)+
+   card('NET',net,'','net'+(net<0?' neg':''))+
+   card('الفواتير الغير مدفوعة',unpdS)+
+   card('اجمالى مرتجع المبيعات',totCnS,'اجمالى مرتجع المبيعات مدفوع '+money(pdCnS)+'<br>اجمالى مرتجع المبيعات مستحق '+money(totCnS-pdCnS))+
+   card('إجمالي المشتريات',totP)+
+   card('المشتريات الغير مدفوعة',unpdP)+
+   card('اجمالى مرتجع المشتريات',totCnP,'اجمالى مرتجع المشتريات مدفوع '+money(pdCnP)+'<br>اجمالى مرتجع المشتريات مستحق '+money(totCnP-pdCnP))+
+   card('مصروف',totE);
+ };
+ $('#fgo').onclick=()=>drawCards().catch(e=>{});
+ drawCards().catch(e=>{});
+ const f12=new Date();f12.setDate(1);f12.setMonth(f12.getMonth()-11);f12.setHours(0,0,0,0);
+ const [cs,co]=await Promise.all([
+  run(sb.from('sales').select('total,created_at').gte('created_at',f12.toISOString()).limit(9000)),
+  run(sb.from('old_bills').select('kind,amount,day,old_bill_lines(qty,price,ret_qty)').gte('day',ymd(f12)).limit(9000)),
+ ]);
+ const cOld=co.filter(o=>o.kind==='بيع');
  const days={};for(let i=0;i<30;i++){const d=new Date();d.setDate(d.getDate()-i);days[ymd(d)]=0}
- sales.forEach(x=>{const k=ymd(x.created_at);if(k in days)days[k]+=Number(x.total)});
- oldSales.forEach(x=>{if(x.day in days)days[x.day]+=oldNet(x)});
+ cs.forEach(x=>{const k=ymd(x.created_at);if(k in days)days[k]+=Number(x.total)});
+ cOld.forEach(x=>{if(x.day in days)days[x.day]+=oldNet(x)});
  const ks=Object.keys(days).sort(),mx=Math.max(1,...ks.map(k=>days[k]));
  $('#ch').innerHTML=`<h2>المبيعات في آخر 30 يومًا</h2><div class="bars">${ks.map(k=>`<div class="b" style="height:${Math.round(days[k]/mx*160)+2}px"><span class="tip">${k.slice(5)} — ${money(days[k])}</span></div>`).join('')}</div><div class="bars-d">${ks.map(k=>`<span>${+k.slice(8)}</span>`).join('')}</div>`;
  const MN=['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'];
  const mons={};for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mons[ymd(d).slice(0,7)]=0}
- sales.forEach(x=>{const k=ymd(x.created_at).slice(0,7);if(k in mons)mons[k]+=Number(x.total)});
- oldSales.forEach(x=>{const k=String(x.day||'').slice(0,7);if(k in mons)mons[k]+=oldNet(x)});
+ cs.forEach(x=>{const k=ymd(x.created_at).slice(0,7);if(k in mons)mons[k]+=Number(x.total)});
+ cOld.forEach(x=>{const k=String(x.day||'').slice(0,7);if(k in mons)mons[k]+=oldNet(x)});
  const mk=Object.keys(mons).sort(),mmx=Math.max(1,...mk.map(k=>mons[k]));
  $('#ch2').innerHTML=`<h2>السنة المالية الحالية</h2><div class="bars">${mk.map(k=>`<div class="b" style="height:${Math.round(mons[k]/mmx*160)+2}px"><span class="tip">${k} — ${money(mons[k])}</span></div>`).join('')}</div><div class="bars-d">${mk.map(k=>`<span>${MN[+k.slice(5,7)-1]}</span>`).join('')}</div>`;
 }
@@ -1138,6 +1175,137 @@ let PARTIES=null;
 async function loadParties(){PARTIES=await run(sb.from('parties').select('*').order('name').limit(1000));return PARTIES}
 const grpOrder=['العملاء','الموردون','المسحوبات ','الصناديق','البنوك','راس المال','اخرى'];
 const trCard=()=>'<div class="card" style="margin:8px 0"><b>تحويل بين الصناديق</b> <span class="muted">(لا يُحسب إيراد ولا مصروف)</span><div class="row"><div><label>من</label><select id="tf1">'+fundOpts()+'</select></div><div><label>إلى</label><select id="tf2">'+fundOpts()+'</select></div><div><label>المبلغ</label><input id="tfa" type="number" step="any"></div><div><label>التاريخ</label><input id="tfd" type="date" value="'+ymd(new Date())+'"></div><div><label>ملاحظة</label><input id="tfn"></div><button class="btn" id="tfg" style="margin-top:20px">تحويل</button></div><div id="tfl"></div></div>';
+
+/* ================= POS cashier + drafts (Sokrat shape, our data/RPCs) ================= */
+async function pPOS(){
+  await loadFunds();
+  const items=await run(sb.from('items').select('id,name,model,serial,sku,qty,price,category').gt('qty',0).order('name').limit(3000));
+  let CL=[];try{const r=await sb.rpc('customer_list');CL=r.data||[]}catch(e){}
+  const pre=window._posPre||{};window._posPre=null;
+  cart=pre.cart||[];
+  const defFund=()=>FUNDS.find(f=>f.is_default)||FUNDS[0];
+  main(`<div class="postop"><h1 class="pt" style="margin:0">نقطة بيع</h1><span class="mut">${fd(new Date())}</span><span class="sp"></span>
+    <button class="btn g s" id="posRecent">آخر العمليات</button>
+    <button class="btn g s" onclick="toast('إضافة المصاريف هتتفعل مع شاشة المصاريف',0)">إضافة المصاريف</button>
+    <button class="btn g s" onclick="toast('الورديات هتتفعل مع تقرير المناوبة',0)">تفاصيل الوردية</button></div>
+  <div class="posbody">
+   <div class="poscart card">
+    <div class="f2"><div><label>العميل</label><input id="pcust" list="cl" autocomplete="off" placeholder="عميل نقدي" value="${esc(pre.customer||'')}"><datalist id="cl">${CL.map(c=>`<option value="${esc(c.name)}" label="${esc(c.phone||'')}">`).join('')}</datalist></div>${fld('الموبايل','pph',pre.phone||'')}</div>
+    <div class="tw"><table><thead><tr><th>منتج</th><th style="width:96px">الكمية</th><th style="width:92px">سعر الوحدة</th><th>المجموع</th><th></th></tr></thead><tbody id="pcb"></tbody></table></div>
+    <div class="f2">${fld('شحن','pship',pre.ship||'','number','step="any" placeholder="0" oninput="window._posDraw()"')}${fld('ملاحظة','pnote',pre.note||'')}</div>
+    <div class="postot"><span>عناصر: <b id="pcnt">0</b></span><span class="sp"></span><span>المجموع: <b id="ptot" class="ltr">0</b></span></div>
+    <div class="pospay">
+      <button class="btn g s" id="ppDraft">مسودة</button>
+      <button class="btn g s" id="ppQuote">عرض سعر</button>
+      <button class="btn g s" onclick="toast('التعليق مش متاح لسه',1)">تعليق</button>
+      <button class="btn g s" id="ppCredit">بيع بالآتمان</button>
+      <button class="btn g s" id="ppCard">بطاقة</button>
+      <button class="btn g s" id="ppMulti">دفع متعدد</button>
+      <button class="btn" id="ppCash" style="margin:0">كاش</button>
+      <button class="btn g s" id="ppCancel">إلغاء</button>
+    </div>
+   </div>
+   <div class="posprods">
+    <input id="pq" placeholder="بحث بالاسم / الموديل / السيريال / SKU — Enter يضيف أول نتيجة" autocomplete="off">
+    <div class="pgrid" id="pgrid"></div>
+   </div>
+  </div>`);
+  const draw=()=>{
+    $('#pcb').innerHTML=cart.map((l,i)=>`<tr><td>${esc(l.name)}${l.serials&&l.serials[0]?`<div class="mut">${esc(l.serials.join(' ، '))}</div>`:''}</td>
+      <td><input type="number" min="1" ${l.max?`max="${l.max}"`:''} value="${l.qty}" style="width:64px" onchange="cart[${i}].qty=Math.max(1,parseInt(this.value)||1);window._posDraw()"></td>
+      <td><input type="number" step="any" value="${l.price}" style="width:80px" onchange="cart[${i}].price=num(this.value);window._posDraw()"></td>
+      <td class="ltr">${money(l.qty*l.price)}</td>
+      <td><button class="btn g s" onclick="cart.splice(${i},1);window._posDraw()">×</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut" style="text-align:center">السلة فاضية — اختار من المنتجات</td></tr>';
+    const shp=num(($('#pship')||{}).value);
+    $('#pcnt').textContent=cart.reduce((s,l)=>s+l.qty,0);
+    $('#ptot').textContent=money(cart.reduce((s,l)=>s+l.qty*l.price,0)+shp);
+  };
+  window._posDraw=draw;
+  const grid=q=>{
+    const v=(q||'').trim().toLowerCase();
+    const L=(v?items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category].join(' ').toLowerCase().includes(v)):items).slice(0,60);
+    $('#pgrid').innerHTML=L.map(i=>`<button class="ptile" data-id="${i.id}"><b>${esc(i.name)}</b><span class="ltr">${money(i.price)}</span><span class="mut">متاح ${i.qty}</span></button>`).join('')||'<span class="mut">لا نتائج</span>';
+    $('#pgrid').querySelectorAll('.ptile').forEach(b=>b.onclick=()=>addItem(items.find(x=>x.id==b.dataset.id)));
+  };
+  const addItem=i=>{
+    if(!i)return;
+    const ex=cart.find(l=>l.item_id===i.id);
+    if(ex){if(ex.qty<i.qty)ex.qty++;else return toast('المتاح من الصنف ده '+i.qty,1)}
+    else{let ser='';if(i.serial){ser=(prompt('السيريال (اختياري)',i.serial||'')||'').trim()}
+      cart.push({item_id:i.id,name:i.name,serials:ser?[ser]:[],qty:1,price:Number(i.price),max:i.qty})}
+    draw();
+  };
+  $('#pq').oninput=()=>grid($('#pq').value);
+  $('#pq').onkeydown=ev=>{if(ev.key!=='Enter'){return}ev.preventDefault();const q=$('#pq').value.trim().toLowerCase();if(!q)return;
+    const ex=items.find(i=>String(i.sku||'').trim().toLowerCase()===q)||items.find(i=>String(i.serial||'').trim().toLowerCase()===q)||items.filter(i=>[i.name,i.model].join(' ').toLowerCase().includes(q))[0];
+    if(ex){addItem(ex);$('#pq').value='';grid('')}};
+  const tot=()=>cart.reduce((s,l)=>s+l.qty*l.price,0)+Math.max(0,num(($('#pship')||{}).value));
+  const resolveParty=async(cred,paid,t)=>{
+    const nm0=$('#pcust').value.trim(),mm=CL.find(c=>c.name.trim()===nm0);
+    if(mm)return mm.old_id;
+    if(cred||paid!==t){if(!nm0){toast('اكتب اسم العميل للبيع الآجل',1);return false}
+      if(!confirm('العميل "'+nm0+'" غير موجود في الحسابات. إضافته كعميل جديد؟'))return false;
+      return await run(sb.rpc('new_customer',{p_name:nm0,p_phone:$('[name=pph]').value}))}
+    return null};
+  const submit=async(mode,pays)=>{
+    if(!cart.length)return toast('السلة فاضية',1);
+    const t=tot(),shp=Math.max(0,num(($('#pship')||{}).value));
+    const cred=mode==='credit';
+    let fund,paid,method;
+    if(pays){paid=pays.reduce((s,x)=>s+x.amount,0);if(Math.abs(paid-t)>0.001)return toast('مجموع الدفعات لازم يساوي إجمالي الفاتورة',1);fund=pays[0].fund;method='دفع مجزأ'}
+    else if(cred){fund=null;paid=0;method='آجل'}
+    else{fund=(mode==='card'?(FUNDS.find(f=>/فيزا|visa/i.test(f.name))||defFund()):defFund());paid=t;method=fund.name}
+    const party=await resolveParty(cred,paid,t);if(party===false)return;
+    const lines=cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')}))
+      .concat(shp>0?[{item_id:null,name:'Shipping',qty:1,price:shp,serial:''}]:[]);
+    const id=await run(sb.rpc('make_sale',{p_party:party,p_customer:$('#pcust').value,p_phone:$('[name=pph]').value,p_method:method,p_fund:fund?parseInt(fund.old_id||fund):null,p_paid:paid,p_note:$('[name=pnote]').value,p_pays:pays||null,p_lines:lines}));
+    toast('تم البيع — فاتورة #'+id);
+    cart=[];draw();grid($('#pq').value);
+    try{printSale(id)}catch(e){}
+  };
+  $('#ppCash').onclick=()=>submit('cash').catch(e=>{});
+  $('#ppCard').onclick=()=>submit('card').catch(e=>{});
+  $('#ppCredit').onclick=()=>submit('credit').catch(e=>{});
+  $('#ppCancel').onclick=()=>{cart=[];draw();$('#pcust').value='';$('[name=pph]').value='';$('[name=pship]').value='';$('[name=pnote]').value=''};
+  $('#ppQuote').onclick=()=>{if(!cart.length)return toast('السلة فاضية',1);window.QC=cart.map(l=>({item_id:l.item_id,name:l.name,qty:l.qty,price:l.price}));window.QED=null;go('quote_add')};
+  $('#ppDraft').onclick=async()=>{if(!cart.length)return toast('السلة فاضية',1);
+    await run(sb.from('sales_drafts').insert({user_email:me.email,customer:$('#pcust').value.trim(),phone:$('[name=pph]').value.trim(),note:$('[name=pnote]').value.trim(),payload:{cart,ship:num(($('#pship')||{}).value)}}));
+    toast('اتحفظت كمسودة');cart=[];draw()};
+  $('#ppMulti').onclick=()=>{
+    const t=tot();if(!cart.length)return toast('السلة فاضية',1);
+    const rows=[{fund:defFund().old_id,amt:t}];
+    modal(`<h2>دفع متعدد — الإجمالي ${money(t)}</h2><div id="mpb"></div><p><button class="btn g s" id="mpa">+ دفعة أخرى</button></p><p><button class="btn" id="mpgo">تأكيد الدفع</button> <button class="btn g" onclick="closeModal()">إلغاء</button></p>`);
+    const dr=()=>{$('#mpb').innerHTML=rows.map((x,k)=>`<div class="row" style="margin:6px 0"><select onchange="window._mpr[${k}].fund=this.value">${FUNDS.map(fd=>`<option value="${fd.old_id}" ${String(fd.old_id)===String(x.fund)?'selected':''}>${esc(fd.name)}</option>`).join('')}</select><input type="number" step="any" value="${x.amt}" onchange="window._mpr[${k}].amt=num(this.value)"></div>`).join('')};
+    window._mpr=rows;dr();
+    $('#mpa').onclick=()=>{rows.push({fund:(FUNDS.find(f=>!rows.some(r=>String(r.fund)===String(f.old_id)))||FUNDS[0]).old_id,amt:0});dr()};
+    $('#mpgo').onclick=async()=>{closeModal();await submit('multi',rows.map(r=>({fund:parseInt(r.fund),amount:num(r.amt)})).filter(r=>r.amount>0)).catch(e=>{})};
+  };
+  $('#posRecent').onclick=async()=>{
+    const S=await run(sb.from('sales').select('id,created_at,customer,total').order('id',{ascending:false}).limit(8));
+    modal(`<h2>آخر العمليات</h2><div class="tw"><table><thead><tr><th>#</th><th>الوقت</th><th>العميل</th><th>الإجمالي</th></tr></thead><tbody>${S.map(s=>`<tr style="cursor:pointer" onclick="closeModal();saleView(${s.id})"><td>${s.id}</td><td>${fdt(s.created_at)}</td><td>${esc(s.customer||'')}</td><td class="ltr">${money(s.total)}</td></tr>`).join('')}</tbody></table></div><p><button class="btn g" onclick="closeModal()">قفل</button></p>`);
+  };
+  draw();grid('');
+}
+
+/* ================= drafts list ================= */
+async function pDrafts(){
+  main('<h1 class="pt">قائمة المسودات</h1><div class="card"><p><button class="btn" onclick="go(\'pos\')">إضافة مسودة</button></p><div class="tw" id="dl">جاري التحميل...</div></div>');
+  const D=await run(sb.from('sales_drafts').select('*').order('id',{ascending:false}).limit(200));
+  $('#dl').innerHTML=D.length?`<table><thead><tr><th>تاريخ</th><th>اسم العميل</th><th>رقم الاتصال</th><th>مجموع العناصر</th><th>أضيفت بواسطة</th><th>خيار</th></tr></thead><tbody>${D.map(d=>{
+    const pl=d.payload||{},lines=pl.cart||[],t=lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)+(Number(pl.ship)||0);
+    return `<tr><td>${fdt(d.created_at)}</td><td>${esc(d.customer||'')}</td><td>${esc(d.phone||'')}</td><td class="ltr">${money(t)}</td><td>${esc((d.user_email||'').split('@')[0])}</td>
+    <td><button class="btn g s" onclick="openDraft(${d.id})">فتح</button> <button class="btn g s" onclick="delDraft(${d.id})">حذف</button></td></tr>`}).join('')}</tbody></table>`
+   :'<p class="mut" style="text-align:center;padding:20px">مفيش مسودات لسه — من نقطة بيع املا السلة واضغط "مسودة"</p>';
+}
+window.openDraft=async id=>{
+  const d=await run(sb.from('sales_drafts').select('*').eq('id',id).single());
+  const pl=d.payload||{};
+  window._posPre={cart:pl.cart||[],customer:d.customer||'',phone:d.phone||'',note:d.note||'',ship:pl.ship||''};
+  await run(sb.from('sales_drafts').delete().eq('id',id));
+  go('pos');
+};
+window.delDraft=async id=>{if(!confirm('حذف المسودة؟'))return;await run(sb.from('sales_drafts').delete().eq('id',id));toast('اتحذفت');pDrafts()};
+
 boot();
 </script>
 </body>
