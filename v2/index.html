@@ -6,7 +6,6 @@
 <title>DEMO — نسخة سوقراط</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style id="legacy-css">
-<style>
 :root{--blue:#1e6bff;--blue2:#0b3fb3;--bg:#eef2f7;--card:#fff;--tx:#14213d;--mut:#6b778c;--line:#dde3ec;--red:#d93025;--green:#188a42;--amber:#b7791f}
 *{box-sizing:border-box}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
@@ -123,7 +122,6 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .dsh-note{font-size:11.5px;color:var(--mut);margin-top:4px}
 @media(max-width:700px){.dsh-qa{grid-template-columns:repeat(3,1fr)}.dsh-grid4{grid-template-columns:1fr 1fr}.dsh-cols{grid-template-columns:1fr}.dsh-cols .dsh-card{margin-bottom:12px}}
 
-<style id="ms-theme">
 /* ===== restyle: أزرق التطبيق - UI only ===== */
 /* ===== DEMO app - "محاسب سوفت" look (UI only) ===== */
 :root{
@@ -223,7 +221,6 @@ nav,#stk{display:none!important}
 }
 
 
-<style id="nospin">
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none!important;appearance:none!important;display:none!important;margin:0!important}
 input[type=number]{-moz-appearance:textfield!important;appearance:textfield!important}
 
@@ -321,7 +318,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m1';
+const APP_VER='v2-2026-12-05-m2';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -350,7 +347,7 @@ const TREE=[
  {t:'المخزون التالف',ic:'🗑️',items:[['damaged','قائمة المخزون التالف'],['damaged_add','أضف تالف']]},
  {t:'المصاريف',ic:'💸',items:[['expenses','قائمة المصاريف'],['expense_add','إضافة المصاريف'],['expense_cats','فئات المصاريف']]},
  {t:'الحسابات',ic:'📒',items:[['accounts','قائمة الحسابات'],['balance_sheet','الميزانية'],['trial_balance','ميزان المراجعة'],['cash_flow','التدفق النقدي'],['paid_invoices','الفواتير المحصلة']]},
- {t:'الحسابات',ic:'💳',items:[['acc_dashboard','لوحة الحسابات'],['acc_chart','دليل الحسابات'],['acc_journal','قيد اليومية'],['acc_transfer','تحويل'],['acc_sales','عمليات المبيعات'],['acc_balance','الميزانية'],['acc_reports','التقارير'],['acc_settings','إعدادات']]},
+ {t:'حسابات الدفع',ic:'💳',items:[['acc_dashboard','لوحة الحسابات'],['acc_chart','دليل الحسابات'],['acc_journal','قيد اليومية'],['acc_transfer','تحويل'],['acc_sales','عمليات المبيعات'],['acc_balance','الميزانية'],['acc_reports','التقارير'],['acc_settings','إعدادات']]},
  {t:'التقارير',ic:'📊',items:[['rpt_pl','تقرير الربح/الخسارة'],['rpt_ps','مشتريات ومبيعات'],['rpt_tax','تقرير الضرائب'],['rpt_contacts','تقرير الموردين والعملاء'],['rpt_stock','تقرير المخزون'],['rpt_damaged','تقرير المخزون التالف'],['rpt_trending','المنتجات الشائعة'],['rpt_items','تقرير العناصر'],['rpt_item_purchases','تقرير مشتريات المنتجات'],['rpt_item_sales','تقرير مبيعات المنتجات'],['rpt_purchases','تقرير المشتريات'],['rpt_sales','تقرير المبيعات'],['rpt_expenses','تقرير المصاريف'],['rpt_shift','تقرير المناوبة'],['rpt_salesrep','تقرير مندوب المبيعات'],['rpt_service','تقرير موظفي الخدمة'],['rpt_activity','سجل النشاطات']]},
  {t:'حجوزات',ic:'📅',page:'bookings'},
  {t:'الطلبات',ic:'🧾',page:'orders'},
@@ -1479,7 +1476,7 @@ async function pInv(){
     const base=items.filter(i=>(!c||i.category===c)&&(!q||[i.name,i.model,i.serial,i.brand,i.category,i.no].join(' ').toLowerCase().includes(q)));
     const L=hz?base.filter(i=>(i.qty||0)>0):base;
     $('#cnt').textContent=L.length+' صنف'+(hz?' — مخفي '+base.filter(i=>(i.qty||0)<=0).length+' صنف مخزونهم صفر':'');
-    $('#tb').innerHTML=L.slice(0,300).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td></tr>`).join('')+(L.length>300?'<tr><td colspan="8" class="muted">اعرض أول 300 نتيجة، استخدم البحث</td></tr>':'')};
+    $('#tb').innerHTML=L.slice(0,2000).map(i=>`<tr class="click" onclick="itemForm('${i.id}')"><td>${i.no}</td><td>${esc(i.name)} ${i.condition?`<span class="tag">${esc(i.condition)}</span>`:''}</td><td>${esc(i.category)}</td><td>${esc(i.model)}</td><td class="ltr">${esc(i.serial)}</td><td>${i.qty<=i.min_qty?`<span class="tag red">${i.qty}</span>`:i.qty}</td><td>${money(i.price)}</td><td>${money(i.item_costs?.cost)}</td></tr>`).join('')+(L.length>2000?'<tr><td colspan="8" class="muted">بتعرض أول 2000 صنف، استخدم البحث</td></tr>':'')};
   $('#q').oninput=draw;$('#qc').onchange=draw;$('#hz').onchange=()=>{hzSet($('#hz').checked);draw()};draw();
 }
 async function itemForm(id){
