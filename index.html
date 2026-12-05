@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m116';
+const APP_VER='v2-2026-12-05-m117';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -403,7 +403,15 @@ const TREE=[
  {t:'أساسيات',ic:'🧰',items:[['ess_tasks','المهام'],['ess_docs','وثيقة'],['ess_memos','المذكرات'],['ess_reminder','تذكير'],['ess_messages','الرسائل'],['ess_kb','قاعدة المعرفة'],['ess_settings','إعدادات']]},
 ];
 const TITLES={dash:'لوحة التحكم'};TREE.forEach(s=>(s.items||[]).forEach(([p,t])=>TITLES[p]=t));TREE.forEach(s=>{if(s.page)TITLES[s.page]=s.t});
-/* ---------- tab title: shop name + the screen he is on (m114) ---------- */
+/* ---------- tab title: fixed DEMO prefix + the screen he is on (m117) ---------- */
+const TITLE_EXACT={ret_s:'قائمة مرتجع المبيعات',ret_p:'قائمة مرتجع المشتريات'};
+function setDocTitle(p,heading){
+  try{
+    const nm='DEMO';
+    const t=TITLE_EXACT[p]||(heading||'').trim()||pageLabel(p);
+    document.title=t?(nm+' - '+t):nm;
+  }catch(e){}
+}
 const PAGE_ALIAS={sell:'sale_add',buy:'purchase_add',purch:'purchases',ret_s:'sale_returns',ret_p:'purchase_returns',inv:'items',exp:'expenses',act:'rpt_activity',tb:'trial_balance',bs:'balance_sheet',pf:'rpt_pl',bal:'acc_balances',acc:'acc_chart',rep:'repairs',count:'stock_count',ser:'serials',bk:'backup',staff:'staff',me:'my_account',drw:'drawings',pos:'pos',quotes:'q_list',quote_add:'q_add',drafts:'draft_add',transfer_add:'transfers',customers:'accounts',suppliers:'accounts'};
 function pageLabel(p){
   try{
@@ -414,14 +422,6 @@ function pageLabel(p){
   }catch(e){}
   return '';
 }
-function setDocTitle(p,heading){
-  try{
-    const nm=(typeof SHOP!=='undefined'&&SHOP&&SHOP.name)?SHOP.name:'DEMO';
-    const t=(heading||'').trim()||pageLabel(p);
-    document.title=t?(nm+' - '+t):nm;
-  }catch(e){}
-}
-
 /* ---------- auth ---------- */
 function showLogin(signup){
  $('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:8px"><img src="${LOGO}" alt="DEMO" style="height:156px;width:156px;object-fit:cover;border-radius:50%;display:inline-block"></div><form id="lf">
