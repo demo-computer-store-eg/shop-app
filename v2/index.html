@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m7';
+const APP_VER='v2-2026-12-05-m8';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -544,10 +544,11 @@ async function pAccDash(){
   $('#adc').onclick=()=>go('acc_chart');
 }
 async function pJournal(){
-  const l=await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).limit(800));
+  const l=await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).limit(2000));
   const rows=await tbRows(null);
   const nm={};(rows||[]).forEach(r=>{nm[String(r.party_id)]=r.name});
-  window._JL={l:l||[],nm};
+  const tbDr=(rows||[]).reduce((s,r)=>s+Number(r.debit||0),0),tbCr=(rows||[]).reduce((s,r)=>s+Number(r.credit||0),0);
+  window._JL={l:l||[],nm,tbDr,tbCr};
   main(`<h1 class="pt">قيد اليومية</h1><div class="card">
   <div class="row"><div><label>من</label><input type="date" id="jf1"></div><div><label>إلى</label><input type="date" id="jf2"></div><div style="flex:2 1 220px"><label>بحث (حساب أو بيان)</label><input id="jq" placeholder="اكتب اسم الحساب أو البيان"></div></div>
   <div class="row"><button class="btn" id="jgo">عرض</button><button class="btn g" id="jp">طباعة</button></div>
@@ -560,7 +561,10 @@ async function pJournal(){
     if(q)L=L.filter(x=>((window._JL.nm[String(x.party_id)]||'')+' '+(x.remarks||'')).toLowerCase().indexOf(q)>=0);
     const d=L.reduce((s,x)=>s+Number(x.debit||0),0),c=L.reduce((s,x)=>s+Number(x.credit||0),0);
     window._JD={L,d,c};
-    $('#jr').innerHTML=`<p class="muted">${L.length} قيد · مدين ${money(d)} · دائن ${money(c)} · ${Math.abs(d-c)>0.004?'<b>فرق '+money(d-c)+' جنيه</b>':'متوازن'}</p>
+    const trunc=window._JL.l.length>=2000;
+    const tbd=Number(window._JL.tbDr||0),tbc=Number(window._JL.tbCr||0);
+    $('#jr').innerHTML=`<p class="muted">المعروض: ${L.length} قيد${trunc?' (آخر 2000 قيد في الدفتر — استخدم التاريخ لتضييق الفترة)':''} · مدين ${money(d)} · دائن ${money(c)}</p>
+    <p class="muted">الدفتر كله: مدين ${money(tbd)} · دائن ${money(tbc)} · ${Math.abs(tbd-tbc)>0.004?'<b>فرق '+money(tbd-tbc)+' جنيه — مستندات مسجلة ناحية واحدة</b>':'متوازن'}</p>
     <div class="tw"><table><tr><td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">البيان</td></tr>
     ${L.slice(0,400).map(x=>`<tr><td class="ltr" style="white-space:nowrap">${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
     <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td></td><td class="ltr">${money(d)}</td><td class="ltr">${money(c)}</td><td></td></tr></table></div>`;
