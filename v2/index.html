@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m8';
+const APP_VER='v2-2026-12-05-m9';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -407,7 +407,7 @@ function shell(){
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
 function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
-const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings()};
+const PORTED={items:()=>pInv(),item_add:()=>itemForm(),items_import:()=>importForm(),_itemsShape:()=>pShape({t:'قائمة المنتجات',tabs:['جميع المنتجات','تقرير المخزون'],filters:['نوع المنتج','الصنف','الوحدة','الضريبية','العلامة التجارية','الفرع','checkbox:ليس للبيع'],cols:['خيار','منتج','الفرع','سعر شراء الوحدة','سعر البيع','المخزون الحالي','نوع المنتج','الصنف','العلامة التجارية','الضريبية','SKU'],btns:['Download Excel','إضافة','تصدير','طباعة','رؤية العمود'],note:'المنتجات بتتدار من شاشة المخزون في البرنامج الأساسي — القائمة دي هتتعرض على نفس المخزون.'}),purchase_add:()=>{EDP=null;BUY=[];pBuy()},purchase_returns:()=>pRet('purchase'),pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع'),expenses:()=>pExp(),expense_add:()=>pExp(),accounts:()=>pAcc2(),trial_balance:()=>pTb(),balance_sheet:()=>pBs(),rpt_pl:()=>pPf(),rpt_ps:()=>pBuySell(),rpt_top:()=>pTopItems(),rpt_items:()=>pItemMoves(),rpt_item_sales:()=>pTopItems(),rpt_item_purchases:()=>pBuySell(),rpt_trending:()=>pTopItems(),rpt_activity:()=>pAct(),acc_dashboard:()=>pAccDash(),acc_journal:()=>pJournal(),acc_chart:()=>pAcc2(),acc_balance:()=>pBs(),acc_transfer:()=>pAccTransfer(),acc_settings:()=>pAccSettings(),q_list:()=>pQuotes(),q_add:()=>{window.QED=null;window.QC=[];pQuote()},sell:()=>{EDS=null;cart=[];pSell()},buy:()=>{EDP=null;BUY=[];pBuy()},purch:()=>pSales('شراء'),ret_new:()=>pRetNew()};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -544,7 +544,7 @@ async function pAccDash(){
   $('#adc').onclick=()=>go('acc_chart');
 }
 async function pJournal(){
-  const l=await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).limit(2000));
+  const l=await run(sb.from('ledger').select('id,day,party_id,debit,credit,remarks,tr_type').order('day',{ascending:false}).limit(1000));
   const rows=await tbRows(null);
   const nm={};(rows||[]).forEach(r=>{nm[String(r.party_id)]=r.name});
   const tbDr=(rows||[]).reduce((s,r)=>s+Number(r.debit||0),0),tbCr=(rows||[]).reduce((s,r)=>s+Number(r.credit||0),0);
@@ -561,9 +561,9 @@ async function pJournal(){
     if(q)L=L.filter(x=>((window._JL.nm[String(x.party_id)]||'')+' '+(x.remarks||'')).toLowerCase().indexOf(q)>=0);
     const d=L.reduce((s,x)=>s+Number(x.debit||0),0),c=L.reduce((s,x)=>s+Number(x.credit||0),0);
     window._JD={L,d,c};
-    const trunc=window._JL.l.length>=2000;
+    const trunc=window._JL.l.length>=1000;
     const tbd=Number(window._JL.tbDr||0),tbc=Number(window._JL.tbCr||0);
-    $('#jr').innerHTML=`<p class="muted">المعروض: ${L.length} قيد${trunc?' (آخر 2000 قيد في الدفتر — استخدم التاريخ لتضييق الفترة)':''} · مدين ${money(d)} · دائن ${money(c)}</p>
+    $('#jr').innerHTML=`<p class="muted">المعروض: ${L.length} قيد${trunc?' (آخر 1000 قيد في الدفتر — استخدم التاريخ لتضييق الفترة)':''} · مدين ${money(d)} · دائن ${money(c)}</p>
     <p class="muted">الدفتر كله: مدين ${money(tbd)} · دائن ${money(tbc)} · ${Math.abs(tbd-tbc)>0.004?'<b>فرق '+money(tbd-tbc)+' جنيه — مستندات مسجلة ناحية واحدة</b>':'متوازن'}</p>
     <div class="tw"><table><tr><td class="hd">التاريخ</td><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">البيان</td></tr>
     ${L.slice(0,400).map(x=>`<tr><td class="ltr" style="white-space:nowrap">${esc(String(x.day||''))}</td><td>${esc(window._JL.nm[String(x.party_id)]||('#'+x.party_id))}</td><td class="ltr">${Number(x.debit)?money(x.debit):''}</td><td class="ltr">${Number(x.credit)?money(x.credit):''}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}
