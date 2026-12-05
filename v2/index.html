@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m31';
+const APP_VER='v2-2026-12-05-m32';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1685,7 +1685,7 @@ async function pSell(){
   <p><button class="btn g s" onclick="addFree()">+ بند حر (خدمة / صنف غير مسجل)</button></p>
   <div class="f2"><div><label>الشحن (اختياري)</label><input name="ship" type="number" step="any" placeholder="0" oninput="window._dc&&window._dc()"></div><div></div></div>
   <h3 style="margin:14px 0 6px;border-top:1px solid #ddd;padding-top:12px">الدفع</h3>
-  <div class="f2"><div><label>الدفع إلى</label><select name="meth">${fundOpts()}<option value="credit">آجل (على الحساب)</option></select></div>${fld('المدفوع','paid','','number','step="any" placeholder="الكل"')}</div>
+  <div class="f2"><div><label>الدفع إلى</label><select name="meth">${fundOpts()}<option value="credit">آجل (على الحساب)</option></select></div>${fld('المدفوع','paid','','number','step="any" placeholder="الكل"')}${fld('المندوب','rep','','text','placeholder="اسم مندوب المبيعات (اختياري)"')}</div>
   <div id="xpb"></div><p><button class="btn g s" id="xpa">+ دفعة أخرى (صندوق آخر)</button></p>
   ${fld('ملاحظة','note')}<h2 style="margin-top:14px">الإجمالي: <span id="tt" class="ltr">0</span></h2><button class="btn" id="go">${EDS?'حفظ التعديل':'تأكيد البيع'}</button>${EDS?' <button class="btn g" onclick="cart=[];go(\'sales\')">إلغاء التعديل</button>':''}</div>`);
   const xp=[];const drawX=()=>{$('#xpb').innerHTML=xp.map((x,k)=>`<div class="row" style="margin:4px 0"><select onchange="window._xp[${k}].fund=this.value">${FUNDS.map(fd=>`<option value="${fd.old_id}" ${String(fd.old_id)===String(x.fund)?'selected':''}>${esc(fd.name)}</option>`).join('')}</select><input type="number" step="any" placeholder="المبلغ" value="${x.amt||''}" onchange="window._xp[${k}].amt=this.value"><button class="btn g s" onclick="window._xp.splice(${k},1);window._dx()">✕</button></div>`).join('')};
@@ -1714,7 +1714,7 @@ async function pSell(){
     else if(cred||paid!==tot){if(!nm0)return toast('اكتب اسم العميل للبيع الآجل',1);if(!confirm('العميل "'+nm0+'" غير موجود في الحسابات. إضافته كعميل جديد؟'))return;party=await run(sb.rpc('new_customer',{p_name:nm0,p_phone:f.ph}))}
     $('#go').disabled=true;
     try{const id=await run(sb.rpc(EDS?'edit_sale':'make_sale',{...(EDS?{p_old:EDS.id}:{}),p_party:party,p_customer:f.cust,p_phone:f.ph,p_method:pays?'دفع مجزأ':cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_fund:cred?null:parseInt(f.meth),p_paid:paid,p_note:f.note,p_pays:pays,p_lines:cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')})).concat(shp>0?[{item_id:null,name:'Shipping',qty:1,price:shp,serial:''}]:[])}));
-      try{await sb.rpc('set_sale_address',{p_id:id,p_address:(f.addr||'').trim()})}catch(e){toast('الفاتورة اتحفظت بس العنوان مترحفظش',1)}if(party&&f.ph.trim()){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDS){const was=EDS.id;EDS=null;cart=[];toast('تم تعديل الفاتورة #'+was+' - الفاتورة الجديدة #'+id);printSale(id);go('sales')}else{try{if(window._qFrom){await sb.from('quotes').update({status:'invoiced',sale_id:id}).eq('id',window._qFrom)}window._qFrom=null}catch(e){}cart=[];toast('تم البيع - فاتورة #'+id);printSale(id);pSell()}}catch(e){$('#go').disabled=false}};
+      try{await sb.rpc('set_sale_address',{p_id:id,p_address:(f.addr||'').trim()})}catch(e){toast('الفاتورة اتحفظت بس العنوان مترحفظش',1)}try{if((f.rep||'').trim())await sb.from('sale_reps').upsert({sale_id:id,rep:(f.rep||'').trim()})}catch(e){}if(party&&f.ph.trim()){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDS){const was=EDS.id;EDS=null;cart=[];toast('تم تعديل الفاتورة #'+was+' - الفاتورة الجديدة #'+id);printSale(id);go('sales')}else{try{if(window._qFrom){await sb.from('quotes').update({status:'invoiced',sale_id:id}).eq('id',window._qFrom)}window._qFrom=null}catch(e){}cart=[];toast('تم البيع - فاتورة #'+id);printSale(id);pSell()}}catch(e){$('#go').disabled=false}};
 }
 function docWin(){let buf='';return{document:{write:t=>{buf+=t},close:()=>showDoc(buf)}}}
 function closeDoc(){const o=document.getElementById('docov');if(o)o.remove();document.body.classList.remove('hasdoc');window._saleShare=null}
@@ -3296,13 +3296,24 @@ async function pRptService(){
 
 /* ---------- تقرير مندوب المبيعات (مفيش عمود مندوب في الفواتير لسه) ---------- */
 async function pRptSalesRep(){
-  const R=(await run(sb.from('sale_reps').select('*').limit(2000)).catch(()=>({error:{message:'no-table'}})));
-  const has=!(R&&R.error)&&((R&&R.data&&R.data.length)||0)>0;
-  main(`<h1 class="pt">تقرير مندوب المبيعات</h1><div class="card">
-  <p class="muted">${has?'المبيعات مربوطة بالمندوب من شاشة البيع.':'مفيش مندوبين مسجلين على الفواتير لسه — الفواتير القديمة اتسجلت من غير مندوب، والجديد هيتسجل عليه اسم المندوب من شاشة البيع.'}</p>
-  <div class="tw"><table><thead><tr><th>المندوب</th><th>عدد الفواتير</th><th>إجمالي المبيعات</th><th>المحصّل</th><th>المتبقي</th></tr></thead><tbody>
-  <tr><td colspan="5" class="muted">مفيش مندوبين مسجلين — الأعمدة دي هتمتلي أول ما تتسجل فواتير باسم مندوب.</td></tr>
-  </tbody></table></div></div>`);
+  main(rptCard('تقرير مندوب المبيعات','المبيعات مربوطة بالمندوب اللي بيتكتب على فاتورة البيع. الفواتير اللي اتسجلت قبل كده من غير مندوب بتظهر تحت "غير مسجل".',
+    `${rptRange(RPT_FROM(),RPT_TO())}<div id="rb"></div>`));
+  const draw=async()=>{const a=$('#r1').value,b=$('#r2').value;
+    const S=(await run(sb.from('sales').select('id,created_at,customer,total,paid').gte('created_at',a+'T00:00:00').lte('created_at',b+'T23:59:59').limit(3000)))||[];
+    let R=[];try{R=(await run(sb.from('sale_reps').select('*').limit(3000)))||[]}catch(e){R=[]}
+    const rm={};R.forEach(x=>rm[String(x.sale_id)]=x.rep);
+    const g={};S.forEach(x=>{const k=rm[String(x.id)]||'غير مسجل';g[k]=g[k]||{n:0,tot:0,paid:0};g[k].n++;g[k].tot+=Number(x.total||0);g[k].paid+=Number(x.paid||0)});
+    const keys=Object.keys(g).sort((x,y)=>g[y].tot-g[x].tot);
+    const tot=S.reduce((s2,x)=>s2+Number(x.total||0),0),paid=S.reduce((s2,x)=>s2+Number(x.paid||0),0);
+    window._rr={g,keys,tot,paid,a,b};
+    $('#rb').innerHTML=`<div class="grid"><div class="stat"><span>عدد الفواتير</span><b>${S.length}</b></div><div class="stat"><span>الإجمالي</span><b>${money(tot)}</b></div><div class="stat"><span>المحصّل</span><b>${money(paid)}</b></div><div class="stat"><span>المتبقي</span><b>${money(tot-paid)}</b></div></div>
+    <p class="muted">التحقق: ${money(tot)} = ${money(paid)} + ${money(tot-paid)}${keys.length===1&&keys[0]==='غير مسجل'?' — مفيش فواتير باسم مندوب في الفترة دي':((g['غير مسجل']?g['غير مسجل'].n:0)>0?' — فواتير من غير مندوب: '+g['غير مسجل'].n:'')}</p>
+    <div class="tw"><table><thead><tr><th>المندوب</th><th>عدد الفواتير</th><th>إجمالي المبيعات</th><th>المحصّل</th><th>المتبقي</th></tr></thead><tbody>
+    ${keys.map(k=>`<tr><td>${esc(k)}</td><td class="ltr">${g[k].n}</td><td class="ltr">${money(g[k].tot)}</td><td class="ltr">${money(g[k].paid)}</td><td class="ltr">${money(g[k].tot-g[k].paid)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">مفيش مبيعات في الفترة دي</td></tr>'}
+    <tr style="background:var(--line);font-weight:bold"><td>الإجمالي</td><td class="ltr">${S.length}</td><td class="ltr">${money(tot)}</td><td class="ltr">${money(paid)}</td><td class="ltr">${money(tot-paid)}</td></tr></tbody></table></div>`};
+  ['r1','r2'].forEach(i=>$('#'+i).onchange=draw);
+  $('#rp').onclick=()=>{const R2=window._rr;if(!R2)return;printTbl('تقرير مندوب المبيعات',R2.a+' إلى '+R2.b+' — الإجمالي '+money(R2.tot)+' · المحصّل '+money(R2.paid),'<td class="hd">المندوب</td><td class="hd">عدد الفواتير</td><td class="hd">إجمالي المبيعات</td><td class="hd">المحصل</td><td class="hd">المتبقي</td>',R2.keys.map(k=>`<tr><td>${esc(k)}</td><td>${R2.g[k].n}</td><td>${money(R2.g[k].tot)}</td><td>${money(R2.g[k].paid)}</td><td>${money(R2.g[k].tot-R2.g[k].paid)}</td></tr>`).join(''),`<tr class="tot"><td>الإجمالي</td><td>${R2.keys.reduce((s2,k)=>s2+R2.g[k].n,0)}</td><td>${money(R2.tot)}</td><td>${money(R2.paid)}</td><td>${money(R2.tot-R2.paid)}</td></tr>`)};
+  draw();
 }
 
 Object.assign(PORTED,{
