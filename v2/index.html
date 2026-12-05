@@ -320,7 +320,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-d1';
+const APP_VER='v2-2026-12-05-e1';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -399,7 +399,7 @@ function shell(){
    return `<div class="sec${i===0?' open':''}" data-i="${i}"><h3><span class="ic">${s.ic}</span>${s.t}<span class="ar">◂</span></h3><div class="it">${s.items.map(([p,t])=>`<button data-p="${p}">${t}</button>`).join('')}</div></div>`}).join('')}
   <div class="ver">${APP_VER}<br><a href="#" onclick="logout();return false" style="color:#7e8db3">تسجيل خروج</a></div></div>
  <div id="main"></div>`;
- const openSide=v=>{const s=$('#side');s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}};
+ 
  $('#burger').onclick=()=>openSide(!$('#side').classList.contains('open'));
  $('#scrim').onclick=()=>openSide(false);
  document.querySelectorAll('#side .sec>h3').forEach(h=>h.onclick=()=>{
@@ -407,6 +407,7 @@ function shell(){
    h.parentElement.classList.toggle('open')});
  document.querySelectorAll('#side .it button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 }
+function openSide(v){const s=$('#side');if(!s)return;s.classList.toggle('open',v);const sc=$('#scrim');if(sc)sc.classList.toggle('on',v);if(v){const on=document.querySelector('#side .it button.on');if(on){const sec=on.closest('.sec');if(sec)sec.classList.add('open')}}}
 const PORTED={pos:()=>pPOS(),draft_add:()=>pPOS(),drafts:()=>pDrafts(),sales:()=>pSales('بيع'),sale_add:()=>{EDS=null;cart=[];pSell()},sale_returns:()=>pRet('sale'),quote_add:()=>{window.QED=null;window.QC=[];pQuote()},quotes:()=>pQuotes(),purchases:()=>pSales('شراء'),pos_list:()=>pSales('بيع')};
 function go(p){
  page=p;clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
