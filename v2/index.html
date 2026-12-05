@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m84';
+const APP_VER='v2-2026-12-05-m85';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1228,17 +1228,29 @@ const ERR=e=>e&&e.message?e.message:String(e);
 async function run(p){const r=await p;if(r.error){toast(ERR(r.error),1);throw r.error}return r.data}
 function autoRefresh(fn,ms){const id=setInterval(()=>{if($('#modal').style.display!=='flex')fn()},ms);timers.push({pg:1,id});}
 var QSRC=[];
-function qSum(){var sub=QC.reduce(function(s,l){return s+(+l.qty||0)*(+l.price||0)},0);var d=Math.max(0,num(($('[name=qdisc]')||{}).value));d=Math.min(d,sub);return{sub:sub,disc:d,tot:Math.max(0,sub-d)}}
+function qCalc(lines,disc){
+  var sub=0;lines.forEach(function(l){sub+=(+l.qty||0)*(+l.price||0)});
+  var d=Math.min(Math.max(0,+disc||0),sub),vat=0,per=[];
+  lines.forEach(function(l){
+    var lt=(+l.qty||0)*(+l.price||0),sh=sub>0?d*lt/sub:0,net=Math.round((lt-sh)*100)/100;
+    var r=+(l.tax!=null?l.tax:l.tax_rate)||0,v=r>0?Math.round(net*r)/100:0;v=Math.round(v*100)/100;
+    per.push({net:net,vat:v,rate:r});vat+=v;
+  });
+  vat=Math.round(vat*100)/100;var net=Math.round((sub-d)*100)/100;
+  return {sub:sub,disc:d,net:net,vat:vat,tot:Math.round((net+vat)*100)/100,per:per,anyVat:vat>0||lines.some(function(l){return (+(l.tax!=null?l.tax:l.tax_rate)||0)>0})};
+}
+function qSum(){return qCalc(QC,($('[name=qdisc]')||{}).value)}
 function qDraw(){
   var b=$('#qcb');if(!b)return;
   b.innerHTML=QC.length?QC.map(function(l,i){
     return '<tr><td>'+esc(l.name)+'</td>'
     +'<td><input type="number" min="1" value="'+l.qty+'" onchange="QC['+i+'].qty=Math.max(1,parseInt(this.value)||1);qDraw()"></td>'
     +'<td><input type="number" step="any" value="'+l.price+'" onchange="QC['+i+'].price=num(this.value);qDraw()"></td>'
+    +'<td style="text-align:center"><label style="margin:0;white-space:nowrap"><input type="checkbox" style="width:auto" '+((+l.tax||0)>0?'checked ':'')+'onchange="QC['+i+'].tax=this.checked?14:0;qDraw()"> 14%</label></td>'
     +'<td class="ltr">'+money((+l.qty||0)*(+l.price||0))+'</td>'
     +'<td><button class="btn g s" onclick="QC.splice('+i+',1);qDraw()">✕</button></td></tr>'}).join('')
-    :'<tr><td colspan="5" class="muted">لسه مفيش بنود - ابحث فوق واضغط على الصنف، أو استخدم "بند حر"</td></tr>';
-  var t=qSum(),el=$('#qtt');if(el)el.textContent=money(t.tot);
+    :'<tr><td colspan="6" class="muted">لسه مفيش بنود - ابحث فوق واضغط على الصنف، أو استخدم "بند حر"</td></tr>';
+  var t=qSum(),el=$('#qtt');if(el)el.textContent=money(t.net);var ev=$('#qvat');if(ev)ev.textContent=money(t.vat);var eg=$('#qgt');if(eg)eg.textContent=money(t.tot);
 }
 
 /* ---------- payment accounts: dashboard + journal ---------- */
@@ -2202,10 +2214,10 @@ async function pQuote(){
   +'<div class="f2"><div><label>اسم العميل</label><input name="qcust" list="qcl" autocomplete="off" placeholder="اكتب الاسم أو الموبايل - لو جديد مفيش مشكلة"><datalist id="qcl"></datalist><div id="qclr"></div></div>'+fld('الموبايل','qph')+'</div>'
   +'<div class="f2"><div><label>صلاحية العرض (أيام)</label><input name="qdays" type="number" min="1" value="'+(ed?ed.valid_days:7)+'"></div><div><label>خصم (جنيه)</label><input name="qdisc" type="number" step="any" value="'+(ed?ed.discount:0)+'" oninput="qDraw()"></div></div>'
   +'<h3 style="margin:14px 0 6px">البنود</h3><input id="qsq" name="quote_scan_qz7" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"><div id="qsr" style="margin:8px 0"></div>'
-  +'<div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:110px">السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="qcb"></tbody></table></div>'
+  +'<div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:110px">السعر</th><th style="width:80px">ضريبة 14%</th><th>الإجمالي</th><th></th></tr></thead><tbody id="qcb"></tbody></table></div>'
   +'<p><button class="btn g s" onclick="qAddFree()">+ بند حر (صنف أو خدمة غير مسجلة)</button></p>'
   +fld('ملاحظة','qnote')
-  +'<h2 style="margin-top:14px">الإجمالي: <span id="qtt" class="ltr">0</span></h2>'
+  +'<div style="margin-top:14px;max-width:340px;font-size:16px"><div style="display:flex;justify-content:space-between;padding:4px 0"><span>الإجمالي</span><b id="qtt" class="ltr">0</b></div><div style="display:flex;justify-content:space-between;padding:4px 0"><span>الضريبة</span><b id="qvat" class="ltr">0</b></div><div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid var(--line);font-size:19px"><span>المجموع</span><b id="qgt" class="ltr">0</b></div></div>'
   +'<button class="btn" id="qgo">'+(ed?'حفظ التعديل':'حفظ وطباعة')+'</button> '
   +(ed?'<button class="btn g" onclick="QC=[];QED=null;go(\'q_list\')">إلغاء</button>':'')+(ed&&isAdmin()?' <button class="btn g" style="color:#c0392b" onclick="qDel('+ed.id+')">حذف</button>':'')+'</div>');
   if(ed){$('[name=qcust]').value=ed.customer||'';$('[name=qph]').value=ed.phone||'';$('[name=qnote]').value=ed.note||''}
@@ -2228,15 +2240,15 @@ async function pQuote(){
       b.onclick=function(){
         var it=QSRC.filter(function(x){return String(x.id)===String(b.dataset.id)})[0];if(!it)return;
         var ex=QC.filter(function(l){return String(l.item_id)===String(it.old_id)})[0];
-        if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:(it.old_id!=null?it.old_id:null),name:it.name,qty:1,price:Number(it.price)||0});
+        if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:(it.old_id!=null?it.old_id:null),name:it.name,qty:1,price:Number(it.price)||0,tax:0});
         $('#qsq').value='';$('#qsr').innerHTML='';qDraw();
       };
     });
   };
-  scanBind($('#qsq'),{items:()=>QSRC,allowZero:true,addLine:function(it){var ex=QC.filter(function(l){return String(l.item_id)===String(it.old_id)})[0];if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:(it.old_id!=null?it.old_id:null),name:it.name,qty:1,price:Number(it.price)||0});qDraw();$('#qsr').innerHTML='';return true},firstMatch:function(q){return QSRC.filter(function(i){return [i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().indexOf(q)>=0})[0]}});
+  scanBind($('#qsq'),{items:()=>QSRC,allowZero:true,addLine:function(it){var ex=QC.filter(function(l){return String(l.item_id)===String(it.old_id)})[0];if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:(it.old_id!=null?it.old_id:null),name:it.name,qty:1,price:Number(it.price)||0,tax:0});qDraw();$('#qsr').innerHTML='';return true},firstMatch:function(q){return QSRC.filter(function(i){return [i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().indexOf(q)>=0})[0]}});
   window.qAddFree=function(){
     var n=prompt('اسم البند (صنف مش مسجل في البرنامج أو خدمة)');if(!n)return;
-    var p=num(prompt('السعر','0'));QC.push({item_id:null,name:n,qty:1,price:p});qDraw();
+    var p=num(prompt('السعر','0'));QC.push({item_id:null,name:n,qty:1,price:p,tax:0});qDraw();
   };
   qDraw();
   $('#qgo').onclick=async function(){
@@ -2250,7 +2262,7 @@ async function pQuote(){
       if(ed){id=ed.id;await run(sb.from('quotes').update(body).eq('id',id));await run(sb.from('quote_lines').delete().eq('quote_id',id))}
       else{var r1=await run(sb.from('quotes').insert(body).select('id').single());id=r1.id}
       step='حفظ البنود';
-      var rows=QC.map(function(l,i){return {quote_id:id,item_id:(l.item_id==null?null:Number(l.item_id)),name:l.name,qty:l.qty,price:l.price,line_total:(+l.qty||0)*(+l.price||0),sort:i}});
+      var rows=QC.map(function(l,i){return {quote_id:id,item_id:(l.item_id==null?null:Number(l.item_id)),name:l.name,qty:l.qty,price:l.price,line_total:(+l.qty||0)*(+l.price||0),tax_rate:((+l.tax||0)>0?+l.tax:null),sort:i}});
       try{await run(sb.from('quote_lines').insert(rows))}catch(le){if(!ed){try{await sb.from('quotes').delete().eq('id',id)}catch(x){}}throw le}
       QC=[];QED=null;toast('تم حفظ عرض السعر #'+id);
       try{await printQuote(id)}catch(e){toast('اتحفظ عرض السعر #'+id+' بس نافذة الطباعة اتقفلت — اطبعه من القائمة',1)}
@@ -2274,7 +2286,7 @@ async function pQuotes(){
 async function qEdit(id){
   var q=await run(sb.from('quotes').select('*,quote_lines(*)').eq('id',id).single());
   QED=q;window._qEdit=1;
-  QC=(q.quote_lines||[]).slice().sort(function(a,b){return (a.sort||0)-(b.sort||0)}).map(function(l){return {item_id:l.item_id,name:l.name,qty:Number(l.qty)||1,price:Number(l.price)||0}});
+  QC=(q.quote_lines||[]).slice().sort(function(a,b){return (a.sort||0)-(b.sort||0)}).map(function(l){return {item_id:l.item_id,name:l.name,qty:Number(l.qty)||1,price:Number(l.price)||0,tax:Number(l.tax_rate)||0}});
   go('q_add');
 }
 async function qDel(id){
@@ -2317,14 +2329,14 @@ async function printQuote(id){
 }
 function quoteDocHTML(q){
   var lines=(q.quote_lines||[]).slice().sort(function(a,b){return (a.sort||0)-(b.sort||0)});
-  var sub=lines.reduce(function(a,l){return a+(+l.qty||0)*(+l.price||0)},0);
-  var disc=Number(q.discount||0),tot=Number(q.total||0)||Math.max(0,sub-disc);
+  var cc=qCalc(lines,q.discount);var sub=cc.sub;
+  var disc=cc.disc,tot=cc.tot,hasV=cc.anyVat;
   var base=q.qdate||q.created_at||Date.now();
   var dt=String(fd(base)||'');
   var vd=Number(q.valid_days||7);
   var until=new Date(new Date(base).getTime()+vd*86400000);
   var untilTxt=fd(until);
-  var rows=lines.map(function(l,i){return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td><td class="c num">'+money2((+l.qty||0)*(+l.price||0))+'</td></tr>'}).join('');
+  var rows=lines.map(function(l,i){return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="c">'+esc(l.qty)+'</td><td class="c num">'+money2(l.price)+'</td>'+(hasV?'<td class="c num">'+(cc.per[i].rate>0?money2(cc.per[i].vat)+' <span style="font-size:9px;color:#6b7788">('+cc.per[i].rate+'%)</span>':'-')+'</td>':'')+'<td class="c num">'+money2((+l.qty||0)*(+l.price||0))+'</td></tr>'}).join('');
   return '<style>'+SALE_CSS+'</style><div class="page en sale">'
    +'<div class="band">'
    +'<div class="meta"><div class="t">Quotation</div><div class="n">#'+esc(q.id)+'</div><div class="d">'+esc(dt)+'</div></div>'
@@ -2335,12 +2347,13 @@ function quoteDocHTML(q){
    +'<div class="box"><h3>Customer Details</h3><div class="row"><span>Name</span><span>'+esc(q.customer||'Cash customer')+'</span></div><div class="row"><span>Phone</span><span>'+(q.phone?esc(q.phone):'-')+'</span></div></div>'
    +'<div class="box"><h3>Our Details</h3><div class="row"><span>Phone</span><span class="ltr">'+esc(SHOP.phone)+'</span></div><div class="row"><span>Email</span><span class="ltr" style="font-size:10px">'+esc(SHOP.email)+'</span></div><div class="row"><span>Address</span><span class="addr" dir="ltr">'+esc(SHOP.addr)+'</span></div></div>'
    +'</div>'
-   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th><th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<table><thead><tr><th class="c" style="width:9mm">#</th><th>Description</th><th class="c" style="width:18mm">Qty</th><th class="c" style="width:30mm">Unit Price</th>'+(hasV?'<th class="c" style="width:28mm">VAT</th>':'')+'<th class="c" style="width:30mm">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<div class="bottomrow">'
    +'<div class="notes"><div class="box"><h3>Notes</h3><div class="row"><span>'+esc(q.note||'No notes')+'</span><span></span></div><div class="row"><span>Valid until</span><span>'+esc(untilTxt)+' ('+vd+' days)</span></div></div></div>'
    +'<div class="totals">'
    +'<div class="tr"><span>Subtotal</span><span class="num">'+money2(sub)+'</span></div>'
    +'<div class="tr"><span>Discount</span><span class="num">'+money2(disc)+'</span></div>'
+   +(hasV?'<div class="tr"><span>Total / الإجمالي</span><span class="num">'+money2(cc.net)+'</span></div><div class="tr"><span>VAT 14% / الضريبة</span><span class="num">'+money2(cc.vat)+'</span></div>':'')
    +'<div class="grand"><span>Grand Total</span><b dir="ltr">EGP '+money2(tot)+'</b></div>'
    +'</div></div></div>'
    +'</div>';
@@ -2599,7 +2612,7 @@ function showDoc(html){
   let css='';d.querySelectorAll('style').forEach(e=>{css+=e.textContent;e.remove()});
   css=css.replace(/@media print\{[^}]*\}\}?/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>'#docov .dc '+(x.trim()==='body'?'':x.trim())).join(',')+'{');
   const o=document.createElement('div');o.id='docov';
-  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
+  o.innerHTML='<style>'+css+'</style><div class="noprint dbar"><button onclick="closeDoc()" class="dbc">✕ إغلاق والرجوع للتطبيق</button><button onclick="printDoc()" class="dbp">'+(isStandalone()?'مشاركة / حفظ':'طباعة')+'</button>'+(isStandalone()?'':'<button onclick="shareDoc()" class="dbp">صورة / مشاركة</button>')+'<select id="dpaper" onchange="setPaper(this.value)" title="حجم الورق" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;margin:0 4px;width:auto;display:inline-block;vertical-align:middle"><option value="A4">A4</option><option value="A5">A5</option></select>'+dx+'</div><style id="docpg"></style><div class="dc" dir="rtl">'+d.body.innerHTML+'</div>';
   document.body.appendChild(o);document.body.classList.add('hasdoc');o.scrollTop=0;try{const sel=document.getElementById('dpaper');if(sel)sel.value=docPaper();applyPaper()}catch(e){}if(!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))setTimeout(()=>window.print(),500);
 }
 /* ---------- print / sale document (A4, colour) ---------- */
