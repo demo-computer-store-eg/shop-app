@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m48';
+const APP_VER='v2-2026-12-05-m49';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -692,7 +692,7 @@ async function pContactsImport(){
 }
 /* ---------- opening stock import (m41) ---------- */
 async function pOpeningStock(){
-  const its=(await run(sb.from('items').select('id,name,sku,qty,item_costs(cost)').order('name').limit(3000)))||[];
+  const its=(await run(sb.from('items').select('id,name,sku,qty,price,category,condition,item_costs(cost)').order('name').limit(3000)))||[];
   window._os={its:its,rows:null};
   main(`<h1 class="pt">استيراد المخزون الافتتاحي</h1><div class="card">
   <p class="muted">ملف CSV بأعمدة: sku (أو name), qty, cost (اختياري). المطابقة على SKU الأول وبعدين الاسم بالظبط.</p>
@@ -717,6 +717,7 @@ async function pOpeningStock(){
       if(!it&&nm) it=its.find(x=>norm(x.name)===nm);
       const ec=(it&&it.item_costs&&it.item_costs.cost!=null)?Number(it.item_costs.cost):null;
       const svc=!it?true:(/خدم|service/i.test(String(it.category||'')+' '+String(it.condition||''))||Number(it.price||0)===0);
+      // svc = خدمة أو صنف مجاني (سعره صفر) — مش أصناف بتتباع ومخزونها بيدخل بدون تكلفة
       out.push({k:out.length,it:it,sku:sku,nm:nm,q:q,c:c,ec:ec,svc:svc,old:it?Number(it.qty||0):null,st:!it?'غير موجود':(Number(it.qty||0)===q?'نفس الكمية':'هيتظبط')});
     }
     out.forEach(x=>{
