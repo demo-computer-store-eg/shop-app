@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m107';
+const APP_VER='v2-2026-12-05-m108';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -560,6 +560,8 @@ function calcKeys(e){
   if(k==='%'){e.preventDefault();e.stopPropagation();calcKey('%');return}
 }
 document.addEventListener('keydown',calcKeys,true);
+/* bigger tap area for the icon on phones, without moving the top bar */
+(function(){var st=document.createElement('style');st.textContent='@media (max-width:560px){#calcbtn{padding:7px;margin:-7px;border-radius:8px}}';document.head.appendChild(st)})();
 ;
 async function logout(){await sb.auth.signOut();me=null;showLogin()}
 async function boot(){
