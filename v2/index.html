@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m36';
+const APP_VER='v2-2026-12-05-m37';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -491,7 +491,7 @@ function lblPrint(){
   const body=cells.map(x=>`<div class="lb"><div class="n">${esc(x.name)}</div><div class="p">${money(x.price)}</div><div class="d">${esc(d)}</div></div>`).join('');
   showDoc(`<style>@page{size:210mm 297mm;margin:8mm}.sheet{display:flex;flex-wrap:wrap;gap:4mm;font-family:"Noto Sans Arabic";direction:rtl}.lb{width:60mm;height:35mm;border:1px dashed #999;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.lb .n{font-size:11px;font-weight:bold;line-height:1.3;max-height:16mm;overflow:hidden}.lb .p{font-size:16px;font-weight:bold}.lb .d{font-size:9px;color:#444}</style><div class="sheet">${body}</div>`);
 }
-Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars()});
+Object.assign(PORTED,{update_price:()=>pUpdPrice(),labels:()=>pLabels(),variants:()=>pVars(),categories:()=>pCats(),brands:()=>pBrands()});
 /* ---------- variants (m36) ---------- */
 async function pVars(){
   const V=(await run(sb.from('item_variants').select('*').order('id',{ascending:false}).limit(500)))||[];
@@ -539,6 +539,58 @@ function varsExport(){
 function varsPrint(){
   const L=(window._vr&&window._vr.V)||[]; const nm=(window._vr&&window._vr.nm)||{};
   showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>التباينات</h2><table><thead><tr><th>التباين</th><th>القيم</th><th>المنتج</th></tr></thead><tbody>${L.map(v=>`<tr><td>${esc(v.name||'')}</td><td>${esc(v.vals||'')}</td><td>${esc(nm[v.item_id]||'كل المنتجات')}</td></tr>`).join('')||'<tr><td colspan="3">مفيش تباينات</td></tr>'}</tbody></table>`);
+}
+/* ---------- lookups: categories & brands from the products themselves (m37) ---------- */
+function lkSet(items){
+  const c=[...new Set((items||[]).map(i=>String(i.category||'').trim()).filter(Boolean))].sort();
+  const b=[...new Set((items||[]).map(i=>String(i.brand||'').trim()).filter(Boolean))].sort();
+  window._lkC=c; window._lkB=b;
+}
+function lkDl(){
+  if(!window._lkC) lkSet(window._items||[]);
+  return `<datalist id="dlCat">${(window._lkC||[]).map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist><datalist id="dlBr">${(window._lkB||[]).map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>`;
+}
+async function pCats(){
+  const items=(await run(sb.from('items').select('id,name,category,qty,price,item_costs(cost)').order('name').limit(3000)))||[];
+  const m={};
+  items.forEach(i=>{ const k=String(i.category||'').trim()||'بدون قسم'; if(!m[k])m[k]={n:0,q:0,v:0}; m[k].n++; m[k].q+=Number(i.qty||0); m[k].v+=Number(i.qty||0)*Number((i.item_costs&&i.item_costs.cost)||0) });
+  const L=Object.keys(m).map(k=>({k:k,...m[k]})).sort((a,b)=>b.n-a.n);
+  window._catL=L;
+  main(`<h1 class="pt">الأصناف</h1><div class="card">
+  <p class="muted">الأصناف بتتجمع من المنتجات نفسها — كل صنف بعدد منتجاته وكميته وقيمته بمتوسط التكلفة.</p>
+  <div class="row"><div style="flex:2 1 220px"><input id="cq" placeholder="بحث في الأصناف"></div><button class="btn g" onclick="catsPrint()">طباعة</button><button class="btn g" onclick="go('items')">رجوع</button></div>
+  <div class="tw"><table><thead><tr><th>الصنف</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody id="ctb"></tbody></table></div>
+  <p class="muted" id="ctot"></p></div>`);
+  const draw=()=>{ const q=($('#cq').value||'').trim().toLowerCase();
+    const A=window._catL.filter(x=>!q||x.k.toLowerCase().includes(q));
+    $('#ctb').innerHTML=A.map(x=>`<tr><td>${esc(x.k)}</td><td class="ltr">${x.n}</td><td class="ltr">${money(x.q)}</td><td class="ltr">${money(x.v)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش نتايج</td></tr>';
+    $('#ctot').textContent=`${A.length} صنف — إجمالي القيمة ${money(A.reduce((s,x)=>s+x.v,0))}`; };
+  $('#cq').oninput=draw; draw();
+}
+function catsPrint(){
+  const A=window._catL||[];
+  showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>الأصناف</h2><table><thead><tr><th>الصنف</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody>${A.map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${money(x.q)}</td><td>${money(x.v)}</td></tr>`).join('')}</tbody></table>`);
+}
+async function pBrands(){
+  const items=(await run(sb.from('items').select('id,name,brand,qty,price,item_costs(cost)').order('name').limit(3000)))||[];
+  const m={};
+  items.forEach(i=>{ const k=String(i.brand||'').trim()||'بدون ماركة'; if(!m[k])m[k]={n:0,q:0,v:0}; m[k].n++; m[k].q+=Number(i.qty||0); m[k].v+=Number(i.qty||0)*Number((i.item_costs&&i.item_costs.cost)||0) });
+  const L=Object.keys(m).map(k=>({k:k,...m[k]})).sort((a,b)=>b.n-a.n);
+  window._brL=L;
+  main(`<h1 class="pt">العلامات التجارية</h1><div class="card">
+  <p class="muted">العلامات بتتجمع من المنتجات نفسها — كل علامة بعدد منتجاتها وكميتها وقيمتها بمتوسط التكلفة.</p>
+  <div class="row"><div style="flex:2 1 220px"><input id="bq" placeholder="بحث في العلامات"></div><button class="btn g" onclick="brandsPrint()">طباعة</button><button class="btn g" onclick="go('items')">رجوع</button></div>
+  <div class="tw"><table><thead><tr><th>العلامة التجارية</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody id="btb"></tbody></table></div>
+  <p class="muted" id="btot"></p></div>`);
+  const draw=()=>{ const q=($('#bq').value||'').trim().toLowerCase();
+    const A=window._brL.filter(x=>!q||x.k.toLowerCase().includes(q));
+    $('#btb').innerHTML=A.map(x=>`<tr><td>${esc(x.k)}</td><td class="ltr">${x.n}</td><td class="ltr">${money(x.q)}</td><td class="ltr">${money(x.v)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش نتايج</td></tr>';
+    $('#btot').textContent=`${A.length} علامة — إجمالي القيمة ${money(A.reduce((s,x)=>s+x.v,0))}`; };
+  $('#bq').oninput=draw; draw();
+}
+function brandsPrint(){
+  const A=window._brL||[];
+  showDoc(`<style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Arabic";direction:rtl;color:#000}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px;text-align:right}h2{margin:0 0 10px}</style><h2>العلامات التجارية</h2><table><thead><tr><th>العلامة</th><th>عدد المنتجات</th><th>الكمية</th><th>القيمة بالتكلفة</th></tr></thead><tbody>${A.map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${money(x.q)}</td><td>${money(x.v)}</td></tr>`).join('')}</tbody></table>`);
 }
 function go(p){
  if(!isAdmin()&&ADMIN_ONLY.indexOf(p)>=0)p='dash';
@@ -2560,7 +2612,7 @@ async function itemForm(id){
   const cost=it.item_costs?.cost??'';
   let moves=[];if(id)moves=await run(sb.from('stock_moves').select('*').eq('item_id',id).order('id',{ascending:false}).limit(8));
   modal(`<h2>${id?'تعديل صنف #'+it.no:'صنف جديد'}</h2>${id?'':'<p class="muted" style="margin:0 0 8px">الصنف بيتضاف بالاسم بس — المخزون بيدخل من فاتورة الشراء.</p>'}<form id="if">
-  <div class="f2">${fld('الاسم','name',it.name,'text','required')}${sel('القسم','category',CATS,it.category)}${fld('الماركة','brand',it.brand)}${fld('الموديل','model',it.model)}${fld('السيريال','serial',it.serial,'text','class="ltr"')}${fld('SKU / الباركود','sku',it.sku,'text','class="ltr"')}${sel('الحالة','condition',CONDS,it.condition)}
+  <div class="f2">${fld('الاسم','name',it.name,'text','required')}${fld('القسم','category',it.category,'text','list="dlCat" placeholder="اختر أو اكتب قسم جديد"')}${fld('الماركة','brand',it.brand,'text','list="dlBr" placeholder="اختر أو اكتب ماركة جديدة"')}${lkDl()}${fld('الموديل','model',it.model)}${fld('السيريال','serial',it.serial,'text','class="ltr"')}${fld('SKU / الباركود','sku',it.sku,'text','class="ltr"')}${sel('الحالة','condition',CONDS,it.condition)}
   ${id?fld('الكمية (بتتغير من الجرد/الاستلام)','qty',it.qty,'number','readonly'):''}${fld('حد التنبيه','min_qty',it.min_qty,'number')}${fld('سعر البيع','price',it.price,'number','step="any"')}${isAdmin()?fld('سعر التكلفة','cost',cost,'number','step="any"'):fld('سعر التكلفة','cost',cost,'number','readonly')}${fld('مكان التخزين','location',it.location)}</div>
   <label>ملاحظات / مواصفات</label><textarea name="notes">${esc(it.notes)}</textarea>
   <p class="row"><button class="btn">حفظ</button><button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn g" onclick="recvForm('${id}')">استلام بضاعة</button><button type="button" class="btn r" onclick="delItem('${id}')">حذف</button>`:''}</p></form>
