@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m59';
+const APP_VER='v2-2026-12-05-m60';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1227,6 +1227,18 @@ async function qabzSave(){
 function qabzLast(id){
   const el=$('#qlast');if(!el)return;
   el.innerHTML=`<p style="margin-top:8px"><button class="btn g s" onclick="stmt(${id})">كشف حساب الحساب ده</button></p>`;
+}
+async function stmtView(k,id,pid){
+  try{
+    if(k==='r')await repView(id);
+    else if(k==='s')await saleView(id);
+    else if(k==='p')await purView(id);
+    else return toast('السطر ده مش مربوط بشاشة لسه',1);
+  }catch(e){return}
+  const m=$('#modal'); const box=m.querySelector('.box');
+  if(box&&pid!=null){const p=document.createElement('p');p.className='row';
+    p.innerHTML=`<button class="btn g" onclick="stmt(${pid})">رجوع لكشف الحساب</button><button class="btn g" onclick="closeModal()">إغلاق</button>`;
+    box.appendChild(p);}
 }
 async function stmt(id,off=0,append=false){
   if(!PARTIES)await loadParties();if(!FUNDS.length)await loadFunds();
