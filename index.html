@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m127';
+const APP_VER='v2-2026-12-05-m128';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -4367,45 +4367,28 @@ async function pBuySell(){
       `<tr class="tot"><td>الإجمالي</td><td>${money(P.T.s)}</td><td>${money(P.T.rs)}</td><td>${money(P.T.p)}</td><td>${money(P.T.rp)}</td><td>${money(net)}</td></tr>`)};
   await draw();
 }
-async function pAct(){const draw=async()=>{const a=await run(sb.from('activity').select('*').order('id',{ascending:false}).limit(300));
-  window._ACT=a;
-  main(`<h1 class="pt">سجل النشاطات</h1><div class="card"><p class="muted">آخر 300 حركة — السطر اللي له مستند يفتحه بالضغط.</p><div class="tw"><table><tr><th>الوقت</th><th>الموظف</th><th>العملية</th><th>التفاصيل</th></tr>${(a||[]).map((x,xi)=>{const vw=actLink(x);return `<tr${vw?` class="click" onclick="actGo(${xi})"`:''}><td>${fdt(x.ts)}</td><td>${esc((x.user_email||'').split('@')[0])}</td><td>${esc(actName[x.action]||x.action)}</td><td>${vw?'<u>':''}${esc(x.details)}${vw?'</u>':''}</td></tr>`}).join('')}</table></div></div>`)};
-  await draw();autoRefresh(draw,15000)}
-/* ---------- accounts list (real balances, drill-down to the ledger) ---------- */
-async function pAcc2(){
-  const L=await run(sb.from('parties').select('old_id,name,phone,grp,balance').order('name').limit(3000))||[];
-  window._ACC=L;
-  const grps=[...new Set(L.map(p=>p.grp).filter(Boolean))].sort();
-  main(`<div class="card"><div class="row"><h2 style="margin:0">قائمة الحسابات</h2><span class="sp"></span><span class="muted" id="acnt"></span></div>
-  <div class="row"><input id="aq" placeholder="بحث بالاسم / الموبايل"><select id="ag" class="fit"><option value="">كل الأنواع</option>${grps.map(g=>`<option>${esc(g)}</option>`).join('')}</select>
-  <label class="fit" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="az" checked style="width:auto"> إخفاء الأرصدة الصفرية</label>
-  <button class="btn" onclick="accNew('customer')">+ عميل</button><button class="btn g" onclick="accNew('supplier')">+ مورد</button></div>
-  <div id="astats" class="grid"></div><div class="tw" id="atb"></div></div>`);
-  const draw=()=>{
-    const q=$('#aq').value.trim().toLowerCase(),g=$('#ag').value,z=$('#az').checked;
-    const R=L.filter(p=>(!g||p.grp===g)&&(!z||Math.abs(Number(p.balance||0))>0.004)&&(!q||String(p.name||'').toLowerCase().includes(q)||String(p.phone||'').includes(q)));
-    const on=R.filter(p=>Number(p.balance)>0).reduce((s,p)=>s+Number(p.balance),0);
-    const lh=-R.filter(p=>Number(p.balance)<0).reduce((s,p)=>s+Number(p.balance),0);
-    $('#acnt').textContent=R.length+' حساب من '+L.length;
-    $('#astats').innerHTML=`<div class="stat"><span>مجموع اللي عليه (مدين للمحل)</span><b>${money(on)}</b></div><div class="stat"><span>مجموع اللي له (المحل مدين)</span><b>${money(lh)}</b></div><div class="stat"><span>الصافي</span><b>${money(on-lh)}</b></div>`;
-    $('#atb').innerHTML=`<table><thead><tr><th>الحساب</th><th>النوع</th><th>عليه</th><th>له</th><th>الرصيد</th></tr></thead><tbody>${R.sort((a,b)=>Math.abs(Number(b.balance||0))-Math.abs(Number(a.balance||0))).slice(0,400).map(p=>`<tr class="click" onclick="accView(${p.old_id})"><td>${esc(p.name)} ${p.phone?'<span class="muted ltr">'+esc(p.phone)+'</span>':''}</td><td>${esc(p.grp||'')}</td><td>${Number(p.balance)>0?money(p.balance):''}</td><td>${Number(p.balance)<0?money(-p.balance):''}</td><td>${money(Math.abs(Number(p.balance||0)))}</td></tr>`).join('')}</tbody></table>${R.length>400?'<p class="muted">بيتم عرض أول 400 حساب، استخدم البحث.</p>':''}`;
-  };
-  window.accView=async oid=>{
-    const p=(window._ACC||[]).find(x=>x.old_id===oid)||{};
-    const rows=await run(sb.from('ledger').select('id,day,debit,credit,remarks').eq('party_id',oid).order('id',{ascending:false}).limit(60))||[];
-    modal(`<h2>${esc(p.name||'')} — ${esc(p.grp||'')}</h2>
-    <p class="muted">الرصيد الحالي: <b>${money(Math.abs(Number(p.balance||0)))}</b> ${Number(p.balance)>0?'(عليه)':Number(p.balance)<0?'(له)':''} — آخر ${rows.length} حركة</p>
-    <div class="tw"><table><thead><tr><th>اليوم</th><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${fd(r.day)}</td><td>${esc(r.remarks||'')}</td><td>${Number(r.debit)?money(r.debit):''}</td><td>${Number(r.credit)?money(r.credit):''}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">مفيش حركات</td></tr>'}</tbody></table></div>
-    <p class="row"><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
-  };
-  window.accNew=async kind=>{
-    const name=prompt(kind==='customer'?'اسم العميل':'اسم المورد');if(!name)return;
-    const phone=prompt('الموبايل (اختياري)')||null;
-    const rpc=kind==='customer'?'new_customer':'new_supplier';
-    await run(sb.rpc(rpc,{p_name:name,p_phone:phone}));
-    toast('تمت الإضافة');pAcc2();
-  };
-  $('#aq').oninput=draw;$('#ag').onchange=draw;$('#az').onchange=draw;draw();
+async function pAct(){
+  const today=ymd(new Date()),week=ymd(new Date(Date.now()-6*864e5));
+  main(`<h1 class="pt">سجل النشاطات</h1><div class="card"><p class="muted">آخر الحركات — السطر اللي له مستند يفتحه بالضغط.</p>
+  <div class="row"><div><label>من</label><input type="date" id="a1" value="${week}"></div><div><label>إلى</label><input type="date" id="a2" value="${today}"></div>
+  <div style="flex:1 1 200px"><label>بحث</label>${srchInput('aq2','الموظف / العملية / التفاصيل')}</div>
+  <label class="fit" style="margin-top:20px"><input type="checkbox" id="aAll" style="width:auto"> كل السجل</label>
+  <button class="btn g" id="ap" style="margin-top:20px">طباعة</button></div>
+  <div id="ab"></div></div>`);
+  const paint=()=>{const A=window._ACTraw||[];const q=$('#aq2')?$('#aq2').value:'';
+    const a=$('#a1').value,b=$('#a2').value,all=$('#aAll').checked;
+    let L=all?A.slice():A.filter(x=>{const d=String(x.ts||'').slice(0,10);return (!a||d>=a)&&(!b||d<=b)});
+    L=L.filter(x=>srchHit(q,[String(x.user_email||'').split('@')[0],actName[x.action]||x.action,x.details,x.action]));
+    window._ACT=L;
+    $('#ab').innerHTML=`<p class="muted">${L.length} حركة من ${A.length}${all?' — كل السجل':' — من '+esc(a||'البداية')+' إلى '+esc(b||'النهاردة')}${q?' · بحث: '+esc(q):''}</p>
+    <div class="tw"><table><tr><th>الوقت</th><th>الموظف</th><th>العملية</th><th>التفاصيل</th></tr>${L.map((x,xi)=>{const vw=actLink(x);return `<tr${vw?` class="click" onclick="actGo(${xi})"`:''}><td>${fdt(x.ts)}</td><td>${esc((x.user_email||'').split('@')[0])}</td><td>${esc(actName[x.action]||x.action)}</td><td>${vw?'<u>':''}${esc(x.details)}${vw?'</u>':''}</td></tr>`}).join('')||'<tr><td colspan="4" class="muted">مفيش حركات مطابقة</td></tr>'}</table></div>`};
+  const draw=async()=>{const all=$('#aAll').checked;
+    const a=await run(sb.from('activity').select('*').order('id',{ascending:false}).limit(all?3000:1200));
+    window._ACTraw=a||[];paint()};
+  ['aq2','a1','a2'].forEach(i=>{$('#'+i).oninput=paint;$('#'+i).onchange=paint});
+  $('#aAll').onchange=draw;
+  $('#ap').onclick=()=>{const L=window._ACT||[];printTbl('سجل النشاطات','عدد الحركات '+L.length+(($('#aq2')&&$('#aq2').value)?' — بحث: '+$('#aq2').value:''),'<td class="hd">الوقت</td><td class="hd">الموظف</td><td class="hd">العملية</td><td class="hd">التفاصيل</td>',L.map(x=>`<tr><td>${fdt(x.ts)}</td><td>${esc((x.user_email||'').split('@')[0])}</td><td>${esc(actName[x.action]||x.action)}</td><td>${esc(x.details||'')}</td></tr>`).join(''),'')};
+  await draw();autoRefresh(draw,15000);
 }
 
 /* ---------- sell ---------- */
