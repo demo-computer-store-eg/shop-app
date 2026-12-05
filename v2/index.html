@@ -331,7 +331,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m77';
+const APP_VER='v2-2026-12-05-m78';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2214,13 +2214,13 @@ async function pQuote(){
     Array.prototype.forEach.call($('#qsr').querySelectorAll('button'),function(b){
       b.onclick=function(){
         var it=QSRC.filter(function(x){return String(x.id)===String(b.dataset.id)})[0];if(!it)return;
-        var ex=QC.filter(function(l){return String(l.item_id)===String(it.id)})[0];
-        if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:it.id,name:it.name,qty:1,price:Number(it.price)||0});
+        var ex=QC.filter(function(l){return String(l.item_id)===String(it.old_id)})[0];
+        if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:(it.old_id!=null?it.old_id:null),name:it.name,qty:1,price:Number(it.price)||0});
         $('#qsq').value='';$('#qsr').innerHTML='';qDraw();
       };
     });
   };
-  scanBind($('#qsq'),{items:()=>QSRC,allowZero:true,addLine:function(it){var ex=QC.filter(function(l){return String(l.item_id)===String(it.id)})[0];if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:it.id,name:it.name,qty:1,price:Number(it.price)||0});qDraw();$('#qsr').innerHTML='';return true},firstMatch:function(q){return QSRC.filter(function(i){return [i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().indexOf(q)>=0})[0]}});
+  scanBind($('#qsq'),{items:()=>QSRC,allowZero:true,addLine:function(it){var ex=QC.filter(function(l){return String(l.item_id)===String(it.old_id)})[0];if(ex)ex.qty=(+ex.qty||1)+1;else QC.push({item_id:(it.old_id!=null?it.old_id:null),name:it.name,qty:1,price:Number(it.price)||0});qDraw();$('#qsr').innerHTML='';return true},firstMatch:function(q){return QSRC.filter(function(i){return [i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().indexOf(q)>=0})[0]}});
   window.qAddFree=function(){
     var n=prompt('اسم البند (صنف مش مسجل في البرنامج أو خدمة)');if(!n)return;
     var p=num(prompt('السعر','0'));QC.push({item_id:null,name:n,qty:1,price:p});qDraw();
@@ -2231,16 +2231,18 @@ async function pQuote(){
     var t=qSum();
     var body={customer:($('[name=qcust]').value||'').trim()||'عميل نقدي',phone:($('[name=qph]').value||'').trim(),valid_days:Math.max(1,parseInt($('[name=qdays]').value)||7),note:($('[name=qnote]').value||'').trim(),subtotal:t.sub,discount:t.disc,total:t.tot,created_by:(me&&me.email)||null};
     this.disabled=true;
+    var step='حفظ العرض';
     try{
       var id;
       if(ed){id=ed.id;await run(sb.from('quotes').update(body).eq('id',id));await run(sb.from('quote_lines').delete().eq('quote_id',id))}
       else{var r1=await run(sb.from('quotes').insert(body).select('id').single());id=r1.id}
-      var rows=QC.map(function(l,i){return {quote_id:id,item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,line_total:(+l.qty||0)*(+l.price||0),sort:i}});
+      step='حفظ البنود';
+      var rows=QC.map(function(l,i){return {quote_id:id,item_id:(l.item_id==null?null:Number(l.item_id)),name:l.name,qty:l.qty,price:l.price,line_total:(+l.qty||0)*(+l.price||0),sort:i}});
       await run(sb.from('quote_lines').insert(rows));
       QC=[];QED=null;toast('تم حفظ عرض السعر #'+id);
-      await printQuote(id);
+      try{await printQuote(id)}catch(e){toast('اتحفظ عرض السعر #'+id+' بس نافذة الطباعة اتقفلت — اطبعه من القائمة',1)}
       go('q_list');
-    }catch(e){$('#qgo').disabled=false;toast('مشكلة في الحفظ: '+ERR(e),1)}
+    }catch(e){$('#qgo').disabled=false;toast('مشكلة في '+step+': '+ERR(e),1)}
   };
 }
 async function pQuotes(){
@@ -2268,7 +2270,9 @@ async function qCancel(id){
 async function qConv(id){
   var q=await run(sb.from('quotes').select('*,quote_lines(*)').eq('id',id).single());
   if(!confirm('تحويل عرض السعر #'+id+' لفاتورة بيع؟ هيفتح صفحة فاتورة بيع بالبنود جاهزة - الفاتورة ما بتتسجلش غير لما تضغط تأكيد البيع.'))return;
-  cart=(q.quote_lines||[]).map(function(l){return {item_id:l.item_id||null,name:l.name,qty:Number(l.qty)||1,price:Number(l.price)||0,serials:[]}});
+  var _its=[];try{_its=(await run(sb.from('items').select('id,old_id').limit(3000)))||[]}catch(e){}
+  var _m={};_its.forEach(function(x){if(x.old_id!=null)_m[String(x.old_id)]=x.id});
+  cart=(q.quote_lines||[]).map(function(l){return {item_id:(l.item_id!=null?(_m[String(l.item_id)]||null):null),name:l.name,qty:Number(l.qty)||1,price:Number(l.price)||0,serials:[]}});
   window._qFrom=id;window._qc={cust:q.customer||'',ph:q.phone||''};
   EDS=null;go('sell');
   var n=0,t=setInterval(function(){
