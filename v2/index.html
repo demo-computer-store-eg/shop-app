@@ -319,7 +319,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-05-m3';
+const APP_VER='v2-2026-12-05-m4';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1648,8 +1648,8 @@ async function bsData(){
   const g=gr=>rows.filter(r=>r.grp===gr).reduce((s,r)=>s+Number(r.bal),0);
   const pos=gr=>rows.filter(r=>r.grp===gr&&Number(r.bal)>0).reduce((s,r)=>s+Number(r.bal),0);
   const neg=gr=>rows.filter(r=>r.grp===gr&&Number(r.bal)<0).reduce((s,r)=>s-Number(r.bal),0);
-  const jm=rows.filter(r=>Number(r.party_id)===35);
-  const pl=rows.filter(r=>PL_GRPS.indexOf(r.grp)>=0&&Number(r.party_id)!==35).reduce((s,r)=>s+Number(r.bal),0);
+  const pl=rows.filter(r=>PL_GRPS.indexOf(r.grp)>=0).reduce((s,r)=>s+Number(r.bal),0);
+  const tbDiff=rows.reduce((s,r)=>s+Number(r.debit)-Number(r.credit),0);
   const funds=g('الصناديق'),custDr=pos('العملاء'),custCr=neg('العملاء'),supDr=pos('الموردون'),supCr=neg('الموردون'),tax=-g('التزمات متداولة'),goods=g('البضاعة');
   const capital=-g('راس المال'),drawings=g('المسحوبات ');
   const result=inv.cost-pl;
@@ -1657,12 +1657,10 @@ async function bsData(){
   if(Math.abs(goods)>0.004)A.push(['بضاعة أول المدة',goods]);
   const L2=[['اللي للموردين',supCr],['اللي للعملاء (دفعات مقدمة)',custCr]];
   if(Math.abs(tax)>0.004)L2.push(['الضريبة',tax]);
-  const jmCr=jm.filter(r=>Number(r.bal)<0);
-  if(jmCr.length)L2.push(['جمعية رمضان (خارج الأرباح)',-jmCr.reduce((s,r)=>s+Number(r.bal),0)]);
   const eq=[['رأس المال',capital],['المسحوبات (تُخصم)',-drawings],['نتيجة الأعمال',result]];
   const sum=a=>a.reduce((s,x)=>s+Number(x[1]),0);
   const totA=sum(A),totL=sum(L2),totE=sum(eq);
-  return {A,L2,eq,totA,totL,totE,diff:totA-totL-totE,inv,pl,jm};
+  return {A,L2,eq,totA,totL,totE,diff:totA-totL-totE,inv,pl,tbDiff};
 }
 function bsHtml(B){
   const sec=(t,arr,tot)=>`<h3 style="margin:10px 0 4px">${t}</h3><table>${arr.map(x=>`<tr><td>${esc(x[0])}</td><td>${money(x[1])}</td></tr>`).join('')}<tr style="background:var(--line);font-weight:bold"><td>إجمالي ${t}</td><td>${money(tot)}</td></tr></table>`;
@@ -1673,7 +1671,7 @@ function bsHtml(B){
   <table><tr style="background:var(--line);font-weight:bold"><td>صافي الأصول (الأصول - الالتزامات)</td><td>${money(B.totA-B.totL)}</td></tr>
   <tr><td>حقوق الملكية</td><td>${money(B.totE)}</td></tr>
   <tr${Math.abs(d)>0.004?' style="background:#fff3cd"':''}><td>${Math.abs(d)>0.004?'فرق في الدفتر (مستندات لسه مش مرحلة)':'الفرق'}</td><td>${money(d)}</td></tr></table>
-  <p class="muted">المخزون بيتقيّم بالحالة الحالية بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف${B.inv.noCost?' - فيه '+B.inv.noCost+' صنف من غير تكلفة':''}. المشتريات بتتحمل مصروف في الدفتر، عشان كده المخزون محسوب أصل هنا ونتيجة الأعمال محسوبة على تكلفة المبيعات. الفرق ${money(d)} جنيه من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس.</p>`;
+  <p class="muted">المخزون بيتقيّم بالحالة الحالية بسعر التكلفة (متوسط مرجح) من ${B.inv.items} صنف${B.inv.noCost?' - فيه '+B.inv.noCost+' صنف من غير تكلفة':''}. المشتريات بتتحمل مصروف في الدفتر، عشان كده المخزون محسوب أصل هنا ونتيجة الأعمال محسوبة على تكلفة المبيعات. ${Math.abs(d)>0.004?'الفرق '+money(d)+' جنيه من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس.':'الميزانية متوازنة: الأصول = الالتزامات + حقوق الملكية.'}${Math.abs(B.tbDiff||0)>0.004?' وفيه كمان فرق في الدفتر نفسه '+money(B.tbDiff)+' جنيه (مستندات مسجلة ناحية واحدة).':''}</p>`;
 }
 async function pBs(){
   main(`<div class="card"><h2>الميزانية العمومية</h2><p class="muted">الأصول والالتزامات وحقوق الملكية من دفاتر البرنامج، والمخزون بسعر التكلفة.</p>
