@@ -3686,6 +3686,7 @@ async function pMfgSettings(){
   <p class="muted">إعدادات التصنيع محفوظة مع باقي إعدادات البرنامج، وبتتطبق على أوامر الإنتاج الجديدة.</p></div>`);
   $('#ms').onclick=async()=>{await mfgSet('consume',$('#m1').checked?'1':'0');await mfgSet('costfrom',$('#m2').checked?'1':'0');toast('تم الحفظ');pMfgSettings()};
 }
+
 /* ---------- تقرير التصنيع ---------- */
 async function pMfgReport(){
   main(rptCard('تقرير التصنيع','الكمية المنتجة وتكلفتها من أوامر الإنتاج المسجلة.',
