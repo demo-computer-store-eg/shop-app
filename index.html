@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-06-m137';
+const APP_VER='v2-2026-12-06-m138';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -4456,10 +4456,13 @@ async function pItemMoves(){const _t=NAVSEQ;
     const rows=q?P.rowsAll.filter(r=>srchHit(q,[r.reason,r.by])):P.rowsAll;
     const win=rows.reduce((s2,r)=>s2+(r.delta>0?r.delta:0),0);
     const wout=rows.reduce((s2,r)=>s2+(r.delta<0?-r.delta:0),0);
-    window._IM.rows=rows;window._IM.win=win;window._IM.wout=wout;window._IM.q=q;
+    const winAll=P.rowsAll.reduce((s2,r)=>s2+(r.delta>0?r.delta:0),0);
+    const woutAll=P.rowsAll.reduce((s2,r)=>s2+(r.delta<0?-r.delta:0),0);
+    window._IM.rows=rows;window._IM.win=win;window._IM.wout=wout;
+    window._IM.winAll=winAll;window._IM.woutAll=woutAll;window._IM.q=q;
     const body=rows.map(r=>`<tr><td>${fdt(r.ts)}</td><td>${esc(r.reason)}</td><td class="ltr">${r.delta>0?'+'+r.delta:''}</td><td class="ltr">${r.delta<0?r.delta:''}</td><td class="ltr"><b>${r.bal}</b></td><td>${esc(r.by)}</td></tr>`).join('');
-    $('#imb').innerHTML=`<div class="grid"><div class="stat"><span>رصيد أول الفترة</span><b>${money(P.open)}</b></div><div class="stat"><span>إجمالي الوارد</span><b>${money(win)}</b></div><div class="stat"><span>إجمالي الصادر</span><b>${money(wout)}</b></div><div class="stat"><span>رصيد آخر الفترة</span><b>${money(P.close)}</b></div></div>
-    ${q?`<p class="muted">بحث: ${esc(q)} — ${rows.length} حركة من ${P.rowsAll.length}. الأرصدة (أول/آخر الفترة) للفترة كلها.</p>`:''}
+    $('#imb').innerHTML=`<div class="grid"><div class="stat"><span>رصيد أول الفترة</span><b>${money(P.open)}</b></div><div class="stat"><span>إجمالي الوارد</span><b>${money(winAll)}</b></div><div class="stat"><span>إجمالي الصادر</span><b>${money(woutAll)}</b></div><div class="stat"><span>رصيد آخر الفترة</span><b>${money(P.close)}</b></div></div>
+    ${q?`<p class="muted">بحث: ${esc(q)} — ${rows.length} حركة من ${P.rowsAll.length}. البحث بيفلتر جدول الحركات بس؛ الكروت والأرصدة للفترة كلها (${money(P.open)} + ${money(winAll)} − ${money(woutAll)} = ${money(P.close)}). المعروض: وارد ${money(win)} · صادر ${money(wout)}.</p>`:''}
     <div class="tw" style="margin-top:10px"><table><tr><td class="hd">التاريخ</td><td class="hd">البيان</td><td class="hd">وارد</td><td class="hd">صادر</td><td class="hd">الرصيد</td><td class="hd">الموظف</td></tr>
     <tr style="background:var(--line)"><td class="muted" colspan="4">رصيد أول الفترة</td><td class="ltr"><b>${money(P.open)}</b></td><td></td></tr>
     ${body||`<tr><td colspan="6" class="muted">${q?'مفيش حركة مطابقة للبحث':'مفيش حركات في الفترة دي'}</td></tr>`}</table></div>
@@ -4471,7 +4474,7 @@ async function pItemMoves(){const _t=NAVSEQ;
     const body=P.rows.map(r=>`<tr><td>${fdt(r.ts)}</td><td>${esc(r.reason)}</td><td>${r.delta>0?'+'+r.delta:''}</td><td>${r.delta<0?r.delta:''}</td><td>${r.bal}</td><td>${esc(r.by)}</td></tr>`).join('');
     printTbl('حركة الصنف: '+esc(P.it.name),esc(P.from)+' إلى '+esc(P.to)+' - رصيد أول الفترة '+money(P.open)+' - رصيد آخر الفترة '+money(P.close)+(P.q?' — بحث: '+esc(P.q)+' ('+P.rows.length+' من '+P.rowsAll.length+')':''),
       '<td class="hd">التاريخ</td><td class="hd">البيان</td><td class="hd">وارد</td><td class="hd">صادر</td><td class="hd">الرصيد</td><td class="hd">الموظف</td>',body,
-      `<tr class="tot"><td colspan="2">الإجمالي</td><td>${money(P.win)}</td><td>${money(P.wout)}</td><td>${money(P.close)}</td><td></td></tr>`)};
+      `<tr class="tot"><td colspan="2">${P.q?'إجمالي المعروض':'الإجمالي'}</td><td>${money(P.win)}</td><td>${money(P.wout)}</td><td>${P.q?'':money(P.close)}</td><td></td></tr>`)};
 }
 async function pBuySell(){
   const t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1);
