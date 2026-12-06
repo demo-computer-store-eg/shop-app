@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-06-m136';
+const APP_VER='v2-2026-12-06-m137';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -4192,10 +4192,11 @@ async function pTb(){
     const mvOf=pid=>{const o=mv&&mv[String(pid)];return o?(o.d-o.c):0};
     const mvTot=mv?rows.reduce((s,r)=>s+mvOf(r.party_id),0):0;
     const diff=d-c;
-    window._TBV={to:T.to,from:T.from,rows,grps,d,c,diff,q,mv,mvTot,all:T.rows.length,trunc:T.trunc};
+    const dAll=T.rows.reduce((s2,r)=>s2+Number(r.debit),0),cAll=T.rows.reduce((s2,r)=>s2+Number(r.credit),0);
+    window._TBV={to:T.to,from:T.from,rows,grps,d,c,diff,q,mv,mvTot,all:T.rows.length,trunc:T.trunc,dAll,cAll};
     $('#tbr').innerHTML=`<div class="tw"><table><tr><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">الرصيد</td>${mv?'<td class="hd">حركة الفترة</td>':''}<td class="hd"></td></tr>${tbGroupedHtml(rows,grps,true,mv)}
       <tr style="background:var(--line);font-weight:bold"><td>${q?'إجمالي المعروض':'الإجمالي'}</td><td>${money(d)}</td><td>${money(c)}</td><td></td>${mv?`<td>${money(mvTot)}</td>`:''}<td></td></tr></table></div>
-      <p class="muted">${Math.abs(diff)>0.004?`فرق في الدفتر: <b>${money(diff)}</b> جنيه (المدين زيادة على الدائن). الفرق ده من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس (العميل/الصندوق) من غير الجانب التاني (الإيراد/التكلفة/المصروف).`:'الميزان متوازن: المدين = الدائن.'}</p>`;
+      <p class="muted">${q?`بحث: ${esc(q)} — ${rows.length} حساب من ${T.rows.length}. الإجماليات فوق للمعروض بس. `:''}${T.from?`حركة الفترة من ${esc(T.from)} إلى ${esc(T.to)}${T.trunc?' (محمل أول 20000 قيد بس)':''}. `:''}${Math.abs(dAll-cAll)>0.004?`فرق في الدفتر: <b>${money(dAll-cAll)}</b> جنيه (المدين زيادة على الدائن). الفرق ده من مستندات البرنامج الجديد اللي اتسجلت ناحية واحدة بس (العميل/الصندوق) من غير الجانب التاني (الإيراد/التكلفة/المصروف).`:'الميزان متوازن: المدين = الدائن.'}</p>`;
   };
   const draw=async()=>{
     const to=$('#tbto').value||today;
@@ -4225,7 +4226,7 @@ function printTb(L){
   <h2>ميزان المراجعة - DEMO</h2><p class="sub">الأرصدة لغاية ${esc(L.to)}${L.from?' — حركة الفترة من '+esc(L.from)+' إلى '+esc(L.to):''}${L.q?' — بحث: '+esc(L.q)+' ('+L.rows.length+' من '+L.all+')':''}</p>
   <table><tr><td class="hd">الحساب</td><td class="hd">مدين</td><td class="hd">دائن</td><td class="hd">الرصيد</td>${L.mv?'<td class="hd">حركة الفترة</td>':''}<td class="hd"></td></tr><tbody>${tbGroupedHtml(L.rows,L.grps,false,L.mv)}
   <tr class="tot"><td>الإجمالي</td><td>${money(L.d)}</td><td>${money(L.c)}</td><td></td>${L.mv?`<td>${money(L.mvTot)}</td>`:''}<td></td></tr></tbody></table>
-  ${L.q?`<p>الصفوف الظاهرة هي المطابقة للبحث بس. الإجماليات للمعروض.</p>`:''}${Math.abs(L.d-L.c)>0.004?`<p>فرق في الدفتر: ${money(L.d-L.c)} جنيه (المدين زيادة) - من مستندات البرنامج الجديد</p>`:''}
+  ${L.q?`<p>الصفوف الظاهرة هي المطابقة للبحث بس. الإجماليات للمعروض.</p>`:''}${Math.abs((L.dAll!=null?L.dAll:L.d)-(L.cAll!=null?L.cAll:L.c))>0.004?`<p>فرق في الدفتر: ${money((L.dAll!=null?L.dAll:L.d)-(L.cAll!=null?L.cAll:L.c))} جنيه (المدين زيادة) - من مستندات البرنامج الجديد</p>`:''}
   </body></html>`);
   w.document.close();
 }
