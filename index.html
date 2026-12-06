@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-06-m138';
+const APP_VER='v2-2026-12-06-m139';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1702,7 +1702,9 @@ async function pBal(){const _t=NAVSEQ;
   ['bg','bq','bz'].forEach(i=>{$('#'+i).oninput=draw;$('#'+i).onchange=draw});
   draw();
 }
-function qabzKind(k){
+async function qabzKind(k){
+  if(!FUNDS.length)await loadFunds();
+  await loadFundBals();
   window._qk=k;window._qp=null;
   const t=k==='pay_in'?'قبض من حساب':'صرف لحساب';
   $('#qbf').innerHTML=`<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><b>${t}</b>
@@ -1712,7 +1714,7 @@ function qabzKind(k){
   <div style="margin-top:8px"><label>الصندوق</label><select id="qf">${FUNDS.map(f=>`<option value="${f.old_id}" ${f.old_id===-3?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
   <button class="btn ${k==='pay_in'?'':'r'}" style="margin-top:10px;${k==='pay_in'?'background:var(--green)':''}" onclick="qabzSave()">تسجيل ${k==='pay_in'?'القبض':'الصرف'}</button><div id="qlast"></div>`;
   $('#qq').oninput=()=>qabzList($('#qq').value);
-  qabzList('');
+  qabzList('');fundOptLabels('#qf');
 }
 function qabzList(q){
   q=(q||'').trim().toLowerCase();const qd=q.replace(/\D/g,'');
@@ -1866,6 +1868,7 @@ function partLabel(r,PN){
   return 'قطع صيانة: '+(d||'من غير وصف')+' · صيانة #'+m[1];
 }
 async function stmt(id,off=0,append=false,f,t){
+  await loadFundBals();
   if(!PARTIES)await loadParties();if(!FUNDS.length)await loadFunds();
   const p=(PARTIES||[]).find(x=>x.old_id===id);if(!p)return toast('الحساب مش موجود',1);
   if(stmt.id!==id){stmt.id=id;stmt.f='';stmt.t=''}
@@ -1888,7 +1891,7 @@ async function stmt(id,off=0,append=false,f,t){
     const rpm=String(r.remarks||'').match(/^قطع صيانة #\d+.*\[ق(\d+)\]/);const rtn=String(r.remarks||'').match(/^مرتجع\s+فاتورة\s+قديمة\s*#(\d+)/);
     const vw=r.repair_id!=null?['r',r.repair_id]:r.sale_id!=null?['s',r.sale_id]:r.purchase_id!=null?['p',r.purchase_id]:r.bill_id!=null?['o',r.bill_id]:r.expense_id!=null?['e',r.expense_id]:rpm?['r',Number(rpm[1])]:rtn?['obn',rtn[1]]:null;
     const lbl=partLabel(r,PN);
-    h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc(lbl+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}</td>`:''}</tr>`;
+    h+=`<tr${(vw&&canView)?` class="click" onclick="stmtView('${vw[0]}',${vw[1]},${id})"`:''}><td class="ltr">${esc(r.day)}</td><td>${vw&&canView?'<u>':''}${esc(lbl+(nm?' ← '+nm:''))}${vw&&canView?'</u>':''}</td><td class="ltr">${r.debit>0?money(r.debit):''}</td><td class="ltr">${r.credit>0?money(r.credit):''}</td><td class="ltr">${money(stmt.run)}</td>${isAdmin()?`<td style="white-space:nowrap">${ledOk(r)?`<button class="btn g s" onclick="event.stopPropagation();ledFix(${r.id},'stmt')">تصحيح</button>`:''}${ledDelOk(r)?`<button class="btn r s" onclick="event.stopPropagation();ledDel(${r.id})">حذف</button>`:''}</td>`:''}</tr>`;
     stmt.run-=net}
   stmt.html+=h;
   const bar=`<div class="row" style="align-items:flex-end;gap:8px;margin:6px 0"><div><label>من</label><input type="date" id="sf" value="${esc(F)}"></div><div><label>إلى</label><input type="date" id="st" value="${esc(T)}"></div><button class="btn s" id="sgo" style="margin-bottom:2px">عرض</button><button class="btn g s" id="sall" style="margin-bottom:2px">الكل</button><span class="muted" style="margin-bottom:6px">${ranged?'معروض الفترة بس':'كل الحركات'}</span></div>`;
@@ -1899,7 +1902,7 @@ async function stmt(id,off=0,append=false,f,t){
   <div class="card" style="margin:8px 0"><b>تسجيل حركة على الحساب (بتتجمع كلها في نفس الكشف وتتصافى مع الرصيد)</b><div class="row"><select id="ek" class="fit"><option value="pay_in">قبضت منه / اقترضت منه (له)</option><option value="pay_out">دفعت له / أقرضته (عليه)</option><option value="buy_from">اشتريت منه بضاعة (له)</option><option value="sell_to">بعت له بضاعة (عليه)</option></select><input id="ea" type="number" step="any" placeholder="المبلغ"><select id="ef2" class="fit" title="الصندوق (للقبض والدفع)">${fundOpts()}</select><input id="en" placeholder="ملاحظة"><button class="btn" onclick="addEntry(${id})">تسجيل</button></div></div>
   <p class="row">${rows.length===N?`<button class="btn g" onclick="stmt(${id},${off+N},true)">عرض الأقدم</button>`:'<span class="muted">انتهى الكشف</span>'}<button class="btn g" onclick="printStmt(${id})">طباعة</button><button class="btn g" onclick="stmtDoc(${id})">كشف مفصّل للطباعة</button><button class="btn g" onclick="closeModal()">إغلاق</button></p>`);
   $('#sgo').onclick=()=>{const a=$('#sf').value,b=$('#st').value;if(a&&b&&a>b)return toast('تاريخ البداية بعد النهاية',1);stmt(id,0,false,a,b)};
-  $('#sall').onclick=()=>stmt(id,0,false,'','');
+  $('#sall').onclick=()=>stmt(id,0,false,'','');fundOptLabels('#ef2');
 }
 async function printStmt(id){
   if(!PARTIES)await loadParties();
@@ -1945,7 +1948,52 @@ async function addEntry(id){
 const ledOk=r=>r&&r.old_tx==null&&r.bill_id==null&&r.sale_id==null&&r.purchase_id==null&&r.expense_id==null&&r.transfer_id==null&&(r.tr_type===5||r.tr_type===6);
 async function ledLog(action,details){try{const {data:{session}}=await sb.auth.getSession();await sb.from('activity').insert({user_email:session&&session.user?session.user.email:'',action,details})}catch(e){}}
 async function ledAdj(pid,d){if(!d)return;const c=await run(sb.from('parties').select('balance').eq('old_id',pid).single());await run(sb.from('parties').update({balance:Number(c.balance)+d}).eq('old_id',pid))}
-function ledBack(){const c=window._ledCtx||{};closeModal();if(c.from==='qabz'){qabzKind(window._qk);qabzLast(c.party)}else if(c.party!=null)stmt(c.party)}
+function ledBack(){const c=window._ledCtx||{};closeModal();if(c.from==='qabz'){qabzKind(window._qk).then(()=>qabzLast(c.party))}else if(c.party!=null)stmt(c.party)}
+/* ---------- حذف حركة يدوية (أدمن): يمسح القيدين ويعكس الأرصدة ويسجل في سجل النشاط ---------- */
+const ledDelOk=r=>!!r&&r.repair_id==null&&ledOk(r);
+async function ledPair(r){
+  if(r.counter_id==null)return [];
+  const amt=Math.max(Number(r.debit),Number(r.credit));
+  const rows=(await run(sb.from('ledger').select('*').eq('party_id',r.counter_id).eq('counter_id',r.party_id).eq('day',r.day).eq('tr_type',r.tr_type).neq('id',r.id)))||[];
+  return rows.filter(x=>ledOk(x)&&x.repair_id==null&&Math.abs(Math.max(Number(x.debit),Number(x.credit))-amt)<0.005&&(Number(x.debit)>0)!==(Number(r.debit)>0));
+}
+async function ledDel(id){
+  if(!isAdmin())return;
+  const r=await run(sb.from('ledger').select('*').eq('id',id).single());
+  if(!ledDelOk(r))return toast('الحذف للمدخلات اليدوية بس - الحركات المرتبطة بفاتورة أو صيانة أو تحويل أو مصروف بتتظبط من مكانها',1);
+  const p=(PARTIES||[]).find(x=>x.old_id===r.party_id)||{},f=(PARTIES||[]).find(x=>x.old_id===r.counter_id)||{};
+  const pr=await ledPair(r);
+  const amt=Math.max(Number(r.debit),Number(r.credit)),kind=r.tr_type===5?'قبض':'صرف';
+  window._ledCtx={party:r.party_id,from:'stmt'};
+  modal(`<h2>حذف حركة #${id}</h2>
+  <p>حساب: <b>${esc(p.name||('#'+r.party_id))}</b> | الصندوق: <b>${esc(f.name||'بدون')}</b> | ${esc(r.day)} | ${kind} <b>${money(amt)}</b>${r.remarks?' | '+esc(r.remarks):''}</p>
+  <p class="muted">هيتم حذف القيد من الدفتر${pr.length?' مع قيد الصندوق المقابل':''}، وعكس الأثر على رصيد الحساب${pr.length?' ورصيد الصندوق':''}، وتسجيل الحذف في سجل النشاط (المستخدم، الوقت، القيم المحذوفة). الحذف نهائي ومفيش رجوع بعد التأكيد.</p>
+  <div><label>سبب الحذف (مطلوب)</label><input id="ldr" placeholder="مثال: الحركة اتسجلت مرتين / المبلغ غلط"></div>
+  <p class="row"><button class="btn r" onclick="ledDelSave(${id})">تأكيد الحذف</button><button class="btn g" onclick="ledBack()">إلغاء</button></p>`);
+}
+async function ledDelSave(id){
+  if(!isAdmin())return;
+  const r=await run(sb.from('ledger').select('*').eq('id',id).single());
+  if(!ledDelOk(r))return toast('الحركة دي مش قابلة للحذف',1);
+  const reason=($('#ldr').value||'').trim();
+  if(reason.length<3)return toast('اكتب سبب الحذف',1);
+  const pr=await ledPair(r);
+  const p=(PARTIES||[]).find(x=>x.old_id===r.party_id)||{},f=(PARTIES||[]).find(x=>x.old_id===r.counter_id)||{};
+  const amt=Math.max(Number(r.debit),Number(r.credit));
+  if(!confirm('حذف حركة #'+id+' نهائيا من حساب '+(p.name||r.party_id)+'؟\nالمبلغ: '+money(amt)+' | الصندوق: '+(f.name||'بدون')+'\nهيتم عكس الأثر على الأرصدة. متأكد؟'))return;
+  const all=[r,...pr],snap=all.map(x=>({id:x.id,day:x.day,party_id:x.party_id,debit:Number(x.debit)||0,credit:Number(x.credit)||0,remarks:x.remarks,counter_id:x.counter_id,tr_type:x.tr_type}));
+  const done=[];
+  try{for(const x of all){await run(sb.from('ledger').delete().eq('id',x.id));done.push(x)}}
+  catch(e){
+    for(const x of done){try{await ledAdj(x.party_id,-(Number(x.debit)-Number(x.credit)))}catch(_){}}
+    await ledLog('DELETE ledger PARTIAL',`حذف حركة #${id} وقف في النص: ${(e&&(e.message||e.details))||''} | القيود المحذوفة: ${done.map(x=>'#'+x.id).join(' ، ')||'مفيش'} | السبب: ${reason}`);
+    return toast((e&&(e.message||e.details))||'تعذر الحذف',1);
+  }
+  try{for(const x of all)await ledAdj(x.party_id,-(Number(x.debit)-Number(x.credit)))}
+  catch(e){await ledLog('DELETE ledger BALANCE FAILED',`حركة #${id} اتحذفت بس تعديل الأرصدة فشل: ${(e&&(e.message||e.details))||''} | القيود: ${snap.map(s=>'#'+s.id+' د'+s.debit+' / '+s.credit).join(' ، ')} | السبب: ${reason}`);FUNDBAL=null;await loadParties();return toast('اتحذفت بس راجع الأرصدة',1)}
+  await ledLog('DELETE ledger',`حذف حركة #${id} (${p.name||r.party_id}): ${r.tr_type===5?'قبض':'صرف'} ${money(amt)} | ${r.day} | الصندوق: ${f.name||'بدون'} | البيان: ${r.remarks||''} | القيود المحذوفة: ${snap.map(s=>'#'+s.id+' ['+s.party_id+'] د'+s.debit+' / '+s.credit).join(' ، ')} | السبب: ${reason}`);
+  FUNDBAL=null;await loadParties();toast('اتحذفت - الأرصدة اتعكست');ledBack();
+}
 async function ledFix(id,from){
   if(!isAdmin())return;
   const r=await run(sb.from('ledger').select('*').eq('id',id).single());
@@ -2936,6 +2984,18 @@ function printTbl(title,sub,head,body,foot){
 }
 let FUNDS=[];
 async function loadFunds(){FUNDS=(await run(sb.rpc('fund_list')))||[]}
+let FUNDBAL=null,FUNDBAL_T=0;
+async function loadFundBals(){
+  if(FUNDBAL&&Date.now()-FUNDBAL_T<60000)return FUNDBAL;
+  try{const rows=await tbRows(null);const m={};(rows||[]).forEach(r=>{if(String(r.grp||'').trim()==='الصناديق')m[String(r.party_id)]=Number(r.bal||0)});FUNDBAL=m;FUNDBAL_T=Date.now()}catch(e){FUNDBAL=FUNDBAL||{}}
+  return FUNDBAL;
+}
+const fundBalOf=id=>{const m=FUNDBAL||{};return m[String(id)]==null?null:m[String(id)]};
+function fundOptLabels(sel){
+  const s=document.querySelector(sel);if(!s)return;
+  const m=FUNDBAL||{};
+  [...s.options].forEach(o=>{const f=(FUNDS||[]).find(x=>String(x.old_id)===String(o.value));const b=m[String(o.value)];if(f&&b!=null){o.text=f.name+' — '+money(b);o.title='الرصيد: '+money(b)}});
+}
 const fundOpts=sel=>FUNDS.map(f=>`<option value="${f.old_id}" ${(sel!=null&&sel!==''?f.old_id===+sel:f.is_default)?'selected':''}>${esc(f.name)}</option>`).join('');
 const METHODS=['كاش','فيزا','تحويل / انستاباي','آجل'];
 async function pSell(){const _t=NAVSEQ;
