@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-06-m140';
+const APP_VER='v2-2026-12-07-m141';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2076,12 +2076,33 @@ function repForm(id){
   {const st=$('#rf').status;if(st)st.onchange=()=>{$('#rjb').style.display=st.value==='مرفوض'?'block':'none'}}
   {const F=$('#rf'),st=F.status;const sync=()=>{const on=!cl&&!!id&&st.value==='تم التسليم';const d=$('#dlv');if(d&&!cl)d.style.display=on?'block':'none';if(on)dlvSync()};st.addEventListener('change',sync);['price','deposit'].forEach(n=>{if(F[n])F[n].addEventListener('input',()=>{if(!cl&&id&&st.value==='تم التسليم')dlvSync()})});sync()}
   {const up=()=>{const e=$('#rprof'),F=$('#rf');if(e&&F)e.textContent=money(num(F.price.value)-num(F.parts_cost.value))};['price'].forEach(n=>{const x=$('#rf')[n];if(x)x.oninput=up})}
-  try{const _F=$('#rf');if(_F&&_F.phone){_F.phone.addEventListener('input',repCustLook);_F.phone.addEventListener('change',repCustLook);}if(_F&&_F.customer)_F.customer.addEventListener('input',repCustLook);repCustLook();}catch(e){}
+  try{const _F=$('#rf');if(_F&&_F.phone){_F.phone.addEventListener('input',repCustLook);_F.phone.addEventListener('change',repCustLook);}if(_F&&_F.customer)_F.customer.addEventListener('input',repCustLook);repCustLook();
+    const _dl=document.createElement('datalist');_dl.id='rcl';
+    repCustPool().slice(0,800).forEach(p=>{const o=document.createElement('option');o.value=String(p.name||'');if(p.phone)o.label=String(p.phone);_dl.appendChild(o)});
+    (_F.customer.parentNode||_F).appendChild(_dl);
+    _F.customer.setAttribute('list','rcl');
+    _F.customer.setAttribute('autocomplete','off');
+    _F.customer.setAttribute('placeholder','ابحث بالاسم — عملاؤك هيظهروا هنا');
+  }catch(e){}
   if(id)loadParts(id);
   $('#rf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);
     const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,status:f.status,price:cl?r.price:num(f.price),deposit:cl?r.deposit:num(f.deposit),parts_cost:r.parts_cost||0,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,reject_reason:f.status==='مرفوض'?(f.reject_reason||null):null,updated_at:new Date().toISOString()};
     row.party_id=(f.cpid?Number(f.cpid):(r.party_id!=null?r.party_id:null));
-    if(!row.party_id){const _pd=String(row.phone||'').replace(/\D/g,'');if(_pd.length>=7){const _m=repCustPool().find(p=>String(p.phone||'').replace(/\D/g,'')===_pd);if(_m)row.party_id=_m.old_id}}
+    if(!row.party_id){
+      const _pd=String(row.phone||'').replace(/\D/g,''),_nm=String(row.customer||'').trim();
+      const _pool=repCustPool();let _m=null;
+      if(_pd.length>=5)_m=_pool.find(p=>String(p.phone||'').replace(/\D/g,'')===_pd)||null;
+      if(!_m&&_nm)_m=_pool.find(p=>String(p.name||'').trim().toLowerCase()===_nm.toLowerCase())||null;
+      if(_m)row.party_id=_m.old_id;
+      else if(_nm){
+        try{
+          const _nid=await run(sb.rpc('new_customer',{p_name:_nm,p_phone:String(row.phone||'').trim()}));
+          if(_nid!=null)row.party_id=_nid;
+          if(isAdmin())await loadParties();else{try{window._cl=await run(sb.rpc('customer_list'))}catch(e){}}
+          if(row.party_id==null&&_pd.length>=5){const _m2=repCustPool().find(p=>String(p.phone||'').replace(/\D/g,'')===_pd);if(_m2)row.party_id=_m2.old_id}
+        }catch(e){}
+      }
+    }
     if(f.service==='Free Service'&&!cl){row.price=0;row.deposit=0}
     if(f.status==='تم التسليم'&&!cl)return toast('لتسجيل التسليم اضغط زر "تسليم" تحت',1);
     if(cl&&f.status!=='تم التسليم')return toast('الصيانة اتسلمت وسُجلت فلوسها: احذفها لو عايز تلغيها',1);
