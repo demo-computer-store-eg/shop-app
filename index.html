@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-07-m143';
+const APP_VER='v2-2026-12-07-m144';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1287,7 +1287,7 @@ async function pTopPurchases(){
 }
 let NAVSEQ=0;
 function goRaw(p){
- if(!isAdmin()&&STAFF_OK.indexOf(p)<0)p='dash';
+ if(!canGo(p))p='dash';
  page=p;NAVSEQ++;setDocTitle(p);clearTimers();closeModal&&$('#modal')&&( $('#modal').style.display='none');
  document.querySelectorAll('#side a[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
  const sec=document.querySelector(`#side .sec>h3[data-p="${p}"]`);if(sec)sec.style.color='#fff';
@@ -1300,6 +1300,7 @@ function goRaw(p){
 }
 function routeOk(k){
   if(!k)return false;
+  if(!canGo(k))return false;
   if(k==='dash')return true;
   if(k==='favs')return true;
   if(typeof PORTED!=='undefined'&&PORTED[k])return true;
@@ -1347,16 +1348,25 @@ function favMeta(k){const m=favList().find(x=>x[0]===k);return m?{t:m[1],ic:m[2]
 const isFav=k=>favs.indexOf(k)>=0;
 async function loadFavs(){
  favs=[];
- try{
-  const d=await run(sb.from('ui_favs').select('key,ord').eq('user_id',me.id).order('ord',{ascending:true}));
-  favs=(d||[]).map(r=>r.key);
-  localStorage.setItem('demo_favs_'+me.id,JSON.stringify(favs));
- }catch(e){try{favs=JSON.parse(localStorage.getItem('demo_favs_'+me.id)||'[]')}catch(_){favs=[]}}
+ let rows=null;
+ try{rows=await run(sb.from('ui_favs').select('key,ord').eq('user_id',me.id).order('ord',{ascending:true}))}
+ catch(e){rows=null}
+ if(rows){
+  const all=rows.map(r=>r.key);
+  favs=all.filter(k=>k&&k!=='favs'&&canGo(k));
+  for(const k of all){
+   if(!k||k==='favs'||!canGo(k)){try{await run(sb.from('ui_favs').delete().eq('user_id',me.id).eq('key',k))}catch(e){}}
+  }
+ }else{
+  try{favs=JSON.parse(localStorage.getItem('demo_favs_'+me.id)||'[]')}catch(_){favs=[]}
+ }
+ favs=(favs||[]).filter(k=>k&&k!=='favs'&&canGo(k));
+ try{localStorage.setItem('demo_favs_'+me.id,JSON.stringify(favs))}catch(e){}
 }
 function pageFavBtn(){
  const m=document.querySelector('#main');if(!m)return;
  const stale=m.querySelectorAll('.favbtn');stale.forEach(x=>x.remove());
- if(!page||page==='favs'||!TITLES[page])return;
+ if(!page||page==='favs'||!TITLES[page]||!canGo(page))return;
  const on=isFav(page);
  const b=document.createElement('button');
  b.type='button';b.className='btn favbtn'+(on?' g':'');
@@ -1377,6 +1387,7 @@ function pageFavBtn(){
 }
 async function toggleFav(k){
  if(!k||k==='favs')return;
+ if(!canGo(k))return toast('الشاشة دي مش متاحة لحسابك',1);
  const had=isFav(k);
  if(had)favs=favs.filter(x=>x!==k);else favs=favs.concat([k]);
  try{
@@ -1406,7 +1417,7 @@ function openFavPicker(){
  setTimeout(()=>{const i=document.querySelector('#fq');if(i)i.focus()},60);
 }
 async function saveFavOrder(){
- const order=[...document.querySelectorAll('#fg .fvt')].map(x=>x.dataset.k);
+ const order=[...document.querySelectorAll('#fg .fvt')].map(x=>x.dataset.k).filter(k=>canGo(k));
  favs=order;
  localStorage.setItem('demo_favs_'+me.id,JSON.stringify(order));
  for(let i=0;i<order.length;i++){try{await sb.from('ui_favs').update({ord:i}).eq('user_id',me.id).eq('key',order[i])}catch(e){}}
@@ -2489,6 +2500,11 @@ const STAFF_OK=['dash','favs',
  'rep','rep_add','set_service_types',
  'expenses','expense_add','expense_cats',
  'customers','suppliers','contacts_import','my_account'];
+function canGo(k){
+  if(!k)return false;
+  if(isAdmin())return true;
+  return STAFF_OK.indexOf(String(k))>=0;
+}
 
 /* ---------- staff cash screen (pStaffBal) ---------- */
 async function pStaffBal(){const _t=NAVSEQ;
