@@ -332,7 +332,8 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-07-m145';
+const APP_VER='v2-2026-12-07-m146';
+setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2222,6 +2223,11 @@ function dlvBlock(r){
     if(adm)h+=`<p><button type="button" class="btn g" onclick="repReopen(${r.id})">تعديل التسليم</button></p>`;
     return h+'</div>'+prof;
   }
+  if(!adm)return `<div class="card" id="dlv" style="display:none"><b>التسليم على الحساب</b>
+  <p class="muted">تكلفة القطع المسجلة: <b>${money(r.parts_cost||0)}</b></p>
+  <p>المطلوب من العميل (السعر - العربون): <b id="dlvdue">${money(Math.max(0,(r.price||0)-(r.deposit||0)))}</b> — كله على حسابه</p>
+  <div class="f2"><div><label>حساب العميل (ابحث بالاسم أو الموبايل)</label>${pickBox('dparty','عميل',r.party_id)}</div><div><label>على الحساب</label><input value="${money(Math.max(0,(r.price||0)-(r.deposit||0)))}" readonly></div></div>
+  <p><button type="button" class="btn" onclick="repDeliverCredit(${r.id})">تسليم على الحساب وطباعة</button></p></div>${prof}`;
   return `<div class="card" id="dlv" style="display:none"><b>التسليم</b>
   <p class="muted">تكلفة القطع المسجلة: <b>${money(r.parts_cost||0)}</b></p>
   <p>المطلوب من العميل الآن (السعر - العربون): <b id="dlvdue">${money(Math.max(0,(r.price||0)-(r.deposit||0)))}</b></p>
@@ -2276,13 +2282,28 @@ async function pkAdd(btn,kind){const box=btn.closest('.pk'),n=box.querySelector(
   let id;try{id=await run(sb.rpc(kind==='عميل'?'new_customer':'new_supplier',kind==='عميل'?{p_name:n,p_phone:ph}:{p_name:n}))}catch(e){toast((e&&(e.message||e.details))||'تعذر الإضافة',1);return}
   if(isAdmin())await loadParties();else{window._cl=await run(sb.rpc('customer_list'));window._sl=await run(sb.rpc('supplier_list'))}
   box.querySelector('input[type=hidden]').value=id;box.querySelector('.pkr').innerHTML='';toast('تمت إضافة '+kind+': '+n)}
+async function repPartCredit(id){const F=$('#rf'),sup=+F.psup.value,amt=num(F.pamt.value);
+  if(!sup)return toast('اختر المورد',1);if(!(amt>0))return toast('اكتب تكلفة القطعة',1);
+  const sn=F.psup.parentNode.querySelector('.pkq').value;
+  if(!confirm('تسجيل شراء قطعة آجل لصيانة #'+id+'\nمن: '+sn+'\nالتكلفة '+money(amt)+' على حساب المورد'))return;
+  try{await run(sb.rpc('repair_part_credit',{p_repair:id,p_supplier:sup,p_amount:amt,p_note:F.pnote.value}))}catch(e){toast((e&&(e.message||e.details))||'تعذر التسجيل',1);return}
+  toast('تم التسجيل');await repReload(id)}
+async function repDeliverCredit(id){const F=$('#rf'),f=readForm(F);
+  let price=num(f.price),dep=num(f.deposit);if(f.service==='Free Service'){price=0;dep=0}
+  const due=Math.max(0,price-dep);if(!(due>0))return toast('سجّل السعر الأول (المطلوب صفر)',1);
+  if(!f.dparty)return toast('اختر حساب العميل',1);
+  const pcn=F.dparty.parentNode.querySelector('.pkq').value;
+  if(!confirm('تسليم صيانة #'+id+' على حساب '+pcn+' بمبلغ '+money(due)+'؟'))return;
+  const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,price,deposit:dep,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
+  try{await run(sb.from('repairs').update(row).eq('id',id));await run(sb.rpc('repair_deliver_credit',{p_id:id,p_party:+f.dparty}))}catch(e){toast((e&&(e.message||e.details))||'تعذر التسليم',1);return}
+  toast('تم التسليم على الحساب');await pRep();repForm(id)}
 function partsBlock(r){const cl=repClosed(r),adm=isAdmin(),canAdd=!cl||adm;
   return `<div class="card" id="rparts"><b>قطع الغيار (مشتريات القطع لهذه الصيانة)</b><div id="rplist" class="muted">...</div>
-  ${canAdd?`<p class="muted" style="margin-top:10px">شراء قطعة جديدة (بيتسجل فورًا على حساب المورد / الصندوق):</p><input type="hidden" name="peid" value=""><div class="f2"><div><label>المورد (للشراء الكاش من السوق اختر "نقدا")</label>${pickBox('psup','مورد')}</div>${fld('تكلفة القطعة','pamt','','number','step="any" oninput="ppSync()"')}</div><div class="f2">${fld('مدفوع الآن','pnow','','number','step="any" oninput="ppSync(1)"')}<div><label>الدفع</label><select name="pfund" onchange="ppFund()">${fundOpts()}<option value="acc">على الحساب (آجل - من غير دفع دلوقتي)</option></select></div></div>${fld('ملاحظة (اسم القطعة)','pnote','','text')}<p class="muted">الباقي على حساب المورد: <b id="pprest">0</b></p><p><button type="button" class="btn" id="ppbtn" onclick="repPartAdd(${r.id})">تسجيل شراء القطعة</button> <button type="button" class="btn g" id="ppcan" style="display:none" onclick="repReload(${r.id})">إلغاء التعديل</button></p>`:''}</div>`}
+  ${canAdd?`<p class="muted" style="margin-top:10px">${adm?'شراء قطعة جديدة (بيتسجل فورًا على حساب المورد / الصندوق)':'شراء قطعة آجل (بتتسجل على حساب المورد)'}:</p><input type="hidden" name="peid" value=""><div class="f2"><div><label>${adm?'المورد (للشراء الكاش من السوق اختر "نقدا")':'المورد (الشراء آجل على حسابه)'}</label>${pickBox('psup','مورد')}</div>${fld('تكلفة القطعة','pamt','','number','step="any" oninput="ppSync()"')}</div>${adm?`<div class="f2">${fld('مدفوع الآن','pnow','','number','step="any" oninput="ppSync(1)"')}<div><label>الدفع</label><select name="pfund" onchange="ppFund()">${fundOpts()}<option value="acc">على الحساب (آجل - من غير دفع دلوقتي)</option></select></div></div>`:''}${fld('ملاحظة (اسم القطعة)','pnote','','text')}<p class="muted">الباقي على حساب المورد: <b id="pprest">0</b></p><p><button type="button" class="btn" id="ppbtn" onclick="${adm?'repPartAdd':'repPartCredit'}(${r.id})">تسجيل شراء القطعة</button> <button type="button" class="btn g" id="ppcan" style="display:none" onclick="repReload(${r.id})">إلغاء التعديل</button></p>`:''}</div>`}
 function ppFund(){const F=$('#rf');if(!F||!F.pfund)return;const acc=F.pfund.value==='acc';
 if(acc){F.pnow.dataset.keep=F.pnow.value;F.pnow.value=0;F.pnow.disabled=true}else{F.pnow.disabled=false;F.pnow.value=F.pnow.dataset.keep||F.pamt.value;delete F.pnow.dataset.keep}
 ppSync(1)}
-function ppSync(manual){const F=$('#rf');if(!F||!F.pamt)return;if(!manual)F.pnow.value=F.pamt.value;const e=$('#pprest');if(e)e.textContent=money(Math.max(0,num(F.pamt.value)-num(F.pnow.value)))}
+function ppSync(manual){const F=$('#rf');if(!F||!F.pamt)return;if(F.pnow&&!manual)F.pnow.value=F.pamt.value;const e=$('#pprest');if(e)e.textContent=money(Math.max(0,num(F.pamt.value)-(F.pnow?num(F.pnow.value):0)))}
 async function loadParts(id){const el=$('#rplist');if(!el)return;const L=(await run(sb.from('repair_parts').select('*').eq('repair_id',id).order('id')))||[];window._rparts=L;
   const PL=isAdmin()?(PARTIES||[]):(window._cl||[]),nm=i=>{const x=PL.find(p=>p.old_id===i);return x?x.name:'#'+i},fn=i=>{const f=(FUNDS||[]).find(x=>x.old_id===i);return f?f.name:''};
   el.innerHTML=L.length?`<table><tr><th>المورد</th><th>التكلفة</th><th>مدفوع</th><th>على حسابه</th><th></th></tr>${L.map(p=>`<tr><td>${esc(nm(p.supplier))}${p.note?'<br><small>'+esc(p.note)+'</small>':''}</td><td>${money(p.amount)}</td><td>${money(p.paid)}${p.paid>0&&p.fund?'<br><small>'+esc(fn(p.fund))+'</small>':''}</td><td>${money(p.amount-p.paid)}</td><td>${isAdmin()?`<button type="button" class="btn g s" onclick="repPartEdit(${p.id})">تعديل</button> <button type="button" class="btn r s" onclick="repPartDel(${p.id},${id})">حذف</button>`:''}</td></tr>`).join('')}</table><p><b>الإجمالي: ${money(L.reduce((a,p)=>a+Number(p.amount),0))}</b></p>`:'لا توجد مشتريات قطع لسه'}
@@ -3166,7 +3187,7 @@ async function pSell(){const _t=NAVSEQ;
     if(mm)party=mm.old_id;
     else if(cred||paid!==tot){if(!nm0)return toast('اكتب اسم العميل للبيع الآجل',1);if(!confirm('العميل "'+nm0+'" غير موجود في الحسابات. إضافته كعميل جديد؟'))return;party=await run(sb.rpc('new_customer',{p_name:nm0,p_phone:f.ph}))}
     $('#go').disabled=true;
-    try{const id=await run(sb.rpc(EDS?'edit_sale':'make_sale',{...(EDS?{p_old:EDS.id}:{}),p_party:party,p_customer:f.cust,p_phone:f.ph,p_method:pays?'دفع مجزأ':cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_fund:cred?null:parseInt(f.meth),p_paid:paid,p_note:f.note,p_pays:pays,p_lines:cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')})).concat(shp>0?[{item_id:null,name:'Shipping',qty:1,price:shp,serial:''}]:[])}));
+    try{const _ln=cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')})).concat(shp>0?[{item_id:null,name:'Shipping',qty:1,price:shp,serial:''}]:[]);const id=(cred&&!EDS&&!isAdmin())?await run(sb.rpc('make_sale_credit',{p_party:party,p_customer:f.cust,p_phone:f.ph,p_note:f.note,p_lines:_ln})):await run(sb.rpc(EDS?'edit_sale':'make_sale',{...(EDS?{p_old:EDS.id}:{}),p_party:party,p_customer:f.cust,p_phone:f.ph,p_method:pays?'دفع مجزأ':cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_fund:cred?null:parseInt(f.meth),p_paid:paid,p_note:f.note,p_pays:pays,p_lines:_ln}));
       try{await sb.rpc('set_sale_address',{p_id:id,p_address:(f.addr||'').trim()})}catch(e){toast('الفاتورة اتحفظت بس العنوان مترحفظش',1)}try{if((f.rep||'').trim())await sb.from('sale_reps').upsert({sale_id:id,rep:(f.rep||'').trim()})}catch(e){}if(party&&f.ph.trim()){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDS){const was=EDS.id;EDS=null;cart=[];toast('تم تعديل الفاتورة #'+was+' - الفاتورة الجديدة #'+id);printSale(id);go('sales')}else{try{if(window._qFrom){await sb.from('quotes').update({status:'invoiced',sale_id:id}).eq('id',window._qFrom)}window._qFrom=null}catch(e){}cart=[];toast('تم البيع - فاتورة #'+id);printSale(id);pSell()}}catch(e){$('#go').disabled=false}};
 }
 function docWin(){let buf='';return{document:{write:t=>{buf+=t},close:()=>showDoc(buf)}}}
@@ -3943,7 +3964,7 @@ async function pPOS(){const _t=NAVSEQ;
     const party=await resolveParty(cred,paid,t);if(party===false)return;
     const lines=cart.map(l=>({item_id:l.item_id||null,name:l.name,qty:l.qty,price:l.price,serial:(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')}))
       .concat(shp>0?[{item_id:null,name:'Shipping',qty:1,price:shp,serial:''}]:[]);
-    const id=await run(sb.rpc('make_sale',{p_party:party,p_customer:$('#pcust').value,p_phone:$('[name=pph]').value,p_method:method,p_fund:fund?parseInt(fund.old_id||fund):null,p_paid:paid,p_note:$('[name=pnote]').value,p_pays:pays||null,p_lines:lines}));
+    const id=(method==='آجل'&&!isAdmin())?await run(sb.rpc('make_sale_credit',{p_party:party,p_customer:$('#pcust').value,p_phone:$('[name=pph]').value,p_note:$('[name=pnote]').value,p_lines:lines})):await run(sb.rpc('make_sale',{p_party:party,p_customer:$('#pcust').value,p_phone:$('[name=pph]').value,p_method:method,p_fund:fund?parseInt(fund.old_id||fund):null,p_paid:paid,p_note:$('[name=pnote]').value,p_pays:pays||null,p_lines:lines}));
     toast('تم البيع — فاتورة #'+id);
     cart=[];draw();grid($('#pq').value);
     try{printSale(id)}catch(e){}
@@ -4010,7 +4031,7 @@ async function pBuy(){const _t=NAVSEQ;
   <h3 style="margin:14px 0 6px">الأصناف</h3><div class="row" style="margin:0 0 6px;align-items:center"><div style="flex:1 1 auto;min-width:0"><input id="bq" name="buy_scan_qz7" style="width:100%" placeholder="ابحث بالكود أو الباركود أو الاسم / موديل / سيريال ثم اضغط عليه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="none" aria-expanded="false"></div><div style="flex:0 0 auto"><button class="btn g s" id="bnew" style="margin-top:0;white-space:nowrap">+ إضافة صنف جديد</button></div></div><div id="br" style="margin:8px 0"></div>
   <div class="tw"><table><thead><tr><th>الصنف</th><th style="width:80px">الكمية</th><th style="width:120px">سعر الشراء للوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>
   <h3 style="margin:14px 0 6px;border-top:1px solid #ddd;padding-top:12px">الدفع</h3>
-  <div class="f2">${isAdmin()?`<div><label>الدفع من</label><select name="meth">${fundOpts()}<option value="credit">آجل (على الحساب)</option></select></div>`:`<div><label>الدفع من</label><select name="meth"><option value="82">DEMO (الدرج)</option><option value="credit">آجل (على حساب المورد)</option></select></div>`}${fld('المدفوع','paid','','number','step="any" placeholder="الكل"')}</div>
+  <div class="f2">${isAdmin()?`<div><label>الدفع من</label><select name="meth">${fundOpts()}<option value="credit">آجل (على الحساب)</option></select></div>`:`<div><label>الدفع من</label><select name="meth"><option value="credit">آجل (على حساب المورد)</option></select></div>`}${fld('المدفوع','paid','','number','step="any" placeholder="الكل"')}</div>
   ${fld('ملاحظة','note')}<h2 style="margin-top:14px">الإجمالي: <span id="bt" class="ltr">0</span></h2><button class="btn" id="bgo">${EDP?'حفظ التعديل':'تأكيد الشراء'}</button>${EDP?' <button class="btn g" onclick="BUY=[];go(\'purch\')">إلغاء التعديل</button>':''}</div>`);
   $('[name=sup]').onchange=()=>{const m=CL.find(c=>c.name.trim()===$('[name=sup]').value.trim());if(m)$('[name=ph]').value=m.phone||''};
   const draw=()=>{window._serB=window._serB||{};$('#bb').innerHTML=BUY.map((l,i)=>{const nb=(l.serials||[]).filter(x=>x&&String(x).trim()).length;const ob=!!window._serB[i];return `<tr><td>${esc(l.name)} ${l.isnew?'<span class="tag amber">جديد</span>':''} <span class="muted ltr">${esc(l.serial||'')}</span></td><td><input type="number" min="1" value="${l.qty}" onchange="BUY[${i}].qty=Math.max(1,parseInt(this.value)||1);window._bd()"></td><td><input type="number" step="any" value="${l.cost}" onchange="BUY[${i}].cost=num(this.value);window._bd()"></td><td class="ltr">${money(l.qty*l.cost)}</td><td><button class="btn g s" onclick="BUY.splice(${i},1);window._bd()">✕</button></td></tr><tr><td colspan="5" style="border:0;padding-top:0"><button type="button" class="btn g s" onclick="window._serB=window._serB||{};window._serB[${i}]=!window._serB[${i}];window._bd()">${ob?'▴':'▾'} سيريال (اختياري)${l.qty>1?' — '+l.qty+' قطع':''}${nb?' — '+nb+' مسجل':''}</button>${ob?`<div style="margin-top:6px">${Array.from({length:l.qty},(_,k)=>`<input class="ltr" style="width:170px;margin:2px" placeholder="سيريال ${k+1}" value="${esc((l.serials||[])[k]||'')}" onchange="(BUY[${i}].serials=BUY[${i}].serials||[])[${k}]=this.value.trim()">`).join('')}</div>`:''}</td></tr>`}).join('');
@@ -4069,7 +4090,7 @@ async function pBuy(){const _t=NAVSEQ;
     if(mm)party=mm.old_id;
     else if(cred||paid<tot){if(!nm0)return toast('اكتب اسم المورد للشراء الآجل',1);if(!confirm('المورد "'+nm0+'" غير موجود في الحسابات. إضافته كمورد جديد؟'))return;party=await run(sb.rpc('new_supplier',{p_name:nm0}))}
     $('#bgo').disabled=true;
-    try{const id=await run(sb.rpc(EDP?'edit_purchase':'make_purchase',{...(EDP?{p_old:EDP.id}:{}),p_party:party,p_supplier:nm0,p_method:cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_paid:paid,p_fund:cred?null:parseInt(f.meth),p_note:f.note,p_lines:BUY.map(l=>({item_id:l.item_id||null,name:l.name,serial:((l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')||l.serial||''),price:l.price||0,qty:l.qty,cost:l.cost}))}));try{await sb.rpc('set_purchase_serials',{p_id:id,p_serials:BUY.map(l=>(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، '))})}catch(e){toast('الفاتورة اتحفطت بس السيريالات مترحفطتش',1)}
+    try{const _pl=BUY.map(l=>({item_id:l.item_id||null,name:l.name,serial:((l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، ')||l.serial||''),price:l.price||0,qty:l.qty,cost:l.cost}));const id=(cred&&!EDP&&!isAdmin())?await run(sb.rpc('make_purchase_credit',{p_party:party,p_supplier:nm0,p_note:f.note,p_lines:_pl})):await run(sb.rpc(EDP?'edit_purchase':'make_purchase',{...(EDP?{p_old:EDP.id}:{}),p_party:party,p_supplier:nm0,p_method:cred?'آجل':((FUNDS.find(x=>String(x.old_id)===f.meth)||{}).name||''),p_paid:paid,p_fund:cred?null:parseInt(f.meth),p_note:f.note,p_lines:_pl}));try{await sb.rpc('set_purchase_serials',{p_id:id,p_serials:BUY.map(l=>(l.serials||[]).slice(0,l.qty).map(x=>(x||'').trim()).filter(Boolean).join(' ، '))})}catch(e){toast('الفاتورة اتحفطت بس السيريالات مترحفطتش',1)}
       if(party&&f.ph){try{await sb.rpc('set_party_phone',{p_party:party,p_phone:f.ph})}catch(e){}}if(EDP){const was=EDP.id;EDP=null;BUY=[];toast('تم تعديل فاتورة الشراء #'+was+' - الجديدة #'+id);go('purch')}else{BUY=[];toast('تم تسجيل فاتورة الشراء #'+id);pBuy()}}catch(e){$('#bgo').disabled=false}};
 }
 
