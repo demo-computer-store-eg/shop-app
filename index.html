@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-06-m139';
+const APP_VER='v2-2026-12-06-m140';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2070,15 +2070,18 @@ function repForm(id){
   const r=id?(window._reps||[]).find(x=>x.id===id):{status:'استلام',price:0,deposit:0,parts_cost:0,service:SERV[0]};
   if(!r)return toast('الصيانة مش موجودة',1);
   const cl=!!(id&&repClosed(r));
-  modal(`<h2>${id?'صيانة #'+id:'جهاز جديد للصيانة'}</h2><form id="rf"><div class="f2">${fld('اسم العميل','customer',r.customer,'text','required')}${fld('الموبايل','phone',r.phone,'tel','class="ltr"')}${fld('العنوان (اختياري)','address',r.address)}${fld('الجهاز (النوع / الموديل)','device',r.device,'text','required')}${fld('سيريال الجهاز','serial',r.serial,'text','class="ltr"')}${sel('الخدمة','service',SERV,r.service)}${sel('الحالة','status',RSTAT,r.status)}${fld('السعر المتفق عليه','price',r.price,'number','step="any"'+(cl?' readonly':''))}${fld('عربون مدفوع','deposit',r.deposit,'number','step="any"'+(cl?' readonly':''))}${fld('تكلفة قطع الغيار (مجموع مشتريات القطع)','parts_cost',r.parts_cost||0,'number','step="any" readonly')}${fld('الفني','tech',r.tech)}</div>
+  modal(`<h2>${id?'صيانة #'+id:'جهاز جديد للصيانة'}</h2><form id="rf"><div class="f2">${fld('اسم العميل','customer',r.customer,'text','required')}${fld('الموبايل','phone',r.phone,'tel','class="ltr"')}<input type="hidden" name="cpid" id="cpid" value="${r.party_id!=null?r.party_id:''}"><div id="rcust" style="grid-column:1/-1"></div>${fld('العنوان (اختياري)','address',r.address)}${fld('الجهاز (النوع / الموديل)','device',r.device,'text','required')}${fld('سيريال الجهاز','serial',r.serial,'text','class="ltr"')}${sel('الخدمة','service',SERV,r.service)}${sel('الحالة','status',RSTAT,r.status)}${fld('السعر المتفق عليه','price',r.price,'number','step="any"'+(cl?' readonly':''))}${fld('عربون مدفوع','deposit',r.deposit,'number','step="any"'+(cl?' readonly':''))}${fld('تكلفة قطع الغيار (مجموع مشتريات القطع)','parts_cost',r.parts_cost||0,'number','step="any" readonly')}${fld('الفني','tech',r.tech)}</div>
   <div id="rjb" style="display:${r.status==='مرفوض'?'block':'none'}"><label>سبب الرفض</label><select name="reject_reason"><option value="">-</option>${['العميل رفض (بعد السعر / التشخيص)','أنا رفضت الإصلاح','لا توجد قطعة غيار','العميل لم يعد'].map(o=>`<option ${o===r.reject_reason?'selected':''}>${o}</option>`).join('')}</select><p class="muted">الصيانة المرفوضة مقفولة: لا تدخل في الأرباح ولا في الصيانة المفتوحة.${(r.deposit>0)?' <b>العربون ('+money(r.deposit)+') مسجل كملاحظة فقط ولم يدخل أي صندوق.</b>':''}</p></div><label>المشكلة</label><textarea name="problem">${esc(r.problem)}</textarea><label>ملاحظات</label><textarea name="notes">${esc(r.notes)}</textarea><label>ملاحظة للعميل (تظهر في صفحة متابعة الصيانة على الموقع)</label><textarea name="client_note">${esc(r.client_note)}</textarea>
   ${id?partsBlock(r):'<p class="muted">بعد حفظ الجهاز تقدر تسجل شراء قطع الغيار له.</p>'}${id?dlvBlock(r):''}<p class="row"><button class="btn">حفظ</button>${id?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة</button><button type="button" class="btn g" onclick="printRepReceipt(${id})">إيصال العميل</button><button type="button" class="btn g" onclick="shareRepTrack(${id})">مشاركة الرابط</button>`:''}<button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn r" onclick="delRep(${id})">حذف</button>`:''}</p></form>`);
   {const st=$('#rf').status;if(st)st.onchange=()=>{$('#rjb').style.display=st.value==='مرفوض'?'block':'none'}}
   {const F=$('#rf'),st=F.status;const sync=()=>{const on=!cl&&!!id&&st.value==='تم التسليم';const d=$('#dlv');if(d&&!cl)d.style.display=on?'block':'none';if(on)dlvSync()};st.addEventListener('change',sync);['price','deposit'].forEach(n=>{if(F[n])F[n].addEventListener('input',()=>{if(!cl&&id&&st.value==='تم التسليم')dlvSync()})});sync()}
   {const up=()=>{const e=$('#rprof'),F=$('#rf');if(e&&F)e.textContent=money(num(F.price.value)-num(F.parts_cost.value))};['price'].forEach(n=>{const x=$('#rf')[n];if(x)x.oninput=up})}
+  try{const _F=$('#rf');if(_F&&_F.phone){_F.phone.addEventListener('input',repCustLook);_F.phone.addEventListener('change',repCustLook);}if(_F&&_F.customer)_F.customer.addEventListener('input',repCustLook);repCustLook();}catch(e){}
   if(id)loadParts(id);
   $('#rf').onsubmit=async e=>{e.preventDefault();const f=readForm(e.target);
     const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,status:f.status,price:cl?r.price:num(f.price),deposit:cl?r.deposit:num(f.deposit),parts_cost:r.parts_cost||0,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,reject_reason:f.status==='مرفوض'?(f.reject_reason||null):null,updated_at:new Date().toISOString()};
+    row.party_id=(f.cpid?Number(f.cpid):(r.party_id!=null?r.party_id:null));
+    if(!row.party_id){const _pd=String(row.phone||'').replace(/\D/g,'');if(_pd.length>=7){const _m=repCustPool().find(p=>String(p.phone||'').replace(/\D/g,'')===_pd);if(_m)row.party_id=_m.old_id}}
     if(f.service==='Free Service'&&!cl){row.price=0;row.deposit=0}
     if(f.status==='تم التسليم'&&!cl)return toast('لتسجيل التسليم اضغط زر "تسليم" تحت',1);
     if(cl&&f.status!=='تم التسليم')return toast('الصيانة اتسلمت وسُجلت فلوسها: احذفها لو عايز تلغيها',1);
@@ -2087,6 +2090,53 @@ function repForm(id){
       else{row.user_email=me&&me.email;await run(sb.from('repairs').insert(row))}
     }catch(err){toast((err&&(err.message||err.details))||'تعذر الحفظ',1);return}
     closeModal();toast('تم الحفظ');pRep()};
+}
+/* ---------- m140: repair intake links the typed mobile to the existing customer ---------- */
+let _rcT=null,_rcHits=[];
+function repCustPool(){
+  const L=isAdmin()?(PARTIES||[]):(window._cl||[]);
+  return (L||[]).filter(p=>p&&p.old_id>0&&String(p.grp||'').trim()!=='الصناديق');
+}
+function repCustLook(){clearTimeout(_rcT);_rcT=setTimeout(repCustLookNow,280)}
+function repCustLookNow(){
+  const F=$('#rf'),el=$('#rcust');if(!F||!el)return;
+  const ph=String((F.phone&&F.phone.value)||'').trim(),nm=String((F.customer&&F.customer.value)||'').trim();
+  const pd=ph.replace(/\D/g,'');
+  const pool=repCustPool();
+  let hits=[];
+  if(pd.length>=5)hits=pool.filter(p=>String(p.phone||'').replace(/\D/g,'').indexOf(pd)>=0);
+  if(!hits.length&&nm.length>=2)hits=pool.filter(p=>String(p.name||'').toLowerCase().indexOf(nm.toLowerCase())>=0);
+  _rcHits=hits.slice(0,6);
+  if(!_rcHits.length){
+    el.innerHTML=(pd.length>=7||nm.length>=2)?("<p class='muted' style='margin:4px 0'>مفيش عميل مطابق"+(pd?" للرقم "+esc(ph):"")+" — <button type='button' class='btn g s' onclick='repCustNew()'>+ إضافة عميل جديد</button></p>"):"";
+    return;
+  }
+  const exact=_rcHits.length===1&&pd.length>=7&&String(_rcHits[0].phone||'').replace(/\D/g,'').indexOf(pd)>=0;
+  if(exact){repCustPick(0,1);return}
+  el.innerHTML="<p class='muted' style='margin:4px 0'>عملاء موجودين — اضغط لربط الصيانة بحسابهم:</p><div>"+_rcHits.map((p,i)=>"<button type='button' class='btn g s' style='margin:2px' onclick='repCustPick("+i+")'>"+esc(p.name)+(p.phone?" — "+esc(p.phone):"")+"</button>").join(" ")+"</div>";
+}
+function repCustPick(i,silent){
+  const F=$('#rf'),p=_rcHits[i];if(!F||!p)return;
+  if(F.cpid)F.cpid.value=p.old_id;
+  if(F.customer&&(silent||!String(F.customer.value||'').trim()))F.customer.value=p.name;
+  if(F.phone&&!String(F.phone.value||'').trim())F.phone.value=p.phone||'';
+  const el=$('#rcust');
+  if(el)el.innerHTML="<p style='margin:4px 0'><span class='tag green'>متربط بالحساب</span> <b>"+esc(p.name)+"</b>"+(p.phone?" <span class='ltr muted'>"+esc(p.phone)+"</span>":"")+(p.balance?" — الرصيد: "+balTxt(p.balance):"")+" <button type='button' class='btn g s' onclick='repCustReset()'>تغيير</button></p>";
+}
+function repCustReset(){const F=$('#rf');if(F&&F.cpid)F.cpid.value='';const el=$('#rcust');if(el)el.innerHTML='';repCustLookNow()}
+async function repCustNew(){
+  const F=$('#rf');if(!F)return;
+  const nm=String((F.customer&&F.customer.value)||'').trim(),ph=String((F.phone&&F.phone.value)||'').trim();
+  if(!nm)return toast('اكتب اسم العميل الأول',1);
+  const pd=ph.replace(/\D/g,'');
+  let id=null;
+  try{id=await run(sb.rpc('new_customer',{p_name:nm,p_phone:ph}))}catch(e){return toast((e&&(e.message||e.details))||'تعذر الإضافة',1)}
+  if(isAdmin())await loadParties();else{try{window._cl=await run(sb.rpc('customer_list'))}catch(e){}}
+  if(id==null&&pd.length>=5){const m=repCustPool().find(p=>String(p.phone||'').replace(/\D/g,'')===pd);if(m)id=m.old_id}
+  if(F.cpid&&id!=null)F.cpid.value=id;
+  const el=$('#rcust');
+  if(el)el.innerHTML="<p style='margin:4px 0'><span class='tag green'>عميل جديد اتضاف</span> <b>"+esc(nm)+"</b></p>";
+  toast('تمت إضافة العميل');
 }
 function dlvBlock(r){
   const adm=isAdmin(),prof=adm?`<p class="muted">الربح = السعر - تكلفة القطع = <b id="rprof">${money((r.price||0)-(r.parts_cost||0))}</b></p>`:'';
