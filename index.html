@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-07-m142';
+const APP_VER='v2-2026-12-07-m143';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2123,6 +2123,7 @@ function repNorm(s){
     .replace(/\u0624/g,'\u0648')
     .replace(/\u0626/g,'\u064A')
     .replace(/[^\p{L}\p{N}]+/gu,' ')
+    .replace(/(.)\1+/g,'$1')
     .trim().replace(/\s+/g,' ');
 }
 function repNameScore(p,q){
@@ -2164,7 +2165,7 @@ function repCustLookNow(){
 function repCustPick(i,silent){
   const F=$('#rf'),p=_rcHits[i];if(!F||!p)return;
   if(F.cpid)F.cpid.value=p.old_id;
-  if(F.customer&&(silent||!String(F.customer.value||'').trim()))F.customer.value=p.name;
+  if(F.customer){if(silent){if(!String(F.customer.value||'').trim())F.customer.value=p.name}else{F.customer.value=p.name}}
   if(F.phone){if(silent){if(!String(F.phone.value||'').trim())F.phone.value=p.phone||''}else if(p.phone){F.phone.value=String(p.phone)}}
   const el=$('#rcust');
   if(el)el.innerHTML="<p style='margin:4px 0'><span class='tag green'>متربط بالحساب</span> <b>"+esc(p.name)+"</b>"+(p.phone?" <span class='ltr muted'>"+esc(p.phone)+"</span>":"")+(p.balance?" — الرصيد: "+balTxt(p.balance):"")+" <button type='button' class='btn g s' onclick='repCustReset()'>تغيير</button></p>";
