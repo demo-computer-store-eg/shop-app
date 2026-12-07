@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-07-m144';
+const APP_VER='v2-2026-12-07-m145';
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2081,6 +2081,7 @@ function repForm(id){
   const r=id?(window._reps||[]).find(x=>x.id===id):{status:'استلام',price:0,deposit:0,parts_cost:0,service:SERV[0]};
   if(!r)return toast('الصيانة مش موجودة',1);
   const cl=!!(id&&repClosed(r));
+  if(!isAdmin()&&!window._cl){(async()=>{try{window._cl=await run(sb.rpc('customer_list'));window._sl=await run(sb.rpc('supplier_list'))}catch(e){}try{const dl=document.getElementById('rcl');if(dl){dl.innerHTML='';repCustPool().slice(0,800).forEach(p=>{const o=document.createElement('option');o.value=String(p.name||'');if(p.phone)o.label=String(p.phone);dl.appendChild(o)})}}catch(e){}try{repCustLookNow()}catch(e){}})()}
   modal(`<h2>${id?'صيانة #'+id:'جهاز جديد للصيانة'}</h2><form id="rf"><div class="f2">${fld('اسم العميل','customer',r.customer,'text','required')}${fld('الموبايل','phone',r.phone,'tel','class="ltr"')}<input type="hidden" name="cpid" id="cpid" value="${r.party_id!=null?r.party_id:''}"><div id="rcust" style="grid-column:1/-1"></div>${fld('العنوان (اختياري)','address',r.address)}${fld('الجهاز (النوع / الموديل)','device',r.device,'text','required')}${fld('سيريال الجهاز','serial',r.serial,'text','class="ltr"')}${sel('الخدمة','service',SERV,r.service)}${sel('الحالة','status',RSTAT,r.status)}${fld('السعر المتفق عليه','price',r.price,'number','step="any"'+(cl?' readonly':''))}${fld('عربون مدفوع','deposit',r.deposit,'number','step="any"'+(cl?' readonly':''))}${fld('تكلفة قطع الغيار (مجموع مشتريات القطع)','parts_cost',r.parts_cost||0,'number','step="any" readonly')}${fld('الفني','tech',r.tech)}</div>
   <div id="rjb" style="display:${r.status==='مرفوض'?'block':'none'}"><label>سبب الرفض</label><select name="reject_reason"><option value="">-</option>${['العميل رفض (بعد السعر / التشخيص)','أنا رفضت الإصلاح','لا توجد قطعة غيار','العميل لم يعد'].map(o=>`<option ${o===r.reject_reason?'selected':''}>${o}</option>`).join('')}</select><p class="muted">الصيانة المرفوضة مقفولة: لا تدخل في الأرباح ولا في الصيانة المفتوحة.${(r.deposit>0)?' <b>العربون ('+money(r.deposit)+') مسجل كملاحظة فقط ولم يدخل أي صندوق.</b>':''}</p></div><label>المشكلة</label><textarea name="problem">${esc(r.problem)}</textarea><label>ملاحظات</label><textarea name="notes">${esc(r.notes)}</textarea><label>ملاحظة للعميل (تظهر في صفحة متابعة الصيانة على الموقع)</label><textarea name="client_note">${esc(r.client_note)}</textarea>
   ${id?partsBlock(r):'<p class="muted">بعد حفظ الجهاز تقدر تسجل شراء قطع الغيار له.</p>'}${id?dlvBlock(r):''}<p class="row"><button class="btn">حفظ</button>${id?`<button type="button" class="btn g" onclick="printRepDoc(${id})">طباعة</button><button type="button" class="btn g" onclick="printRepReceipt(${id})">إيصال العميل</button><button type="button" class="btn g" onclick="shareRepTrack(${id})">مشاركة الرابط</button>`:''}<button type="button" class="btn g" onclick="closeModal()">إغلاق</button>${id&&isAdmin()?`<button type="button" class="btn r" onclick="delRep(${id})">حذف</button>`:''}</p></form>`);
@@ -2118,8 +2119,19 @@ function repForm(id){
     if(f.status==='تم التسليم'&&!cl)return toast('لتسجيل التسليم اضغط زر "تسليم" تحت',1);
     if(cl&&f.status!=='تم التسليم')return toast('الصيانة اتسلمت وسُجلت فلوسها: احذفها لو عايز تلغيها',1);
     try{
-      if(id)await run(sb.from('repairs').update(row).eq('id',id));
-      else{row.user_email=me&&me.email;await run(sb.from('repairs').insert(row))}
+      const _pid=(row.party_id==null?null:Number(row.party_id));
+      const _old=(r&&r.party_id!=null)?Number(r.party_id):null;
+      const _link=!isAdmin()&&_pid!==_old;
+      if(!isAdmin())delete row.party_id;
+      if(id){
+        await run(sb.from('repairs').update(row).eq('id',id));
+        if(_link)await run(sb.rpc('repair_link_party',{p_id:id,p_party:_pid}));
+      }else{
+        row.user_email=me&&me.email;
+        const _ins=await run(sb.from('repairs').insert(row).select('id'));
+        const _nid=(Array.isArray(_ins)&&_ins[0]&&_ins[0].id!=null)?Number(_ins[0].id):null;
+        if(_link&&_nid)await run(sb.rpc('repair_link_party',{p_id:_nid,p_party:_pid}));
+      }
     }catch(err){toast((err&&(err.message||err.details))||'تعذر الحفظ',1);return}
     closeModal();toast('تم الحفظ');pRep()};
 }
