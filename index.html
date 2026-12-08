@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-08-m148';
+const APP_VER='v2-2026-12-08-m149';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -2530,8 +2530,8 @@ async function pDrw(){const _t=NAVSEQ;
 const ADMIN_ONLY=['acc','act','staff','bk','tb','bs','pf','rpt_top','rpt_item','rpt_bs'];
 /* m77: deny-by-default for staff. Everything not listed here redirects to home. */
 const STAFF_OK=['dash','favs',
- 'sales','sale_add','pos','pos_list','draft_add','drafts','sale_returns','ret_new','quotes','quote_add','q_list','q_add',
- 'purchases','purchase_add','purchase_returns','po',
+ 'sales','sale_add','sell','pos','pos_list','draft_add','drafts','sale_returns','ret_new','quotes','quote_add','q_list','q_add',
+ 'purchases','purchase_add','buy','purchase_returns','po',
  'items','item_add','update_price','labels','variants','items_import','opening_stock_import','stock_count','serials','price_groups','units','categories','brands','warranties',
  'transfers','transfer_add','damaged','damaged_add',
  'rep','rep_add','set_service_types',
