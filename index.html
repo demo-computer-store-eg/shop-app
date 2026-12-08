@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-08-m149';
+const APP_VER='v2-2026-12-08-m150';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -2213,6 +2213,32 @@ async function repCustNew(){
   if(el)el.innerHTML="<p style='margin:4px 0'><span class='tag green'>عميل جديد اتضاف</span> <b>"+esc(nm)+"</b></p>";
   toast('تمت إضافة العميل');
 }
+
+function freeBtn(r){
+  if(!r||repClosed(r))return '';
+  const pr=+r.price||0, dep=+r.deposit||0;
+  const show=(pr===0)||(isAdmin()&&r.status==='مرفوض');
+  if(!show)return '';
+  return `<button type="button" class="btn g" onclick="repDeliverFree(${r.id})" style="margin-inline-start:8px">تسليم بدون تحصيل (مرفوض / بدون إصلاح)</button>`;
+}
+async function repDeliverFree(id){
+  const r=(window._reps||[]).find(x=>x.id===id)||{};
+  const pr=+r.price||0, dep=+r.deposit||0;
+  if(!isAdmin()&&pr-dep>0.004)return toast('السعر مش صفر - التسليم بدون تحصيل للمدير',1);
+  const F=$('#rf');
+  let row=null;
+  if(F){
+    const f=readForm(F);
+    row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
+    if(isAdmin()){row.price=0;row.deposit=0}
+  }
+  if(!confirm('تسليم صيانة #'+id+' بدون تحصيل؟\nالسعر صفر - مفيش نقدي ولا آجل - مفيش أي قيد على الصندوق أو حساب العميل.\nهتتسجل «تم التسليم» بالسعر صفر.'))return;
+  try{
+    if(row)await run(sb.from('repairs').update(row).eq('id',id));
+    await run(sb.rpc('repair_close',{p_id:id,p_cash:0,p_fund:null,p_credit:0,p_party:null,p_supplier:null,p_parts_paid:0,p_parts_fund:null}));
+  }catch(e){toast((e&&(e.message||e.details))||'تعذر التسليم',1);return}
+  closeModal();toast('تم التسليم بدون تحصيل');await pRep();
+}
 function dlvBlock(r){
   const adm=isAdmin(),prof=adm?`<p class="muted">الربح = السعر - تكلفة القطع = <b id="rprof">${money((r.price||0)-(r.parts_cost||0))}</b></p>`:'';
   const PL=adm?(PARTIES||[]):(window._cl||[]);
@@ -2231,13 +2257,13 @@ function dlvBlock(r){
   <p class="muted">تكلفة القطع المسجلة: <b>${money(r.parts_cost||0)}</b></p>
   <p>المطلوب من العميل (السعر - العربون): <b id="dlvdue">${money(Math.max(0,(r.price||0)-(r.deposit||0)))}</b> — كله على حسابه</p>
   <div class="f2"><div><label>حساب العميل (ابحث بالاسم أو الموبايل)</label>${pickBox('dparty','عميل',r.party_id)}</div><div><label>على الحساب</label><input value="${money(Math.max(0,(r.price||0)-(r.deposit||0)))}" readonly></div></div>
-  <p><button type="button" class="btn" onclick="repDeliverCredit(${r.id})">تسليم على الحساب وطباعة</button></p></div>${prof}`;
+  <p><button type="button" class="btn" onclick="repDeliverCredit(${r.id})">تسليم على الحساب وطباعة</button>${freeBtn(r)}</p></div>${prof}`;
   return `<div class="card" id="dlv" style="display:none"><b>التسليم</b>
   <p class="muted">تكلفة القطع المسجلة: <b>${money(r.parts_cost||0)}</b></p>
   <p>المطلوب من العميل الآن (السعر - العربون): <b id="dlvdue">${money(Math.max(0,(r.price||0)-(r.deposit||0)))}</b></p>
   <div class="f2">${fld('نقدي','dcash',0,'number','step="any" oninput="dlvPay(\'c\')"')}<div><label>الدفع</label><select name="dfund" onchange="dlvFund()">${fundOpts(r.fund_id)}<option value="acc">على الحساب (آجل - من غير دفع دلوقتي)</option></select></div></div>
   <div class="f2">${fld('على حساب العميل (آجل)','dcredit',0,'number','step="any" oninput="dlvPay(\'f\')"')}<div><label>حساب العميل (ابحث بالاسم أو الموبايل)</label>${pickBox('dparty','عميل',r.party_id)}</div></div>
-  <p><button type="button" class="btn" onclick="repDeliver(${r.id})">تسليم وطباعة</button></p>
+  <p><button type="button" class="btn" onclick="repDeliver(${r.id})">تسليم وطباعة</button>${freeBtn(r)}</p>
   </div>${prof}`;
 }
 function dlvSync(){const F=$('#rf');if(!F)return;const price=num(F.price.value),dep=num(F.deposit.value),due=Math.max(0,price-dep);
