@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-07-m146';
+const APP_VER='v2-2026-12-08-m147';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -1502,13 +1502,14 @@ async function pDash(){
   const pn=document.createElement('div');pn.className='card';pn.id='accp';pn.style.marginTop='14px';
   pn.innerHTML='<h2>أرصدة الحسابات</h2><div class="mut">جاري التحميل...</div>';
   const cdEl=$('#cd');if(cdEl&&cdEl.parentNode)cdEl.parentNode.insertBefore(pn,$('#ch'));
-  (async()=>{try{
-   const rows=await tbRows(null);const funds=rows.filter(r=>r.grp==='الصناديق');
+  window.dashFunds=async()=>{try{
+   const rows=await tbRows(null);BAL_AT=Date.now();const funds=rows.filter(r=>r.grp==='الصناديق');
    const tot=funds.reduce((a,r)=>a+Number(r.bal),0);
    pn.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">أرصدة الحسابات</h2><span><a href="#acc_dashboard" onclick="go(\'acc_dashboard\');return false">لوحة الحسابات الكاملة ›</a> &nbsp; <a href="#acc_balances" onclick="go(\'acc_balances\');return false">أرصدة الحسابات ›</a></span></div>'
     +'<div class="cards" style="margin-top:10px">'+(funds.map(f=>'<div class="dcard"><div class="t">'+esc(f.name)+'</div><div class="v">'+money(f.bal)+'</div></div>').join('')||'<p class="muted">مفيش حسابات دفع</p>')+'</div>'
-    +'<p style="margin:10px 0 0">إجمالي حسابات الدفع: <b>'+money(tot)+'</b></p>';
-  }catch(e){pn.innerHTML='<h2>أرصدة الحسابات</h2><span class="tag red">تعذر التحميل</span>'}})();
+    +'<p style="margin:10px 0 0">إجمالي حسابات الدفع: <b>'+money(tot)+'</b> &nbsp; '+balStamp()+'</p>';
+  }catch(e){pn.innerHTML='<h2>أرصدة الحسابات</h2><span class="tag red">تعذر التحميل</span>'}};
+  window.dashFunds();
  }
  drawCards().catch(e=>{});
  const f12=new Date();f12.setDate(1);f12.setMonth(f12.getMonth()-11);f12.setHours(0,0,0,0);
@@ -1602,12 +1603,14 @@ function qDraw(){
 
 /* ---------- payment accounts: dashboard + journal ---------- */
 async function pAccDash(){const _t=NAVSEQ;
+  await loadParties();
+  await loadFundBals(true);
   const rows=await tbRows(null);
   const funds=rows.filter(r=>r.grp==='الصناديق');
   const tot=funds.reduce((s,r)=>s+Number(r.bal),0);
   const tbDiff=rows.reduce((s,r)=>s+Number(r.debit)-Number(r.credit),0);
   mainT(_t,`<h1 class="pt">لوحة الحسابات</h1>
-  <div class="card"><h2>حسابات الدفع (الخزائن)</h2>
+  <div class="card"><h2>حسابات الدفع (الخزائن)</h2> ${balStamp()}
   <p class="muted">كل صندوق / فيزا / محفظة ورصيده من الدفاتر. نفس الأرصدة دي هي اللي بتظهر في "الخزائن" جوه الميزانية العمومية.</p>
   <div class="cards">${funds.map(f=>`<div class="card" style="margin:0"><div class="mut">${esc(f.name)}</div><div style="font-size:22px;font-weight:700;margin:4px 0">${money(f.bal)}</div><div class="mut">مدين ${money(f.debit)} · دائن ${money(f.credit)}</div></div>`).join('')||'<p class="muted">مفيش حسابات دفع مسجلة</p>'}</div>
   <p style="margin-top:14px;font-size:15px">إجمالي حسابات الدفع: <b>${money(tot)}</b></p>
@@ -1692,7 +1695,8 @@ async function pJournal(){const _t=NAVSEQ;
 }
 /* ---------- قبض وصرف + كشف حساب ---------- */
 async function pBal(){const _t=NAVSEQ;
-  if(!PARTIES)await loadParties();
+  await loadParties();
+  await loadFundBals(true);
   if(!FUNDS.length)await loadFunds();
   const grps=[...new Set((PARTIES||[]).map(p=>p.grp||'أخرى'))].sort();
   mainT(_t,`<h1 class="pt">قبض وصرف</h1><div class="card">
@@ -1700,7 +1704,7 @@ async function pBal(){const _t=NAVSEQ;
   <div class="row" style="gap:8px"><button class="btn" style="flex:1;background:var(--green);font-size:18px;padding:14px" onclick="qabzKind('pay_in')">قبض<small style="display:block;font-size:12px;font-weight:normal">استلام مبلغ من حساب (له)</small></button><button class="btn r" style="flex:1;font-size:18px;padding:14px" onclick="qabzKind('pay_out')">صرف<small style="display:block;font-size:12px;font-weight:normal">دفع مبلغ لحساب (عليه)</small></button></div>
   <div id="qbf"></div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <h2>أرصدة الحسابات</h2>
+  <h2>أرصدة الحسابات</h2> ${balStamp()}
   <p class="muted">عليه = مدين للمحل (المحل له عنده) | له = دائن (المحل عليه له). اضغط أي حساب تشوف كشفه.</p>
   <div class="row"><div><label>نوع الحساب</label><select id="bg"><option value="">الكل</option>${grps.map(g=>`<option>${esc(g)}</option>`).join('')}</select></div><div><label>بحث بالاسم أو الموبايل</label><input id="bq"></div><label class="fit" style="margin-top:20px"><input type="checkbox" id="bz" checked style="width:auto"> إخفاء الأرصدة الصفرية</label></div>
   <div id="bs"></div><div class="tw" id="bl"></div></div>`);
@@ -1716,7 +1720,7 @@ async function pBal(){const _t=NAVSEQ;
 }
 async function qabzKind(k){
   if(!FUNDS.length)await loadFunds();
-  await loadFundBals();
+  await loadFundBals(true);
   window._qk=k;window._qp=null;
   const t=k==='pay_in'?'قبض من حساب':'صرف لحساب';
   $('#qbf').innerHTML=`<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><b>${t}</b>
@@ -1880,8 +1884,8 @@ function partLabel(r,PN){
   return 'قطع صيانة: '+(d||'من غير وصف')+' · صيانة #'+m[1];
 }
 async function stmt(id,off=0,append=false,f,t){
-  await loadFundBals();
-  if(!PARTIES)await loadParties();if(!FUNDS.length)await loadFunds();
+  await loadFundBals(true);
+  await loadParties();if(!FUNDS.length)await loadFunds();
   const p=(PARTIES||[]).find(x=>x.old_id===id);if(!p)return toast('الحساب مش موجود',1);
   if(stmt.id!==id){stmt.id=id;stmt.f='';stmt.t=''}
   if(f!==undefined)stmt.f=f;
@@ -3130,12 +3134,28 @@ function printTbl(title,sub,head,body,foot){
 }
 let FUNDS=[];
 async function loadFunds(){FUNDS=(await run(sb.rpc('fund_list')))||[]}
-let FUNDBAL=null,FUNDBAL_T=0;
-async function loadFundBals(){
-  if(FUNDBAL&&Date.now()-FUNDBAL_T<60000)return FUNDBAL;
-  try{const rows=await tbRows(null);const m={};(rows||[]).forEach(r=>{if(String(r.grp||'').trim()==='الصناديق')m[String(r.party_id)]=Number(r.bal||0)});FUNDBAL=m;FUNDBAL_T=Date.now()}catch(e){FUNDBAL=FUNDBAL||{}}
+let FUNDBAL=null,FUNDBAL_T=0,BAL_AT=0;
+async function loadFundBals(force){
+  if(!force&&FUNDBAL&&Date.now()-FUNDBAL_T<60000)return FUNDBAL;
+  try{const rows=await tbRows(null);const m={};(rows||[]).forEach(r=>{if(String(r.grp||'').trim()==='الصناديق')m[String(r.party_id)]=Number(r.bal||0)});FUNDBAL=m;FUNDBAL_T=Date.now();BAL_AT=FUNDBAL_T}catch(e){FUNDBAL=FUNDBAL||{}}
   return FUNDBAL;
 }
+const balStamp=()=>'<span class="mut" style="font-size:12px;font-weight:normal">آخر تحديث '+String(new Date(BAL_AT||Date.now()).getHours()).padStart(2,'0')+':'+String(new Date(BAL_AT||Date.now()).getMinutes()).padStart(2,'0')+'</span>';
+const BAL_PAGES=['acc_balances','acc_dashboard','balance_sheet','trial_balance','accounts'];
+function balInvalidate(){FUNDBAL=null;FUNDBAL_T=0;PARTIES=null}
+function balRefreshNow(){
+  try{
+    const a=document.activeElement;
+    if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+    const p=(typeof page!=='undefined'?page:'');
+    if(p==='dash'){if(typeof window.dashFunds==='function')window.dashFunds();return}
+    if(BAL_PAGES.indexOf(p)>=0)go(p);
+  }catch(e){}
+}
+window.addEventListener('focus',()=>{balInvalidate();balRefreshNow()});
+window.addEventListener('pageshow',e=>{if(e.persisted){balInvalidate();balRefreshNow()}});
+window.addEventListener('pagehide',()=>{balInvalidate()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){balInvalidate();balRefreshNow()}});
 const fundBalOf=id=>{const m=FUNDBAL||{};return m[String(id)]==null?null:m[String(id)]};
 function fundOptLabels(sel){
   const s=document.querySelector(sel);if(!s)return;
@@ -3715,7 +3735,7 @@ async function cancelSale(id){if(!confirm('إلغاء الفاتورة وإرج�
 
 /* ---------- old program accounts (balances / statements / old invoices) ---------- */
 let PARTIES=null;
-async function loadParties(){PARTIES=await run(sb.from('parties').select('*').order('name').limit(1000));return PARTIES}
+async function loadParties(){PARTIES=await run(sb.from('parties').select('*').order('name').limit(1000));FUNDBAL=null;FUNDBAL_T=0;BAL_AT=Date.now();return PARTIES}
 const grpOrder=['العملاء','الموردون','المسحوبات ','الصناديق','البنوك','راس المال','اخرى'];
 const trCard=()=>'<div class="card" style="margin:8px 0"><b>تحويل بين الصناديق</b> <span class="muted">(لا يُحسب إيراد ولا مصروف)</span><div class="row"><div><label>من</label><select id="tf1">'+fundOpts()+'</select></div><div><label>إلى</label><select id="tf2">'+fundOpts()+'</select></div><div><label>المبلغ</label><input id="tfa" type="number" step="any"></div><div><label>التاريخ</label><input id="tfd" type="date" value="'+ymd(new Date())+'"></div><div><label>ملاحظة</label><input id="tfn"></div><button class="btn" id="tfg" style="margin-top:20px">تحويل</button></div><div id="tfl"></div></div>';
 function trInit(after){
