@@ -1,7 +1,7 @@
-/* m151: in-page confirm for the قبض / صرف save path.
+/* m152: in-page confirm for the قبض / صرف save path and the تحويل (transfer) path.
    Some browsers auto-dismiss the native window.confirm, which cancels the save.
    This shows the same question in an in-app dialog with موافق / إلغاء and only
-   then runs the app's own qabzSave (unchanged) with the confirm answered. */
+   then runs the app's own save function (unchanged) with the confirm answered. */
 (function () {
   function uiConfirm(msg) {
     return new Promise(function (res) {
@@ -52,20 +52,50 @@
     });
   }
 
+  /* ---------- قبض / صرف ---------- */
   var orig = window.qabzSave;
-  if (typeof orig !== 'function') return;
+  if (typeof orig === 'function') {
+    window.qabzSave = function () {
+      var msg = null, prev = window.confirm, r;
+      window.confirm = function (m) { msg = m; return false; };
+      try { r = orig(); } finally { window.confirm = prev; }
+      if (msg === null) return r;
+      return uiConfirm(msg).then(function (ok) {
+        if (!ok) return;
+        var p;
+        window.confirm = function () { return true; };
+        try { p = orig(); } finally { window.confirm = prev; }
+        return p;
+      });
+    };
+  }
 
-  window.qabzSave = function () {
-    var msg = null, prev = window.confirm, r;
+  /* ---------- تحويل بين الصناديق ----------
+     The transfer button's handler (trInit -> #tfg.onclick) builds its own
+     native confirm and stops there when it is answered "no", before it calls
+     transfer_funds. So: run it once with confirm answering "no" to capture the
+     exact question it asks, show that question in the in-page dialog, and on
+     موافق run the same handler once more with the confirm answered "yes". */
+  function transferWithDialog(btn) {
+    var msg = null, prev = window.confirm;
     window.confirm = function (m) { msg = m; return false; };
-    try { r = orig(); } finally { window.confirm = prev; }
-    if (msg === null) return r;
+    try { btn.onclick(); } finally { window.confirm = prev; }
+    if (msg === null) return;               /* it stopped on a validation check */
     return uiConfirm(msg).then(function (ok) {
       if (!ok) return;
       var p;
       window.confirm = function () { return true; };
-      try { p = orig(); } finally { window.confirm = prev; }
+      try { p = btn.onclick(); } finally { window.confirm = prev; }
       return p;
     });
-  };
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var btn = (t && t.closest) ? t.closest('#tfg') : null;
+    if (!btn || typeof btn.onclick !== 'function') return;
+    e.preventDefault();
+    e.stopPropagation();
+    transferWithDialog(btn);
+  }, true);
 })();
