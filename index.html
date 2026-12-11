@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-12-m165';
+const APP_VER='v2-2026-12-12-m166';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -2079,12 +2079,12 @@ async function pRep(){const _t=NAVSEQ;
   if(!isAdmin()&&!window._cl){try{window._sl=await run(sb.rpc('supplier_list'));window._cl=await run(sb.rpc('customer_list'))}catch(e){window._sl=[];window._cl=[]}}
   const reps=(await run(sb.from('repairs').select('*').order('id',{ascending:false}).limit(1000)))||[];
   window._reps=reps;
-  mainT(_t,`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><div style="flex:1 1 220px">${srchInput('q','بحث: اسم / موبايل / جهاز / رقم')}</div><select id="qs" class="fit"><option value="">الكل (${reps.length})</option><option value="open">المفتوحة (${reps.filter(r=>!['تم التسليم','ملغي','مرفوض'].includes(r.status)).length})</option>${RSTAT.map(s=>`<option>${s} (${reps.filter(r=>r.status===s).length})</option>`).join('')}</select><select id="qc" class="fit"><option value="">كل العملاء</option>${[...new Set(reps.map(r=>String(r.customer||'').trim()).filter(Boolean))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
-  const draw=()=>{const q=$('#q').value.trim(),s=$('#qs').value,c=$('#qc').value;
-    const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&(!c||String(r.customer||'').trim()===c)&&srchHit(q,[r.id,'#'+r.id,r.customer,r.phone,r.device,r.serial])).slice(0,300);
+  mainT(_t,`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><div style="flex:1 1 220px">${srchInput('q','بحث: اسم / موبايل / جهاز / رقم')}</div><select id="qs" class="fit"><option value="">الكل (${reps.length})</option><option value="open">المفتوحة (${reps.filter(r=>!['تم التسليم','ملغي','مرفوض'].includes(r.status)).length})</option>${RSTAT.map(s=>`<option>${s} (${reps.filter(r=>r.status===s).length})</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
+  const draw=()=>{const q=$('#q').value.trim(),s=$('#qs').value;
+    const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&srchHit(q,[r.id,'#'+r.id,r.customer,r.phone,r.device,r.serial])).slice(0,300);
     $('#rcnt').textContent=L.length+' جهاز'+(q?' · بحث: '+q:'');
     $('#tb').innerHTML=L.map(r=>`<tr class="click" onclick="repForm(${r.id})"><td>${r.id}</td><td>${fd(r.created_at)}</td><td>${esc(r.customer)}<br><span class="muted ltr">${esc(r.phone)}</span></td><td>${esc(r.device)}</td><td>${esc(r.service)}</td><td>${r.price>0||!(r.service==='Free Service'||r.status==='تم التسليم')?money(r.price):'<span class="tag green">مجاني</span>'}${r.deposit?`<br><small class="muted">عربون ${money(r.deposit)}</small>`:''}</td><td><span class="tag ${rcol(r.status)}">${esc(r.status)}</span>${r.status==='مرفوض'&&r.reject_reason?'<br><small class="muted">'+esc(r.reject_reason)+'</small>':''}</td></tr>`).join('')};
-  $('#q').oninput=draw;$('#qs').onchange=draw;$('#qc').onchange=draw;draw();
+  $('#q').oninput=draw;$('#qs').onchange=draw;draw();
 }
 const repClosed=r=>!!(r&&(r.closed||+r.received>0||+r.credited>0));
 function repForm(id){
