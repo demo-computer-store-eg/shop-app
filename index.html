@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-11-m154';
+const APP_VER='v2-2026-12-11-m155';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -2236,7 +2236,7 @@ async function repDeliverFree(id){
   if(!confirm('تسليم صيانة #'+id+' بدون تحصيل؟\nالسعر صفر - مفيش نقدي ولا آجل - مفيش أي قيد على الصندوق أو حساب العميل.\nهتتسجل «تم التسليم» بالسعر صفر.'))return;
   try{
     if(row)await run(sb.from('repairs').update(row).eq('id',id));
-    await run(sb.rpc('repair_close',{p_id:id,p_cash:0,p_fund:null,p_credit:0,p_party:null,p_supplier:null,p_parts_paid:0,p_parts_fund:null}));
+    await run(sb.rpc('repair_close',{p_id:id,p_cash:0,p_fund:null,p_credit:0,p_party:null,p_supplier:null,p_parts_paid:0,p_parts_fund:null}));await repDocCheck(id);
   }catch(e){toast((e&&(e.message||e.details))||'تعذر التسليم',1);return}
   closeModal();toast('تم التسليم بدون تحصيل');await pRep();
 }
@@ -2286,7 +2286,7 @@ async function repDeliver(id){
   const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,price,deposit:dep,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
   try{
     await run(sb.from('repairs').update(row).eq('id',id));
-    await run(sb.rpc('repair_close',{p_id:id,p_cash:cash,p_fund:cash>0?+f.dfund:null,p_credit:cr,p_party:cr>0?+f.dparty:null,p_supplier:null,p_parts_paid:0,p_parts_fund:null}));
+    await run(sb.rpc('repair_close',{p_id:id,p_cash:cash,p_fund:cash>0?+f.dfund:null,p_credit:cr,p_party:cr>0?+f.dparty:null,p_supplier:null,p_parts_paid:0,p_parts_fund:null}));await repDocCheck(id);
   }catch(e){toast((e&&(e.message||e.details))||'تعذر التسليم',1);return}
   closeModal();toast('تم التسليم');await pRep();printRepInv(id);
 }
@@ -2326,7 +2326,7 @@ async function repDeliverCredit(id){const F=$('#rf'),f=readForm(F);
   const pcn=F.dparty.parentNode.querySelector('.pkq').value;
   if(!confirm('تسليم صيانة #'+id+' على حساب '+pcn+' بمبلغ '+money(due)+'؟'))return;
   const row={customer:f.customer,phone:f.phone,address:(f.address||'').trim()||null,device:f.device,serial:f.serial,service:f.service,price,deposit:dep,tech:f.tech,problem:f.problem,notes:f.notes,client_note:f.client_note,updated_at:new Date().toISOString()};
-  try{await run(sb.from('repairs').update(row).eq('id',id));await run(sb.rpc('repair_deliver_credit',{p_id:id,p_party:+f.dparty}))}catch(e){toast((e&&(e.message||e.details))||'تعذر التسليم',1);return}
+  try{await run(sb.from('repairs').update(row).eq('id',id));await run(sb.rpc('repair_deliver_credit',{p_id:id,p_party:+f.dparty}));await repDocCheck(id)}catch(e){toast((e&&(e.message||e.details))||'تعذر التسليم',1);return}
   toast('تم التسليم على الحساب');await pRep();repForm(id)}
 function partsBlock(r){const cl=repClosed(r),adm=isAdmin(),canAdd=!cl||adm;
   return `<div class="card" id="rparts"><b>قطع الغيار (مشتريات القطع لهذه الصيانة)</b><div id="rplist" class="muted">...</div>
@@ -2381,6 +2381,21 @@ async function shareRepTrack(id){
   try{await navigator.clipboard.writeText(link)}catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
   toast('الرابط اتنسخ واتفتح واتساب - ابعته للعميل');
+}
+/* m155: after any repair delivery, verify the ledger document balances (both legs posted) */
+async function repDocCheck(id){
+  try{
+    const rows=(await run(sb.from('ledger').select('id,debit,credit,remarks,repair_id').or('repair_id.eq.'+id+',remarks.ilike.*#'+id+'*').limit(2000)))||[];
+    const re=new RegExp('^(صيانة آجل|قطع صيانة|تكلفة قطع صيانة|استلام صيانة|تحصيل صيانة|إيراد صيانة|قيد تسوية: إيراد صيانة|قيد تسوية: تكلفة قطع صيانة)\\s*#'+id+'(?![0-9])');
+    const mine=rows.filter(r=>Number(r.repair_id)===Number(id)||re.test(String(r.remarks||'')));
+    const d=mine.reduce((s,r)=>s+Number(r.debit||0)-Number(r.credit||0),0);
+    if(Math.abs(d)>0.004){
+      toast('تحذير: تسليم صيانة #'+id+' مش متوازن في الدفتر بفرق '+money(d)+' - راجع الحسابات',1);
+      try{await run(sb.from('activity').insert({user_email:(me&&me.email)||'',action:'تسليم غير متوازن',details:'صيانة #'+id+': فرق '+d+' في الدفتر'}))}catch(e){}
+      return d;
+    }
+    return 0;
+  }catch(e){return null}
 }
 async function repView(id){
   const r=await run(sb.from('repairs').select('*').eq('id',id).single());
