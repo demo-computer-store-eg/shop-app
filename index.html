@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-12-m159';
+const APP_VER='v2-2026-12-12-m163';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -3721,7 +3721,7 @@ async function salePngBlob(){
 /* ---------- drawer ---------- */
 async function pSales(kind='بيع'){
   const d1=new Date();d1.setDate(1);
-  main(`<div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div><div><label>بحث بالعميل / الرقم</label><input id="qq"></div>${kind==="بيع"?`<label class="fit" style="margin-top:20px"><input type="checkbox" id="dbt" style="width:auto"> الآجل غير المسدد (الجديدة)</label>`:""}<button class="btn fit" style="margin-top:20px" onclick="go('${kind==='بيع'?'sell':'buy'}')">${kind==='بيع'?'+ فاتورة بيع جديدة':'+ فاتورة شراء جديدة'}</button></div><div class="tw" id="sl"></div></div>`);
+  main(`<div class="card"><div class="row"><div><label>من</label><input type="date" id="d1" value="${ymd(d1)}"></div><div><label>إلى</label><input type="date" id="d2" value="${ymd(new Date())}"></div><div><label>بحث بالعميل / الرقم</label><input id="qq"></div>${kind==="بيع"?`<label class="fit" style="margin-top:20px"><input type="checkbox" id="dbt" style="width:auto"> الآجل غير المسدد (الجديدة)</label>`:""}<button class="btn fit" style="margin-top:20px" onclick="go('${kind==='بيع'?'sell':'buy'}')">${kind==='بيع'?'+ فاتورة بيع جديدة':'+ فاتورة شراء جديدة'}</button></div><div id="sfb" style="position:relative;margin:12px 0 0"></div><div class="tw" id="sl"></div></div>`);
   let OLD=[];if(isAdmin()){await loadParties()}
   const nm=id=>(PARTIES&&PARTIES.find(x=>x.old_id===id)||{}).name||'';
   const draw=async()=>{const a=new Date($('#d1').value+'T00:00:00'),b=new Date($('#d2').value+'T23:59:59');
@@ -3732,10 +3732,42 @@ async function pSales(kind='بيع'){
     let O=[];if(isAdmin()&&!dbt){let q=sb.from('old_bills').select('*').gte('day',$('#d1').value).lte('day',$('#d2').value).order('day',{ascending:false}).order('old_id',{ascending:false}).limit(1000);if(kd)q=q.eq('kind',kd);
       O=(await run(q)).map(x=>({src:'o',id:x.old_id,no:x.bill_no,t:new Date(x.day+'T'+(x.tm||'00:00:00')).getTime(),when:fd(x.day)+' '+(x.tm||'').slice(0,5),who:nm(x.party_id),total:Number(x.amount),paid:null,method:x.method,by:'البرنامج القديم',kind:x.kind}))}
     let R=[];if(SHOW_REP_IN_SALES&&kd==='بيع'&&!dbt){R=(await run(sb.from('repairs').select('*').eq('status','تم التسليم').gte('delivered_at',a.toISOString()).lte('delivered_at',b.toISOString()).order('id',{ascending:false}).limit(1000))).map(x=>({src:'r',id:x.id,no:'ص'+x.id,t:new Date(x.delivered_at||x.created_at).getTime(),when:fdt(x.delivered_at||x.created_at),who:x.customer,total:Number(x.price)||0,paid:(Number(x.deposit)||0)+(Number(x.received)||0),method:'',by:x.tech||'الصيانة',kind:'صيانة'}))}
-    let L=S.concat(P,O,R);if(dbt)L=L.filter(s=>s.paid<s.total);
+    let L=S.concat(P,O,R);
+    const st=window._SFS||'all';
+    const stat=s=>s.src==='o'?'old':(Number(s.paid||0)>=Number(s.total||0)-0.004?'paid':(Number(s.paid||0)>0.004?'part':'unpaid'));
+    const cnt={all:L.length,paid:0,part:0,unpaid:0,old:0};L.forEach(s=>{cnt[stat(s)]++});
+    if(st!=='all')L=L.filter(s=>stat(s)===st);
+    const nmSel=window._SFN||null;
+    const nc={};L.forEach(s=>{const w=s.who||'—';nc[w]=(nc[w]||0)+1});
+    const names=Object.keys(nc).sort((a,b)=>nc[b]-nc[a]||String(a).localeCompare(String(b),'ar'));
+    if(nmSel)L=L.filter(s=>(s.who||'—')===nmSel);
+    if(dbt)L=L.filter(s=>s.paid<s.total);
     if(t)L=L.filter(s=>(s.who||'').toLowerCase().includes(t)||s.no===t);
     L.sort((x,y)=>y.t-x.t);
     const sum=k=>L.filter(x=>x.kind===k).reduce((s,x)=>s+x.total,0);
+    const SB=$('#sfb'); if(SB){
+      const opts=[['all','الكل'],['unpaid','غير مدفوع'],['part','جزئي'],['paid','مدفوع']];
+      const cur=(opts.find(o=>o[0]===st)||opts[0])[1];
+      const allLab=kind==='بيع'?'كل العملاء':'كل الموردين';
+      SB.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+       <div style="position:relative"><button id="sfbtn" class="btn g" style="min-width:170px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${cur}</span><span style="font-size:11px;opacity:.7">▼</span></button>
+        <div id="sfmenu" style="display:none;position:absolute;z-index:60;top:100%;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.14);min-width:170px;overflow:hidden">${opts.map(([k,lab])=>`<div data-st="${k}" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${st===k?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${lab}</span><span class="muted">${cnt[k]||0}</span></div>`).join('')}</div></div>
+       <div style="position:relative"><button id="snbtn" class="btn g" style="min-width:190px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${nmSel?esc(nmSel):allLab}</span><span style="font-size:11px;opacity:.7">▼</span></button>
+        <div id="snmenu" style="display:none;position:absolute;z-index:60;top:100%;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.14);min-width:250px;overflow:hidden">
+         <div style="padding:8px"><input id="snsrch" placeholder="اكتب جزء من الاسم" style="width:100%"></div>
+         <div id="snlist" style="max-height:250px;overflow:auto;border-top:1px solid var(--line)">
+          <div data-nm="" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${!nmSel?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${allLab}</span><span class="muted">${L.length}</span></div>
+          ${names.map(w=>`<div data-nm="${esc(w)}" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${nmSel===w?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${esc(w)}</span><span class="muted">${nc[w]}</span></div>`).join('')||'<div style="padding:10px 12px" class="muted">مفيش أسماء</div>'}
+         </div></div></div></div>`;
+      const btn=$('#sfbtn'), menu=$('#sfmenu'), nbtn=$('#snbtn'), nmenu=$('#snmenu');
+      btn.onclick=e=>{e.stopPropagation();menu.style.display=menu.style.display==='none'?'block':'none';nmenu.style.display='none'};
+      nbtn.onclick=e=>{e.stopPropagation();nmenu.style.display=nmenu.style.display==='none'?'block':'none';menu.style.display='none';const s=$('#snsrch');if(s)setTimeout(()=>s.focus(),50)};
+      nmenu.onclick=e=>e.stopPropagation();
+      [...menu.querySelectorAll('[data-st]')].forEach(d=>d.onclick=()=>{window._SFS=d.dataset.st;draw()});
+      [...nmenu.querySelectorAll('[data-nm]')].forEach(d=>d.onclick=()=>{window._SFN=d.dataset.nm||null;draw()});
+      const srch=$('#snsrch'); if(srch)srch.oninput=()=>{const q=srch.value.trim().toLowerCase();[...nmenu.querySelectorAll('[data-nm]')].forEach(d=>{const t=(d.dataset.nm||'').toLowerCase();d.style.display=(!q||t.includes(q))?'flex':'none'})};
+      if(!window._sfDoc){window._sfDoc=1;document.addEventListener('click',()=>{['sfmenu','snmenu'].forEach(id=>{const m=document.getElementById(id);if(m)m.style.display='none'})})}
+    }
     $('#sl').innerHTML=`<p>عدد الفواتير: <b>${L.length}</b> | ${kind==='بيع'?'إجمالي المبيعات':'إجمالي المشتريات'}: <b>${money(sum(kind))}</b>${kind==='بيع'&&isAdmin()?` | المتبقي عند العملاء (الجديدة): <b>${money(S.reduce((s,x)=>s+x.total-x.paid,0))}</b>`:''}${kind==='بيع'&&R.length?` | صيانة مسلّمة (${R.length}): <b>${money(sum('صيانة'))}</b>`:''}</p><table><tr><th>#</th><th>الوقت</th><th>${kind==='بيع'?'العميل':'المورد'}</th><th>الإجمالي</th><th>${kind==='بيع'?'المدفوع':'الحالة'}</th><th>الدفع</th><th>${kind==='بيع'?'البائع':'المصدر'}</th></tr>${L.map(s=>`<tr class="click" onclick="${s.src==='n'?`saleView(${s.id})`:s.src==='p'?`purView(${s.id})`:s.src==='r'?`repView(${s.id})`:`oldBill(${s.id})`}"><td>${esc(s.no)}${s.src==='o'?' <span class="tag amber">قديمة</span>':''}${s.src==='r'?' <span class="tag green">صيانة</span>':''}</td><td>${s.when}</td><td>${esc(s.who)}</td><td>${money(s.total)}</td><td>${s.src==='o'?(s.method==='آجل'?'<span class="muted">على الحساب</span>':money(s.total)):(s.paid<s.total?`<span class="tag amber">${money(s.paid)}</span>`:money(s.paid))}</td><td>${esc(s.method)}</td><td>${esc(s.by)}</td></tr>`).join('')}</table>`};
   ['d1','d2','dbt'].forEach(i=>$('#'+i)&&($('#'+i).onchange=draw));$('#qq').oninput=draw;draw();
 }
