@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-12-m163';
+const APP_VER='v2-2026-12-12-m164';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -2079,12 +2079,12 @@ async function pRep(){const _t=NAVSEQ;
   if(!isAdmin()&&!window._cl){try{window._sl=await run(sb.rpc('supplier_list'));window._cl=await run(sb.rpc('customer_list'))}catch(e){window._sl=[];window._cl=[]}}
   const reps=(await run(sb.from('repairs').select('*').order('id',{ascending:false}).limit(1000)))||[];
   window._reps=reps;
-  mainT(_t,`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><div style="flex:1 1 220px">${srchInput('q','بحث: اسم / موبايل / جهاز / رقم')}</div><select id="qs" class="fit"><option value="">الكل (${reps.length})</option><option value="open">المفتوحة (${reps.filter(r=>!['تم التسليم','ملغي','مرفوض'].includes(r.status)).length})</option>${RSTAT.map(s=>`<option>${s} (${reps.filter(r=>r.status===s).length})</option>`).join('')}</select><select id="qc" class="fit"><option value="">كل العملاء</option>${[...new Set(reps.map(r=>String(r.customer||'').trim()).filter(Boolean))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
-  const draw=()=>{const q=$('#q').value.trim(),s=$('#qs').value,c=$('#qc').value;
-    const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&(!c||String(r.customer||'').trim()===c)&&srchHit(q,[r.id,'#'+r.id,r.customer,r.phone,r.device,r.serial])).slice(0,300);
+  mainT(_t,`<h1 class="pt">الصيانة</h1><div class="card"><div class="row"><div style="flex:1 1 220px">${srchInput('q','بحث: اسم / موبايل / جهاز / رقم')}</div><select id="qs" class="fit"><option value="">الكل (${reps.length})</option><option value="open">المفتوحة (${reps.filter(r=>!['تم التسليم','ملغي','مرفوض'].includes(r.status)).length})</option>${RSTAT.map(s=>`<option>${s} (${reps.filter(r=>r.status===s).length})</option>`).join('')}</select><button class="btn" onclick="repForm()">+ جهاز جديد</button></div><div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الخدمة</th><th>السعر</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div><p class="muted" id="rcnt"></p></div>`);
+  const draw=()=>{const q=$('#q').value.trim(),s=$('#qs').value;
+    const L=reps.filter(r=>(s===''||(s==='open'?!['تم التسليم','ملغي','مرفوض'].includes(r.status):r.status===s))&&srchHit(q,[r.id,'#'+r.id,r.customer,r.phone,r.device,r.serial])).slice(0,300);
     $('#rcnt').textContent=L.length+' جهاز'+(q?' · بحث: '+q:'');
     $('#tb').innerHTML=L.map(r=>`<tr class="click" onclick="repForm(${r.id})"><td>${r.id}</td><td>${fd(r.created_at)}</td><td>${esc(r.customer)}<br><span class="muted ltr">${esc(r.phone)}</span></td><td>${esc(r.device)}</td><td>${esc(r.service)}</td><td>${r.price>0||!(r.service==='Free Service'||r.status==='تم التسليم')?money(r.price):'<span class="tag green">مجاني</span>'}${r.deposit?`<br><small class="muted">عربون ${money(r.deposit)}</small>`:''}</td><td><span class="tag ${rcol(r.status)}">${esc(r.status)}</span>${r.status==='مرفوض'&&r.reject_reason?'<br><small class="muted">'+esc(r.reject_reason)+'</small>':''}</td></tr>`).join('')};
-  $('#q').oninput=draw;$('#qs').onchange=draw;$('#qc').onchange=draw;draw();
+  $('#q').oninput=draw;$('#qs').onchange=draw;draw();
 }
 const repClosed=r=>!!(r&&(r.closed||+r.received>0||+r.credited>0));
 function repForm(id){
@@ -3737,10 +3737,7 @@ async function pSales(kind='بيع'){
     const stat=s=>s.src==='o'?'old':(Number(s.paid||0)>=Number(s.total||0)-0.004?'paid':(Number(s.paid||0)>0.004?'part':'unpaid'));
     const cnt={all:L.length,paid:0,part:0,unpaid:0,old:0};L.forEach(s=>{cnt[stat(s)]++});
     if(st!=='all')L=L.filter(s=>stat(s)===st);
-    const nmSel=window._SFN||null;
-    const nc={};L.forEach(s=>{const w=s.who||'—';nc[w]=(nc[w]||0)+1});
-    const names=Object.keys(nc).sort((a,b)=>nc[b]-nc[a]||String(a).localeCompare(String(b),'ar'));
-    if(nmSel)L=L.filter(s=>(s.who||'—')===nmSel);
+
     if(dbt)L=L.filter(s=>s.paid<s.total);
     if(t)L=L.filter(s=>(s.who||'').toLowerCase().includes(t)||s.no===t);
     L.sort((x,y)=>y.t-x.t);
@@ -3748,25 +3745,13 @@ async function pSales(kind='بيع'){
     const SB=$('#sfb'); if(SB){
       const opts=[['all','الكل'],['unpaid','غير مدفوع'],['part','جزئي'],['paid','مدفوع']];
       const cur=(opts.find(o=>o[0]===st)||opts[0])[1];
-      const allLab=kind==='بيع'?'كل العملاء':'كل الموردين';
-      SB.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            SB.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
        <div style="position:relative"><button id="sfbtn" class="btn g" style="min-width:170px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${cur}</span><span style="font-size:11px;opacity:.7">▼</span></button>
-        <div id="sfmenu" style="display:none;position:absolute;z-index:60;top:100%;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.14);min-width:170px;overflow:hidden">${opts.map(([k,lab])=>`<div data-st="${k}" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${st===k?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${lab}</span><span class="muted">${cnt[k]||0}</span></div>`).join('')}</div></div>
-       <div style="position:relative"><button id="snbtn" class="btn g" style="min-width:190px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${nmSel?esc(nmSel):allLab}</span><span style="font-size:11px;opacity:.7">▼</span></button>
-        <div id="snmenu" style="display:none;position:absolute;z-index:60;top:100%;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.14);min-width:250px;overflow:hidden">
-         <div style="padding:8px"><input id="snsrch" placeholder="اكتب جزء من الاسم" style="width:100%"></div>
-         <div id="snlist" style="max-height:250px;overflow:auto;border-top:1px solid var(--line)">
-          <div data-nm="" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${!nmSel?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${allLab}</span><span class="muted">${L.length}</span></div>
-          ${names.map(w=>`<div data-nm="${esc(w)}" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${nmSel===w?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${esc(w)}</span><span class="muted">${nc[w]}</span></div>`).join('')||'<div style="padding:10px 12px" class="muted">مفيش أسماء</div>'}
-         </div></div></div></div>`;
-      const btn=$('#sfbtn'), menu=$('#sfmenu'), nbtn=$('#snbtn'), nmenu=$('#snmenu');
-      btn.onclick=e=>{e.stopPropagation();menu.style.display=menu.style.display==='none'?'block':'none';nmenu.style.display='none'};
-      nbtn.onclick=e=>{e.stopPropagation();nmenu.style.display=nmenu.style.display==='none'?'block':'none';menu.style.display='none';const s=$('#snsrch');if(s)setTimeout(()=>s.focus(),50)};
-      nmenu.onclick=e=>e.stopPropagation();
+        <div id="sfmenu" style="display:none;position:absolute;z-index:60;top:100%;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.14);min-width:170px;overflow:hidden">${opts.map(([k,lab])=>`<div data-st="${k}" style="padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;${st===k?'background:#eef2f9;font-weight:700;color:#1e2a4a':''}"><span>${lab}</span><span class="muted">${cnt[k]||0}</span></div>`).join('')}</div></div></div>`;
+      const btn=$('#sfbtn'), menu=$('#sfmenu');
+      btn.onclick=e=>{e.stopPropagation();menu.style.display=menu.style.display==='none'?'block':'none'};
       [...menu.querySelectorAll('[data-st]')].forEach(d=>d.onclick=()=>{window._SFS=d.dataset.st;draw()});
-      [...nmenu.querySelectorAll('[data-nm]')].forEach(d=>d.onclick=()=>{window._SFN=d.dataset.nm||null;draw()});
-      const srch=$('#snsrch'); if(srch)srch.oninput=()=>{const q=srch.value.trim().toLowerCase();[...nmenu.querySelectorAll('[data-nm]')].forEach(d=>{const t=(d.dataset.nm||'').toLowerCase();d.style.display=(!q||t.includes(q))?'flex':'none'})};
-      if(!window._sfDoc){window._sfDoc=1;document.addEventListener('click',()=>{['sfmenu','snmenu'].forEach(id=>{const m=document.getElementById(id);if(m)m.style.display='none'})})}
+      if(!window._sfDoc){window._sfDoc=1;document.addEventListener('click',()=>{const m=document.getElementById('sfmenu');if(m)m.style.display='none'})}
     }
     $('#sl').innerHTML=`<p>عدد الفواتير: <b>${L.length}</b> | ${kind==='بيع'?'إجمالي المبيعات':'إجمالي المشتريات'}: <b>${money(sum(kind))}</b>${kind==='بيع'&&isAdmin()?` | المتبقي عند العملاء (الجديدة): <b>${money(S.reduce((s,x)=>s+x.total-x.paid,0))}</b>`:''}${kind==='بيع'&&R.length?` | صيانة مسلّمة (${R.length}): <b>${money(sum('صيانة'))}</b>`:''}</p><table><tr><th>#</th><th>الوقت</th><th>${kind==='بيع'?'العميل':'المورد'}</th><th>الإجمالي</th><th>${kind==='بيع'?'المدفوع':'الحالة'}</th><th>الدفع</th><th>${kind==='بيع'?'البائع':'المصدر'}</th></tr>${L.map(s=>`<tr class="click" onclick="${s.src==='n'?`saleView(${s.id})`:s.src==='p'?`purView(${s.id})`:s.src==='r'?`repView(${s.id})`:`oldBill(${s.id})`}"><td>${esc(s.no)}${s.src==='o'?' <span class="tag amber">قديمة</span>':''}${s.src==='r'?' <span class="tag green">صيانة</span>':''}</td><td>${s.when}</td><td>${esc(s.who)}</td><td>${money(s.total)}</td><td>${s.src==='o'?(s.method==='آجل'?'<span class="muted">على الحساب</span>':money(s.total)):(s.paid<s.total?`<span class="tag amber">${money(s.paid)}</span>`:money(s.paid))}</td><td>${esc(s.method)}</td><td>${esc(s.by)}</td></tr>`).join('')}</table>`};
   ['d1','d2','dbt'].forEach(i=>$('#'+i)&&($('#'+i).onchange=draw));$('#qq').oninput=draw;draw();
