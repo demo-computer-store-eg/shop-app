@@ -332,7 +332,7 @@ h1.pt{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:16px}
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
-const APP_VER='v2-2026-12-12-m166';
+const APP_VER='v2-2026-12-12-m167';
 setTimeout(async()=>{try{if(sessionStorage.getItem('demo_reload_ver'))return;const t=await (await fetch('index.html?ts='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/APP_VER='([^']+)'/)||[])[1];if(v&&v!==APP_VER){sessionStorage.setItem('demo_reload_ver','1');location.reload()}}catch(e){}},2500);
 const SUPABASE_URL='https://cqcyzoglywmpkmpavgdh.supabase.co';
 const SUPABASE_KEY='sb_publishable_OcBkWn-bD6athMvvNHlIww_o2DmXRfT';
@@ -3981,6 +3981,7 @@ async function pPOS(){const _t=NAVSEQ;
    <div class="poscart card">
     <div class="f2"><div><label>العميل</label><input id="pcust" list="cl" autocomplete="off" placeholder="عميل نقدي" value="${esc(pre.customer||'')}"><datalist id="cl">${CL.map(c=>`<option value="${esc(c.name)}" label="${esc(c.phone||'')}">`).join('')}</datalist></div>${fld('الموبايل','pph',pre.phone||'')}</div>
     <div class="tw"><table><thead><tr><th>منتج</th><th style="width:96px">الكمية</th><th style="width:92px">سعر الوحدة</th><th>المجموع</th><th></th></tr></thead><tbody id="pcb"></tbody></table></div>
+    <p style="margin:6px 0"><button class="btn g s" id="pfree">+ بند حر (خدمة / صنف غير مسجل)</button></p>
     <div class="f2">${fld('شحن','pship',pre.ship||'','number','step="any" placeholder="0" oninput="window._posDraw()"')}${fld('ملاحظة','pnote',pre.note||'')}</div>
     <div class="postot"><span>عناصر: <b id="pcnt">0</b></span><span class="sp"></span><span>المجموع: <b id="ptot" class="ltr">0</b></span></div>
     <div class="pospay">
@@ -4010,6 +4011,15 @@ async function pPOS(){const _t=NAVSEQ;
     $('#ptot').textContent=money(cart.reduce((s,l)=>s+l.qty*l.price,0)+shp);
   };
   window._posDraw=draw;
+  const posFree=()=>{
+    modal(`<h2>بند حر (خدمة / صنف غير مسجل)</h2><div class="f2">${fld('اسم البند','fname','','text','placeholder="خدمة / صنف مش مسجل" autocomplete="off"')}${fld('السعر','fprice','','number','step="any" placeholder="0"')}</div><p class="muted">مش بيتخصم من المخزون ومش بيتضاف لقايمة الأصناف — بيظهر في الفاتورة بسعر اللي تكتبه، وبيتحسب في الإجمالي والأرباح بسعر البيع.</p><p><button class="btn" id="fok">إضافة للسلة</button> <button class="btn g" onclick="closeModal()">إلغاء</button></p>`);
+    const ok=()=>{const el=$('[name=fname]');const n=el?String(el.value||'').trim():'';if(!n)return toast('اكتب اسم البند',1);const pe=$('[name=fprice]');const p=num(pe?pe.value:0);closeModal();cart.push({item_id:null,name:n,serials:[],qty:1,price:p});draw();toast('اتضاف: '+n)};
+    $('#fok').onclick=ok;
+    const i1=$('[name=fname]'),i2=$('[name=fprice]');
+    if(i1){i1.focus();i1.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(i2)i2.focus()}}}
+    if(i2)i2.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};
+  };
+  $('#pfree').onclick=posFree;
   const grid=q=>{
     const v=(q||'').trim().toLowerCase();
     const L=(v?items.filter(i=>[i.name,i.model,i.serial,i.sku,i.category,i.no,i.old_id,i.barcode].join(' ').toLowerCase().includes(v)):items).filter(i=>i.qty>0).slice(0,60);
